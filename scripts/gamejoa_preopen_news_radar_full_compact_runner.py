@@ -3498,7 +3498,16 @@ def current_operating_update_core(title: str, body: str, published: str = "") ->
     rows = [normalized_article_sentence(r) for r in market_materiality.source_sentences(source)]
     rows = [r for r in rows if core_sentence_is_complete(r)]
     chosen = []
-    if (re.search(r"영업익|영업이익", title) and re.search(r"분기", title)
+    if re.search(r"(?:전환)?우선주.*발행", title):
+        agreement = next((r for r in rows if re.search(r"전환우선주.*(?:발행\s*계약|사모).*체결", r)
+                          and re.search(r"발표|밝혔다", r)), "")
+        conversion = next((r for r in rows if re.search(r"보통주\s*전환가격", r)
+                           and re.search(r"\d[\d,.]*.*주.*전환.*희석", r)), "")
+        closing = next((r for r in rows if re.search(r"거래\s*종결.*예상", r)
+                        and re.search(r"조건", r)), "")
+        if agreement and conversion and closing:
+            chosen = [agreement, conversion, closing]
+    elif (re.search(r"영업익|영업이익", title) and re.search(r"분기", title)
             and re.search(r"전망|예상|넘는다|눈앞|돌파할|거둘", title)
             and not re.search(r"확정|실적\s*발표|잠정\s*실적|공시", title)):
         consensus = next((r for r in rows if re.search(r"(?:올해|이번|내년)\s*[1-4]분기", r)

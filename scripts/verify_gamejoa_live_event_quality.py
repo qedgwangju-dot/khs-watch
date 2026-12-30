@@ -2723,6 +2723,37 @@ class ReceiptRepairQuality(unittest.TestCase):
             self.assertFalse(m.non_catalyst_context(title + change, body))
         self.assertFalse(m.non_catalyst_context(title, body + " 추가 매입 한도 1조원을 의결했다."))
 
+    def test_weekly_buyback_with_volume_in_headline_is_still_progress(self):
+        title = "알파 바이오, 자사주 13만주 매입..400만 유로 규모"
+        body = ("알파가 나흘간 자사주 12만6127주를 매입했다고 30일 발표했다. "
+                "이번 매입은 회사가 지난 11월 16일 공개한 자사주 매입 프로그램의 일부다. "
+                "일자별 매입량은 21일 3만주, 22일 3만주다.")
+        self.assertEqual(m.non_catalyst_context(title, body),
+                         "routine_weekly_buyback_progress_without_changed_capital_action")
+        for change in (" 신규 계획", " 한도 증액", " 매입 완료", " 조기 종료", " 소각"):
+            self.assertFalse(m.non_catalyst_context(title + change, body))
+        self.assertFalse(m.non_catalyst_context(
+            title, body + " 추가 매입 한도 1조원을 의결했다."))
+
+    def test_convertible_preferred_keeps_dilution_and_pending_closing(self):
+        title = "알파바이오, 700만 달러 우선주 발행..전환채 400만 달러 상환"
+        rows = [
+            "알파바이오가 700만 달러 시리즈E 전환우선주 사모 발행 계약을 체결하고 조달금 중 400만 달러를 연 10% 전환사채 상환에 투입한다고 30일 발표했다.",
+            "거래 종결은 12월 30일 전후로 예상되며, 통상적인 종결 조건을 충족해야 한다.",
+            "보통주 전환가격은 주당 0.6807달러로, 전환가격 기준 단순 환산 시 약 1,028만 주의 보통주로 전환될 수 있어 기존 주주의 지분 희석 가능성이 있다.",
+        ]
+        core = q.current_operating_update_core(title, " ".join(rows), "2026-12-30T22:56+09:00")
+        for fact in ("700만 달러", "400만 달러", "10%", "0.6807달러", "1,028만", "희석", "예상", "조건"):
+            self.assertIn(fact, core)
+        self.assertLessEqual(len(core), q.GAMEJOA_CORE_MAX_CHARS)
+        self.assertTrue(q.core_sentence_is_complete(core))
+        self.assertFalse(q.current_operating_update_core(title, " ".join(rows[:2])))
+        self.assertIn("headline_primary_amount_period_or_population_mismatch",
+                      q.source_core_fact_errors(dict(item((title, " ".join(rows))),
+                                                     telegram_core_fact=rows[0])))
+        self.assertFalse(q.source_core_fact_errors(dict(item((title, " ".join(rows))),
+                                                        telegram_core_fact=core)))
+
     def test_attraction_staffing_is_not_a_funded_investment(self):
         title = "경제자유구역청, 투자 유망기업에 전담 전문관 배정"
         body = "경자청은 전문관 5명을 배치했다. 투자 의향 기업과 MOU 단계 기업의 상담을 맡는다."
