@@ -225,5 +225,22 @@
         "receiver_verified": true
       }
     ]
+  },
+  "2f6d8ae1cc1c829015427359a950086a1ec0463390db8714c7ecd29d4928bff5": {
+    "fingerprint": "9ee510bc7452c92771d9850fd54b5daa4d614a7ba3d251ba5b29a2ff2bac1468",
+    "event": "12th-plan|fact|a38c56797e0c8b2c",
+    "level": 1,
+    "complete": false,
+    "parts": [
+      {
+        "status": "sending",
+        "kind": "text",
+        "attempts": 1
+      },
+      {
+        "status": "ready",
+        "kind": "photo"
+      }
+    ]
   }
 }
