@@ -5,11 +5,14 @@ import argparse
 import copy
 import datetime as dt
 import json
+import re
 import sys
 import unittest
 import zipfile
 from pathlib import Path
 from unittest.mock import patch
+
+re._MAXCACHE = 20000
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gamejoa_market_materiality as materiality

@@ -3452,12 +3452,34 @@ def investment_deadline_extension_core(title: str, body: str) -> str:
     return core if all((action, planned, paid)) and core_sentence_is_complete(core) else ""
 
 
+def facility_timetable_core(title: str, body: str) -> str:
+    if not (re.search(r"파운드리|공장|생산\s*거점", title)
+            and re.search(r"양산|입주|가동|거점", title)):
+        return ""
+    rows = market_materiality.source_sentences(market_materiality.source_reported_body(body))
+    action = next((normalized_article_sentence(r) for r in rows
+                   if re.search(r"\d+월\s*\d+일부터.{0,100}(?:근무|가동).*시작한다고\s*\d+일\s*밝혔다", r)), "")
+    plan = next((normalized_article_sentence(r) for r in rows
+                 if re.search(r"이곳을\s*거점으로.*양산.*계획이다", r)), "")
+    if not action or not plan:
+        return ""
+    core = action + " " + plan
+    grant = re.search(r"(1[0-2]|[1-9])월[^.]{0,220}?총\s*([\d억만천,]+원)\s*규모의\s*정부\s*연구개발\s*지원금을\s*확보", body)
+    paid = re.search(r"(\d{1,2})일\s*([\d억만천,]+원)\s*규모의\s*CB\s*납입을\s*마무리", body)
+    if grant and paid:
+        core += (f" {grant[1]}월 정부 연구개발 지원금 {grant[2]}를 확보했고, "
+                 f"{paid[1]}일 전환사채(CB) {paid[2]} 납입을 마무리했다.")
+    return core if core_sentence_is_complete(core) else ""
+
+
 def source_headline_event_fact(title: str, body: str, published: str = "") -> str:
     """Bind a compact observation to its source actor, population and period."""
     focus = market_materiality.focus_kind(title)
     source = market_materiality.source_reported_body(body)
     rows = market_materiality.source_sentences(source)
     flat_source = re.sub(r"\s+", " ", source)
+    if facility := facility_timetable_core(title, source):
+        return facility
     if retail := retail_sales_release_core(title, source, published):
         return retail
     if extension := investment_deadline_extension_core(title, source):
@@ -6942,6 +6964,8 @@ def primary_headline_measure_core(title: str, body: str, published: str = "") ->
     """Prefer the headline's scoped announcement over unrelated article statistics."""
     source = article_summary_body(body)
     source_rows = market_materiality.source_sentences(market_materiality.source_reported_body(source))
+    if facility := facility_timetable_core(title, source):
+        return facility
     if retail := retail_sales_release_core(title, source, published):
         return retail
     if extension := investment_deadline_extension_core(title, source):
