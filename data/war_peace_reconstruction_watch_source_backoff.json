@@ -25,22 +25,29 @@
     "api.gdeltproject.org": {
       "reason": "HTTPError",
       "code": 429,
-      "observed_epoch": 1798652477.1063588,
-      "retry_at_epoch": 1798659682.220706,
+      "observed_epoch": 1798671625.192072,
+      "retry_at_epoch": 1798678840.5730042,
       "denials": 32
     },
     "news.google.com": {
       "reason": "HTTPError",
       "code": 429,
-      "observed_epoch": 1798652462.1523826,
-      "retry_at_epoch": 1798659662.1523826,
-      "denials": 15
+      "observed_epoch": 1798671604.213444,
+      "retry_at_epoch": 1798678804.213444,
+      "denials": 16
     },
     "president.gov.ua": {
       "reason": "HTTPError",
       "code": 403,
       "observed_epoch": 1798652397.607415,
       "retry_at_epoch": 1798673997.607415,
+      "denials": 1
+    },
+    "news.err.ee": {
+      "reason": "HTTPError",
+      "code": 403,
+      "observed_epoch": 1798671471.6945083,
+      "retry_at_epoch": 1798693071.6945083,
       "denials": 1
     }
   }
