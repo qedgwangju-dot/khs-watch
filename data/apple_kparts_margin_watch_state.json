@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at_kst": "2026-12-30T12:04:05+09:00",
+  "updated_at_kst": "2026-12-30T18:50:32+09:00",
   "initial_alert_sent": true,
   "baseline_at_kst": "2026-09-27T17:05:00+09:00",
   "baseline": {
@@ -187,6 +187,7 @@
     "ad3fad7a44a18aabadaa0f27",
     "af37e83854fa087897148915",
     "b00dd999ce8d3ba319e21cfe",
+    "b159222530c702528e83b1b1",
     "b3fc6b497bb9f2b86ca9ec1d",
     "b44d285d5d9d3a5592b9aaf2",
     "b46686ecb3490b1e8715f39f",
@@ -292,15 +293,16 @@
     "current_avg": 1336.35,
     "change_krw": -80.89
   },
-  "last_scan_items": 2,
+  "last_scan_items": 3,
   "last_signal_count": 0,
   "last_alert": {
-    "at_kst": "2026-12-17T07:55:28+09:00",
+    "at_kst": "2026-12-30T18:50:32+09:00",
     "count": 1
   },
   "seen_fact_keys": [
     "apple|micron|lpddr5x|modem|2026-12-16|official-agreements",
-    "semco|apple|mlcc|2026-11-29|price-cut-refusal-reported"
+    "semco|apple|mlcc|2026-11-29|price-cut-refusal-reported",
+    "sigmaintell|memory|2027q1|2026-12-27|price-divergence"
   ],
   "news_source_status": "complete",
   "news_source_errors": [],
@@ -389,5 +391,37 @@
     "announced_at_kst": "2026-12-16T23:15:00+09:00",
     "fact_key": "apple|micron|lpddr5x|modem|2026-12-16|official-agreements",
     "observed_kst": "2026-12-17T07:55:28+09:00"
+  },
+  "sigma_q1_forecast_health": {
+    "status": "verified_forecast",
+    "errors": [
+      "sigma_full_article_unverified",
+      "URLError:en.sigmaintell.com"
+    ],
+    "previous_status": "unverified",
+    "source_kind": "publisher_index_plus_attributed_report"
+  },
+  "sigma_2027q1_forecast": {
+    "values": {
+      "LPDDR4X 4GB": 21,
+      "LPDDR5X 12GB": 13,
+      "DDR4 2GB": 8,
+      "DDR4 16GB": 6,
+      "UFS 3.1 256GB": -8,
+      "SSD PCIe 4.0 512GB": -4,
+      "eMMC 5.1 16GB": -16
+    },
+    "source": "https://en.sedaily.com/business/2026/12/30/smartphone-memory-splits-mobile-dram-up-21-percent-nand",
+    "source_kind": "publisher_index_plus_attributed_report",
+    "publisher_source": "https://www.sigmaintell.com/news.php?cid=42&id=25218",
+    "published_date": "2026-12-27",
+    "period": "2027Q1",
+    "previous_growth": {},
+    "previous_source": null,
+    "independent_source": "https://www.trendforce.com/presscenter/news/20261229-13376.html",
+    "reported_apple_acceptance": true,
+    "existing_acceptance_key": true,
+    "fact_key": "sigmaintell|memory|2027q1|2026-12-27|price-divergence",
+    "observed_kst": "2026-12-30T18:50:32+09:00"
   }
 }
