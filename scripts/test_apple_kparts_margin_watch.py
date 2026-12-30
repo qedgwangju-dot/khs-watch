@@ -536,6 +536,20 @@ class AppleKPartsMarginWatchTests(unittest.TestCase):
             self.assertNotIn("+15.7%p",body)
             self.assertNotIn("30% 인상 요구",body)
 
+    def test_alert_html_rejects_unescaped_query_before_staging(self):
+        valid = '<a href="https://example.com/?a=1&amp;b=2">source</a>'
+        m._validate_alert_html(valid)
+        with self.assertRaises(m.ET.ParseError):
+            m._validate_alert_html('<a href="https://example.com/?a=1&b=2">source</a>')
+        evidence = {"values": dict(m.SIGMA_PRODUCTS), "previous_growth": {},
+                    "source": "https://example.com/?a=1&b=2",
+                    "source_kind": "publisher_index_plus_attributed_report",
+                    "reported_apple_acceptance": False}
+        rendered = m._sigma_forecast_alert(evidence)
+        self.assertIn("cid=42&amp;id=25218", rendered)
+        self.assertIn("a=1&amp;b=2", rendered)
+        m._validate_alert_html(rendered)
+
     def test_sigma_stage_only_on_generated_report(self):
         import json
         import tempfile

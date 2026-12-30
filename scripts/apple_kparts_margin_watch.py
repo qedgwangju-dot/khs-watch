@@ -900,7 +900,7 @@ def _sigma_forecast_alert(evidence):
         "표시 수치는 조사기관 전망이며 실제 계약가격 확정치가 아닙니다.",
         "",
         "<b>■ 출처</b>",
-        f'<a href="{SIGMA_Q1_URL}">시그마인텔 발행 자료</a>',
+        f'<a href="{html.escape(SIGMA_Q1_URL, quote=True)}">시그마인텔 발행 자료</a>',
         f'<a href="{html.escape(evidence["source"], quote=True)}">{"공식 본문 확인" if evidence["source_kind"] == "publisher_full_article" else "기관 인용 보도 (공식 상세 본문 미확인)"}</a>',
         f'<a href="{SIGMA_TREND_URL}">트렌드포스 독립 전망</a>',
     ])
@@ -1098,6 +1098,12 @@ def _collect_news(now: dt.datetime) -> tuple[list[dict], list[str]]:
             }
             items[_fingerprint(item)] = item
     return sorted(items.values(), key=lambda x: x["published_at_kst"]), errors
+
+
+def _validate_alert_html(text: str) -> None:
+    """Each line must be well-formed Telegram HTML before delivery/state staging."""
+    for line in text.splitlines():
+        ET.fromstring("<root>" + line + "</root>")
 
 
 def _append_alert(text: str) -> None:
@@ -1354,6 +1360,8 @@ def main() -> None:
                                             "observed_kst": now.isoformat(timespec="seconds")}
     if alerts:
         text = "\n\n".join(alerts)
+        # Fail closed before staging any alert/checkpoint if Telegram HTML is malformed.
+        _validate_alert_html(text)
         FRAGMENT_PATH.write_text(text + "\n", encoding="utf-8")
         _append_alert(text)
     elif FRAGMENT_PATH.exists():
