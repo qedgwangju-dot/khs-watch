@@ -10022,7 +10022,7 @@ def observed_energy_shipping_change(title: str, body: str) -> str:
                    and re.search(r"(?:\d+|한|두|세|네)\s*척", row)
                    and re.search(r"항로를\s*우회|우회했|운항을\s*중단|운항이\s*중단", row)
                    and re.search(r"실제로|이번|공습하자|공격\s*이후", row)
-                   and not re.search(r"지난해|작년|과거|가능성|우려|계획|예정|전망|가정|시나리오", row)), "")
+                   and not re.search(r"지난해|작년|과거|가능성|우려|계획|예정|전망|가정|시나리오|부인|오보|사실이\s*아니", row)), "")
     if not actual:
         return ""
     index = rows.index(actual)

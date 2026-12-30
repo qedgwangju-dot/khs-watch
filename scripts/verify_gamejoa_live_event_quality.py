@@ -2693,7 +2693,8 @@ class ReceiptRepairQuality(unittest.TestCase):
         self.assertTrue(q.source_core_fact_errors(dict(item((title, body)), telegram_core_fact=speculation)))
         self.assertFalse(q.source_core_fact_errors(dict(item((title, body)), telegram_core_fact=expected)))
         for changed in (actual.replace("실제로", "과거 지난해 실제로"),
-                        actual.replace("우회한 바 있다", "우회할 가능성이 있다")):
+                        actual.replace("우회한 바 있다", "우회할 가능성이 있다"),
+                        actual.replace("우회한 바 있다", "우회했다는 보도는 사실이 아니라고 부인했다")):
             self.assertFalse(m.observed_energy_shipping_change(title, changed))
         self.assertFalse(m.observed_energy_shipping_change(title, speculation))
         self.assertEqual(m.observed_energy_shipping_change(title, actual), actual)
