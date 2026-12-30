@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 227
+VERSION = 228
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -8116,9 +8116,14 @@ def retail_sales_release_terms(title: str, body: str, published: str) -> dict:
                          r"공급계약|수주|배당|자사주|상장|회생|증자", title)):
         return {}
     source = " ".join(source_reported_body(body).split())
-    release = re.search(r"산업통상(?:자원)?부(?:가|는)\s*(\d{1,2})일.{0,130}?발표", source)
-    period = re.search(r"(?:(20\d{2})년\s*)?(1[0-2]|[1-9])월\s*주요\s*유통업체\s*매출\s*동향", source)
-    if not release or not period or not re.search(r"전년\s*동월", source):
+    agency = r"산업통상(?:자원)?부"
+    release = (re.search(agency + r"(?:가|는)\s*(\d{1,2})일.{0,130}?발표", source)
+               or re.search(r"(\d{1,2})일\s*" + agency + r"에\s*따르면", source)
+               or re.search(agency + r"에\s*따르면\s*(\d{1,2})일", source))
+    period = re.search(r"(?:(20\d{2})년\s*)?(1[0-2]|[1-9])월\s*(?:국내\s*)?주요\s*"
+                       r"(?:\d+개\s*)?유통업체\s*매출", source)
+    yoy = r"(?:전년\s*동월|(?:작년|지난해)\s*같은\s*달)\s*(?:대비|보다)\s*"
+    if not release or not period or not re.search(yoy, source):
         return {}
     day = recent_source_dateline(published, release[1])
     if not day:
@@ -8132,8 +8137,10 @@ def retail_sales_release_terms(title: str, body: str, published: str) -> dict:
                             if re.search(r"업태별|감소|하락|역성장|부진|증가|성장", row)
                             and not re.search(r"비중|점유율", row)
                             if (match := re.search(label + r"\s*\((-?\d+(?:\.\d+)?)%\)", row))), None)
-        move = re.search(label + r"\s*(?:유통업체|매출)(?:은|는|이)?\s*"
-                         r"(?:전년\s*동월\s*(?:대비|보다)\s*)?(\d+(?:\.\d+)?)%\s*"
+        subject = (r"(?:전체(?:\s*유통업체)?|유통업체)\s*매출" if key == "total"
+                   else label + r"\s*(?:유통업체|매출)?")
+        move = re.search(subject + r"(?:은|는|이|에서)?\s*(?:" + yoy + r")?"
+                         r"(\d+(?:\.\d+)?)%\s*(?:나\s*)?"
                          r"(증가|감소|늘|줄|성장)", source)
         if move:
             rates[key] = str((Decimal(move[1]) * (-1 if move[2] in ("감소", "줄") else 1)).normalize())

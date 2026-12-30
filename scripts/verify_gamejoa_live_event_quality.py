@@ -2300,6 +2300,48 @@ class LiveQuality(unittest.TestCase):
             for required in ("2026년 11월", "전년 동월", "2.1% 증가", "6.7% 증가", "4.7% 감소", "4.5% 감소", "15.9% 감소", "홈플러스", "제외"):
                 self.assertIn(required, core)
 
+    def test_retail_release_handles_agency_attribution_and_elliptical_channel_rates(self):
+        title = "추운 날씨, 배달 주문 늘었다...11월 온라인식품 13% 증가"
+        original = ("산업통상부가 30일 발표한 11월 주요 유통업체 매출 동향이다. "
+                    "전체 매출은 전년 동월 대비 2.1% 증가했다. 온라인 매출은 6.7% 늘었지만 "
+                    "오프라인 매출은 4.7% 줄었다. 백화점 매출은 4.5% 감소했다. "
+                    "대형마트 매출은 15.9% 감소했다.")
+        reported = ("30일 산업통상부에 따르면 11월 국내 주요 26개 유통업체 매출은 작년 같은 달보다 2.1% 증가했다. "
+                    "오프라인 매출이 4.7% 줄었지만 온라인에서 6.7%나 늘었다. "
+                    "오프라인 매출에서는 대형마트(-15.9%), 백화점(-4.5%) 등이 감소했다. "
+                    "11월 전체 유통업체 매출에서 온라인 비중은 62.0%까지 올랐다. "
+                    "백화점(14.8%), 대형마트(7.3%) 순이었다. 홈플러스 실적은 포함되지 않았다.")
+        a = dict(item(("11월 유통업체 매출 증가", original)), published="2026-12-30T11:00+09:00")
+        identity = m.source_event_identity(a)
+        self.assertTrue(identity)
+        for source in (reported, reported.replace("30일 산업통상부에 따르면", "산업통상부에 따르면 30일"),
+                       reported.replace("작년 같은 달보다", "지난해 같은 달 대비")):
+            with self.subTest(source=source[:65]):
+                b = dict(item((title, source)), published=a["published"])
+                self.assertEqual(identity, m.source_event_identity(b))
+                for extract in (q.source_headline_event_fact, q.primary_headline_measure_core):
+                    core = extract(title, source, a["published"])
+                    for fact in ("2.1% 증가", "6.7% 증가", "4.7% 감소", "4.5% 감소", "15.9% 감소", "홈플러스"):
+                        self.assertIn(fact, core)
+                self.assertNotEqual(identity, m.source_event_identity(dict(b, source_body=source.replace("2.1%", "2.2%"))))
+        self.assertFalse(m.retail_sales_release_terms(title, reported.replace("산업통상부", "민간업체"), a["published"]))
+
+    def test_takeover_board_vote_summary_preserves_pending_closing_condition(self):
+        title = "알파게임 주인, 외국자본으로 바뀐다"
+        vote = "알파게임은 30일 임시주주총회를 열고 신임 이사 6명을 선임했다."
+        condition = "이들의 선임 효력은 최대주주의 보유 지분 매각이 완료되면 발생한다."
+        payment = "잔금 8280억원의 지급이 이날 예정된 만큼 이르면 이날부터 새 이사진이 경영에 참여할 전망이다."
+        body = (vote + " " + condition + " 상정된 안건은 모두 원안대로 가결됐다. "
+                "최대주주는 6월 30일 보유 지분 39.33%를 9200억원에 매각하는 계약을 체결했다. "
+                + payment + " 자회사는 2028년까지 5000억원 독점 라이선스 계약을 맺었다.")
+        for extract in (q.source_headline_event_fact, q.primary_headline_measure_core):
+            core = extract(title, body, "2026-12-30")
+            for fact in ("임시주주총회", "6명", "완료되면", "8280억원", "예정"):
+                self.assertIn(fact, core)
+            self.assertNotIn("5000억원", core)
+            self.assertNotIn("지급했다", core)
+        self.assertFalse(q.takeover_board_vote_core(title, body.replace("선임했다", "선임할 예정이다")))
+
     def test_research_order_needs_economic_scale_or_commercial_execution(self):
         title = "알파시스템, 대학 태양전지 시료 제작 연구용 증착장비 수주"
         body = "알파시스템은 과학기술원으로부터 연구용 증착시스템을 수주했다고 30일 밝혔다."
