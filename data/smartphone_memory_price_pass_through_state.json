@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "updated_at_kst": "2026-12-30T20:35:03+09:00",
+  "updated_at_kst": "2026-12-31T01:59:04+09:00",
   "initial_alert_sent": true,
   "seen": [
     "0476c77ae806a2663597a257",
@@ -112,6 +112,7 @@
     "f2e2380bdf4f9e200aa36a02",
     "f3653982c2ccea05455fedab",
     "f56fb20efa0b558fe64c3863",
+    "fe2637225d1fb47c6a6627a3",
     "fe55c69cb0292f1d136887b1"
   ],
   "seen_fact_keys": [
@@ -135,11 +136,14 @@
     "dram_2027": "TrendForce 공식: 타이트한 모바일 DRAM 공급·높은 비용 압력",
     "nand_2h27": "TrendForce 공식: 2027 하반기 NAND 공급 완화 가능성"
   },
-  "last_scan_items": 2,
+  "last_scan_items": 3,
   "last_signal_count": 0,
   "last_alert": {
     "at_kst": "2026-10-06T07:37:33+09:00",
     "kind": "change"
   },
-  "errors": []
+  "errors": [
+    "ko:\"갤럭시 S27\" LPDDR6 UFS 5.1 가격 -> HTTPError",
+    "en:\"Galaxy S27\" 130000 won price increase -> HTTPError"
+  ]
 }

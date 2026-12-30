@@ -2581,11 +2581,29 @@
       "source": "TechPowerUp",
       "published_kst": "2026-12-30T17:20:11+09:00",
       "first_seen_kst": "2026-12-30T20:34:51+09:00"
+    },
+    "5c9523d76b3b7e1133b9599d": {
+      "title": "When Will the Memory Shortage End? What the Major Forecasts Say - StockTitan",
+      "source": "StockTitan",
+      "published_kst": "2026-12-30T23:12:32+09:00",
+      "first_seen_kst": "2026-12-31T01:58:43+09:00"
+    },
+    "11314cc8530a3897781698c3": {
+      "title": "Micron Stock Forecast: MU Loses $774.99 as DRAM Price Gains Slow - HK MoneyClub",
+      "source": "HK MoneyClub",
+      "published_kst": "2026-12-30T21:54:00+09:00",
+      "first_seen_kst": "2026-12-31T01:58:43+09:00"
+    },
+    "a647df97f0e31e95214301b0": {
+      "title": "Nvidia, Google to Absorb 75% of Global HBM Demand Next Year; Micron's 2027 Capacity Fully Sold Out - BigGo Finance",
+      "source": "BigGo Finance",
+      "published_kst": "2026-12-30T09:35:00+09:00",
+      "first_seen_kst": "2026-12-31T01:58:43+09:00"
     }
   },
-  "updated_at_kst": "2026-12-30T20:34:51+09:00",
-  "last_scan_count": 27,
-  "last_new_count": 2,
+  "updated_at_kst": "2026-12-31T01:58:43+09:00",
+  "last_scan_count": 29,
+  "last_new_count": 3,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -2645,28 +2663,31 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-30T20:35:21+09:00",
+  "last_successful_delivery_kst": "2026-12-31T01:59:36+09:00",
   "telegram_message_ids": [
-    851
+    852,
+    853
   ],
-  "telegram_message_id": 851,
+  "telegram_message_id": 853,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      851
+      852,
+      853
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-30T20:35:21+09:00",
-    "alert_signature": "62b52be564133ac4b6d76c8fa03e0abf35cf43905d12fd490f042a997f8b468c",
+    "confirmed_at_kst": "2026-12-31T01:59:36+09:00",
+    "alert_signature": "5f8da636a662c8981f444cfab97d23a7670cfd4e772c2aee4b8ef108ac5da4d0",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      851
+      852,
+      853
     ],
-    "photo_count": 1
+    "photo_count": 2
   },
   "trendforce_4q26_revision_track_version": 1,
   "trendforce_4q26_revision": {
@@ -2978,7 +2999,7 @@
     "published_model_date": "2026-11-13",
     "comparison_model_date": "2026-11-02",
     "publisher_probe": {
-      "checked_date": "2026-12-30",
+      "checked_date": "2026-12-31",
       "verified": false,
       "source_kind": "publisher_model_numeric_unverified"
     },
@@ -3883,10 +3904,10 @@
     "jpm_2027_grade": "two_dated_attributed_reports_and_user_chart_bank_original_unverified"
   },
   "last_scan_coverage": {
-    "started_at_kst": "2026-12-30T20:29:01+09:00",
+    "started_at_kst": "2026-12-31T01:54:04+09:00",
     "rss_error_count": 0,
-    "run_id": "52739411952",
-    "finished_at_kst": "2026-12-30T20:35:26+09:00",
+    "run_id": "52795230346",
+    "finished_at_kst": "2026-12-31T01:59:39+09:00",
     "complete": false,
     "source_held": true
   },
