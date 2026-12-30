@@ -2711,7 +2711,8 @@ class ReceiptRepairQuality(unittest.TestCase):
         ):
             self.assertFalse(m.automated_capital_brief_without_transmission(title, fact + marker))
         for other in ("알파, 분기 영업이익 40% 증가", "정부, 반도체 수출통제 시행",
-                      "알파, 2000억원 설비투자 확정", "알파 회장, 개인 명의 주식 3620주 매수"):
+                      "알파, 2000억원 설비투자 확정", "알파 회장, 개인 명의 주식 3620주 매수",
+                      "국회, 자사주 의무 소각 법안 의결", "신주 발행 공시 관련 자본시장법 시행령 개정"):
             self.assertFalse(m.automated_capital_brief_without_transmission(other, marker))
         self.assertTrue(m.automated_capital_brief_without_transmission(
             title, "지난해 공시 후 주가가 18.3% 급락해 마감했다." + marker))

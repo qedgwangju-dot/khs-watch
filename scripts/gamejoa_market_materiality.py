@@ -10022,6 +10022,8 @@ def automated_capital_brief_without_transmission(title: str, body: str) -> bool:
         r"buyback|preferred\s*shares?|convertible\s*(?:notes?|bonds?)", title, re.I,
     ):
         return False
+    if re.search(r"법안|법률|시행령|상법|자본시장법|의무\s*소각|소각\s*의무화", title):
+        return False
     # Background forecasts, aspirations and sector labels are not transmission.
     rows = source_sentences(source_article_body(source_reported_body(body)))[:8]
     for row in rows:
