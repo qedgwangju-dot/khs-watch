@@ -1,6 +1,6 @@
 {
   "seeded": true,
-  "updated_at": "2026-12-30T00:31:00.352782+00:00",
+  "updated_at": "2026-12-30T02:13:17.888431+00:00",
   "seen": [
     "f4aceecfa860281f7d5cf8854c3c2e3181bf7482da1498d694d7560f59b48097",
     "976eda5c80eb8fd24c236166d94e9b27dd65698da3d3c5c0c67929aab77e70b9",
@@ -1292,32 +1292,20 @@
     "8a2ccf7ed1b8469c87e9fae495d7917bc13642d8889a7c712b5f6990bccf9914",
     "8d885da9f07c5027262678a83702bd35d5fa71d68b70af367bddbb7aad5ab5bc",
     "d4cb1cf36d9405ad052a40cdfcb2f444649b8352f0ae0b7c743451817967f06d",
-    "eed88f039f3f2f2f83ebb7f27b462dc8eeb0029905838993e893765ae9fc0aaa"
+    "eed88f039f3f2f2f83ebb7f27b462dc8eeb0029905838993e893765ae9fc0aaa",
+    "d1f310fbd5031949d8762b0984d7f0dabba3360f9f352555b897c729b61621bc"
   ],
   "last_selected": [
-    "eed88f039f3f2f2f83ebb7f27b462dc8eeb0029905838993e893765ae9fc0aaa"
+    "d1f310fbd5031949d8762b0984d7f0dabba3360f9f352555b897c729b61621bc"
   ],
   "groups": [
     "ess_battery",
-    "ev_46_series",
     "hyundai_atlas_rollout",
     "lg_factory_loop",
     "robotis",
     "robotis_excess_demand"
   ],
   "delivery_history": [
-    {
-      "run_id": 52069080467,
-      "outcome": "normal_silence",
-      "confirmed_event_keys": [],
-      "message_ids": [],
-      "recipient_verified": null,
-      "recipient_checks": [],
-      "message_topic_present": [],
-      "state_timestamp_utc": "2026-12-27T06:30:57.861514+00:00",
-      "source_outcome": "partial",
-      "verification_pending": 0
-    },
     {
       "run_id": 52083152619,
       "outcome": "normal_silence",
@@ -1612,16 +1600,36 @@
       "state_timestamp_utc": "2026-12-30T00:31:00.352782+00:00",
       "source_outcome": "partial",
       "verification_pending": 2
+    },
+    {
+      "run_id": 52660797629,
+      "outcome": "sent",
+      "confirmed_event_keys": [
+        "d1f310fbd5031949d8762b0984d7f0dabba3360f9f352555b897c729b61621bc"
+      ],
+      "message_ids": [
+        533
+      ],
+      "recipient_verified": true,
+      "recipient_checks": [
+        "numeric_id_equal"
+      ],
+      "message_topic_present": [
+        false
+      ],
+      "state_timestamp_utc": "2026-12-30T02:13:17.888431+00:00",
+      "source_outcome": "partial",
+      "verification_pending": 2
     }
   ],
   "last_delivery": {
-    "run_id": 52646278037,
+    "run_id": 52660797629,
     "outcome": "sent",
     "confirmed_event_keys": [
-      "eed88f039f3f2f2f83ebb7f27b462dc8eeb0029905838993e893765ae9fc0aaa"
+      "d1f310fbd5031949d8762b0984d7f0dabba3360f9f352555b897c729b61621bc"
     ],
     "message_ids": [
-      532
+      533
     ],
     "recipient_verified": true,
     "recipient_checks": [
@@ -1630,19 +1638,19 @@
     "message_topic_present": [
       false
     ],
-    "state_timestamp_utc": "2026-12-30T00:31:00.352782+00:00",
+    "state_timestamp_utc": "2026-12-30T02:13:17.888431+00:00",
     "source_outcome": "partial",
     "verification_pending": 2
   },
   "last_selected_events": [
     {
-      "key": "eed88f039f3f2f2f83ebb7f27b462dc8eeb0029905838993e893765ae9fc0aaa",
-      "group": "ev_46_series",
-      "title": "파나소닉, 테슬라용 4680 배터리 양산 2024년으로 연기 - 다나와 자동차",
-      "link": "https://news.google.com/rss/articles/CBMiXkFVX3lxTE1nTjNUdlhyVFNoRnVIa2Z5aXhqOUFVOU1jMmdmS3RqMzFwVnNtVmhETmRJM0ZmMlFzMWhLMkd5V3VqTXpZeXB2YklsM0JPMVZYRkVjb3JpZE5XZk0zZGc?oc=5",
-      "source": "다나와 자동차",
-      "source_url": "https://auto.danawa.com",
-      "published": "2026-12-26T04:22:41+00:00"
+      "key": "d1f310fbd5031949d8762b0984d7f0dabba3360f9f352555b897c729b61621bc",
+      "group": "robotis",
+      "title": "로보티즈, CES 2027서 국산 휴머노이드·액추에이터 기술 공개 - 전자신문",
+      "link": "https://news.google.com/rss/articles/CBMiTkFVX3lxTE1RU1NYUGwxMDBLOEo2OWo2cTl6NWxHM0R4RXFCc1VOUDZyQXk0R2xuMzhwT0lnZEl0VUgwSUtiNVUxM1U5UDM0WDBuNTFFQQ?oc=5",
+      "source": "전자신문",
+      "source_url": "https://www.etnews.com",
+      "published": "2026-12-30T01:56:17+00:00"
     }
   ],
   "message_corrections": {
@@ -1790,241 +1798,45 @@
     }
   },
   "source_health": {
-    "checked_at_utc": "2026-12-30T00:31:00.352782+00:00",
+    "checked_at_utc": "2026-12-30T02:13:17.888431+00:00",
     "queries_total": 492,
-    "queries_fetched": 426,
-    "queries_complete": 426,
+    "queries_fetched": 481,
+    "queries_complete": 481,
     "fetch_failures": [
       {
-        "query_hash": "4bffc391b85d",
+        "query_hash": "140eeb242001",
         "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
       },
       {
-        "query_hash": "31cdaea0c1c6",
+        "query_hash": "adc5c665ad84",
         "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
       },
       {
-        "query_hash": "2c30ffc50a7c",
+        "query_hash": "c0f58993d5cc",
+        "error": "RuntimeError at physical_ai_watch_figure_entry.py:352:_fetch_figure_founder_x"
+      },
+      {
+        "query_hash": "a6f0f835ff60",
         "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
       },
       {
-        "query_hash": "20d0fb5cf22a",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "5713e1fdfb17",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "a2dcb50b6ae1",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "0d829dddff69",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "d25c56c08c06",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "a1d49b8d8cd1",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "308a5f17945b",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "afb6aeac5623",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "bfa89e95c6f0",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "31a156f9e5e4",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "59c64e6357a5",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "acc53f8a4a43",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "7eb53c3f2b19",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "42da1743744b",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "fc966ed329c9",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "00be1c7f7b0a",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "629170639973",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "da642a09d422",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "f2fca1e36e37",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "e60a1b1f08d5",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "df2f46e4433b",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "608f09048eb9",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "724b83d90d3d",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "3ce1bcdac74a",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "7f0f6f97afe9",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "ca914e6b528f",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "c4f93e53eb8c",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "fcfadec560e7",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "84d66fcc23d5",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "2a660b1dc1fe",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "ceb254736b80",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "3ddecca502b4",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "bd752f5621a8",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "6150716feef0",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "f5380bfebd72",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "852eb6fc7e5f",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "49af98f27345",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "7c799e10d7d8",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "4d1c81127c43",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "1231790daa08",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "c8ae78e47282",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "19ef7851dc87",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "677a1f73766e",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "78e4a8e31000",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "e79948f39670",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "d2aa2332b01a",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "d8643ad0188d",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "2081134ed83d",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "6e457f50d734",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "decdffb581a8",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "1a1d5eb08639",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "71b7756cc6f7",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "32fd04cdaed5",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "d9c9a29a9ddb",
+        "query_hash": "ea6877cb262e",
         "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
       },
       {
         "query_hash": "c6ad9f16b30f",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "88594f9fa28d",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "691d3d7c811b",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "99a5b58f8283",
         "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
       },
       {
@@ -2034,30 +1846,6 @@
       {
         "query_hash": "3684136257fe",
         "error": "HTTPError HTTP_403 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "2be4af65a2c1",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "6791b2c642a5",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "73b9bf10d0ad",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "82a0699fbd9c",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "4610b5ec1f00",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
-      },
-      {
-        "query_hash": "abd721dc3467",
-        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
       }
     ],
     "processing_failed_queries": [],
@@ -2710,7 +2498,17 @@
       "title": "파나소닉, 테슬라용 4680 배터리 양산 2024년으로 연기 - 다나와 자동차",
       "source": "다나와 자동차",
       "link": "https://news.google.com/rss/articles/CBMiXkFVX3lxTE1nTjNUdlhyVFNoRnVIa2Z5aXhqOUFVOU1jMmdmS3RqMzFwVnNtVmhETmRJM0ZmMlFzMWhLMkd5V3VqTXpZeXB2YklsM0JPMVZYRkVjb3JpZE5XZk0zZGc?oc=5",
-      "published": "2026-12-26T04:22:41+00:00"
+      "published": "2026-12-26T04:22:41+00:00",
+      "source_url": "https://auto.danawa.com",
+      "receipt_run_id": 52646278037
+    },
+    {
+      "key": "d1f310fbd5031949d8762b0984d7f0dabba3360f9f352555b897c729b61621bc",
+      "group": "robotis",
+      "title": "로보티즈, CES 2027서 국산 휴머노이드·액추에이터 기술 공개 - 전자신문",
+      "source": "전자신문",
+      "link": "https://news.google.com/rss/articles/CBMiTkFVX3lxTE1RU1NYUGwxMDBLOEo2OWo2cTl6NWxHM0R4RXFCc1VOUDZyQXk0R2xuMzhwT0lnZEl0VUgwSUtiNVUxM1U5UDM0WDBuNTFFQQ?oc=5",
+      "published": "2026-12-30T01:56:17+00:00"
     }
   ],
   "freshness_expired": [],
