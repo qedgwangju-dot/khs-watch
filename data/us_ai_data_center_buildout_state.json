@@ -2,7 +2,7 @@
   "initialized": true,
   "version": 5,
   "dataset_updated": "Dec 30, 2026",
-  "source_hash": "e529b316857b847107df18ccefc6e4191c602741d17d50ddb321ef613f227b0a",
+  "source_hash": "7de0e78d44237bcf00aa0a540782c484a7471ddd35a71aef6dc21ba4090fc140",
   "snapshot_hash": "3fa65a4edfb01d4919f2ae9cf1b93471635b73ba80ec2e56e549c30125ce9df6",
   "projects": [
     {
@@ -455,12 +455,9 @@
       "company_issues": []
     }
   ],
-  "last_changes": [
-    "xAI Colossus 2 (TN) AI 장비 소유주 목록 변경: 추가 SpaceXSI / 제외 xAI · xAI → SpaceXSI (Epoch 자료 변경일 기준; 신규 계약·해지·전력 증감 확정 아님)",
-    "xAI Colossus 2 (TN) 이용 기업 목록 변경: 추가 SpaceXSI / 제외 xAI · Anthropic·Cursor·xAI·Reflection → Anthropic·Cursor·SpaceXSI·Reflection (Epoch 자료 변경일 기준; 신규 계약·해지·전력 증감 확정 아님)"
-  ],
+  "last_changes": [],
   "source_errors": [],
-  "updated_at_utc": "2026-12-30T06:48:49+00:00",
+  "updated_at_utc": "2026-12-30T07:26:21+00:00",
   "dataset_dates": {
     "metadata": "Dec 30, 2026",
     "timeline": "Dec 30, 2026"
@@ -920,6 +917,6 @@
     "xAI Colossus 2 (TN) AI 장비 소유주 목록 변경: 추가 SpaceXSI / 제외 xAI · xAI → SpaceXSI (Epoch 자료 변경일 기준; 신규 계약·해지·전력 증감 확정 아님)",
     "xAI Colossus 2 (TN) 이용 기업 목록 변경: 추가 SpaceXSI / 제외 xAI · Anthropic·Cursor·xAI·Reflection → Anthropic·Cursor·SpaceXSI·Reflection (Epoch 자료 변경일 기준; 신규 계약·해지·전력 증감 확정 아님)"
   ],
-  "last_check_status": "new_change",
-  "last_checked_at_utc": "2026-12-30T06:48:49+00:00"
+  "last_check_status": "no_meaningful_change",
+  "last_checked_at_utc": "2026-12-30T07:26:21+00:00"
 }

@@ -1131,5 +1131,5 @@
     "policy": "hold incomplete coverage; only prepare one correction on fresh complete re-fetch; commit via existing successful Telegram send gate",
     "corrected_at_kst": "2026-12-09T20:20:01+09:00"
   },
-  "image_delivery_error": "Telegram response unavailable"
+  "image_delivery_error": "이전 이미지 전송 결과 미확인·중복 위험으로 자동 재전송 금지"
 }
