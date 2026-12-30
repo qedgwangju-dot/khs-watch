@@ -394,6 +394,7 @@
     "38fb426717fcdffe7418c252",
     "39056b1f9b3c94876ccd",
     "390a5dfd108128d2be49",
+    "390edbda5b4e910cd580",
     "3925888925400564f311",
     "3939b948c3bc745701cc",
     "3986a5eac21e20b8e0c4",
@@ -1779,7 +1780,7 @@
       "실패모드·일정 변화"
     ]
   },
-  "last_scan_kst": "2026-12-30T03:46:36+09:00",
+  "last_scan_kst": "2026-12-30T09:02:22+09:00",
   "errors": [],
   "seen_event_keys": [
     "memory:unconfirmed",
@@ -1787,8 +1788,6 @@
     "server:reported:2or4:2029"
   ],
   "observations": [],
-  "fetch_ok": 11,
-  "fetch_errors": [
-    "google 애플 M8 Ultra 기업 서버 메모리: HTTPError HTTP Error 429: Too Many Requests"
-  ]
+  "fetch_ok": 12,
+  "fetch_errors": []
 }
