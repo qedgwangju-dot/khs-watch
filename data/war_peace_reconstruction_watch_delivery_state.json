@@ -202,6 +202,35 @@
       "chunk_count": 1,
       "confirmed_at_kst": "2026-12-30T01:52:59+09:00",
       "state_applied_at_kst": "2026-12-30T01:53:02+09:00"
+    },
+    "52666567860:1:0fbaec06afda0025d357d52b136a80451b6e9c616bc5d184ae911cf56c98e469": {
+      "status": "intent",
+      "bot_username": "khs887900887900_bot",
+      "article_ids": [
+        "bb33baa8cab2df667830",
+        "35a1bf69407e9b4d3695"
+      ],
+      "source_urls": [
+        "https://www.fnnews.com/news/202612301046097338",
+        "https://www.yna.co.kr/view/AKR20261230073500504"
+      ],
+      "aliases": {},
+      "kind": "war_situation_alert_partial",
+      "source_coverage_complete": false,
+      "incident": null,
+      "ops_warning_at": null,
+      "ops_state": null,
+      "alert_sha256": "0fbaec06afda0025d357d52b136a80451b6e9c616bc5d184ae911cf56c98e469",
+      "pending_sha256": "96986ee3b1087b5524b9f9effedbf491c69fe2b7a310acca7f21fb3189db691a",
+      "evidence_sha256": "63240f944d3b9fa65c004a752c296b9a37c6512552f1e88b67931280513a3bdc",
+      "chunks": [],
+      "message_ids": [],
+      "target_chat_verified": false,
+      "created_at_kst": "2026-12-30T11:56:48+09:00",
+      "run_id": "52666567860",
+      "run_attempt": "1",
+      "code_sha": "8a6cda3349b93c381f93338fd2070b4f171301b1",
+      "chunk_count": 1
     }
   }
 }
