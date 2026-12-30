@@ -3418,12 +3418,50 @@ def industrial_activity_release_core(title: str, body: str, published: str) -> s
     return core
 
 
+def retail_sales_release_core(title: str, body: str, published: str) -> str:
+    terms = market_materiality.retail_sales_release_terms(title, body, published)
+    if not terms:
+        return ""
+    def move(key: str) -> str:
+        value = terms["yoy"][key]
+        return value.lstrip("-") + "% " + ("감소" if value.startswith("-") else "증가")
+    year, month = terms["period"].split("-")
+    core = (f"산업통상부가 {int(terms['day'][-2:])}일 발표한 {year}년 {int(month)}월 주요 유통업체 "
+            f"전체 매출은 전년 동월 대비 {move('total')}했다. 온라인은 {move('online')}했고 "
+            f"오프라인은 {move('offline')}했다.")
+    details = [label + " " + move(key) + "했다." for key, label in
+               (("department", "백화점은"), ("hypermarket", "대형마트는")) if key in terms["yoy"]]
+    if details:
+        core += " " + " ".join(details)
+    if re.search(r"홈플러스.{0,35}(?:제외|포함되지\s*않)", body):
+        core += f" 집계에서 홈플러스의 {int(month)}월 실적은 제외됐다."
+    return core
+
+
+def investment_deadline_extension_core(title: str, body: str) -> str:
+    if not re.search(r"출자\s*기한.*연장", title):
+        return ""
+    rows = market_materiality.source_sentences(market_materiality.source_reported_body(body))
+    action = next((normalized_article_sentence(r) for r in rows
+                   if re.search(r"출자\s*기한.*\d+월\s*\d+일.*연장.*\d+일\s*밝혔다", r)), "")
+    planned = next((normalized_article_sentence(r) for r in rows
+                    if re.search(r"출자\s*예정금액.*\d.*(?:원|달러).*동일", r)), "")
+    paid = next((normalized_article_sentence(r) for r in rows
+                 if re.search(r"누적\s*출자금액.*\d.*(?:원|달러)", r)), "")
+    core = " ".join((action, planned, paid))
+    return core if all((action, planned, paid)) and core_sentence_is_complete(core) else ""
+
+
 def source_headline_event_fact(title: str, body: str, published: str = "") -> str:
     """Bind a compact observation to its source actor, population and period."""
     focus = market_materiality.focus_kind(title)
     source = market_materiality.source_reported_body(body)
     rows = market_materiality.source_sentences(source)
     flat_source = re.sub(r"\s+", " ", source)
+    if retail := retail_sales_release_core(title, source, published):
+        return retail
+    if extension := investment_deadline_extension_core(title, source):
+        return extension
     if industrial := industrial_activity_release_core(title, source, published):
         return industrial
     if risk := headline_financial_risk_core(title, source):
@@ -6904,6 +6942,10 @@ def primary_headline_measure_core(title: str, body: str, published: str = "") ->
     """Prefer the headline's scoped announcement over unrelated article statistics."""
     source = article_summary_body(body)
     source_rows = market_materiality.source_sentences(market_materiality.source_reported_body(source))
+    if retail := retail_sales_release_core(title, source, published):
+        return retail
+    if extension := investment_deadline_extension_core(title, source):
+        return extension
     if industrial := industrial_activity_release_core(title, source, published):
         return industrial
     if risk := headline_financial_risk_core(title, source):

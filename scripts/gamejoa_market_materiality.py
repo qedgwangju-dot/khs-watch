@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 225
+VERSION = 226
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -5818,6 +5818,15 @@ def foreground_noise_reason(title: str, body: str) -> str:
         return "publisher_ai_reaction_without_new_sourced_event"
     hard_action = re.search(r"수주|공급계약|납품계약|실적|가이던스|투자\s*확정|양산\s*개시|"
                             r"매출액|영업이익|규제\s*시행|법안\s*통과", title)
+    if (re.search(r"연구용|시료\s*제작", title) and "수주" in title
+            and re.search(r"과학기술원|대학교|대학|UNIST|KAIST|DGIST", lead)
+            and not re.search(r"양산|상용|생산라인", title)
+            and not re.search(r"(?:계약|수주)\s*(?:금액|규모)[^。.!?]{0,35}\d[\d,.]*(?:조|억|만)?\s*(?:원|달러)", lead)):
+        return "academic_research_order_without_commercial_scale"
+    if (re.search(r"농업용\s*면세유.*(?:구입비|지원)", title)
+            and re.search(r"올해에\s*이어\s*내년|기존\s*(?:지원|제도).*연장", lead)
+            and not re.search(r"공급\s*중단|생산\s*차질|가격\s*상한|유류세|수입\s*제한", title)):
+        return "farm_fuel_aid_renewal_without_market_catalyst"
     if (re.search(r"(?:전북|전남|경북|경남|충북|충남|강원|제주|부산|대구|대전|울산)[가-힣 ]{0,12}(?:경제|상의|상공회의소)", title)
             and re.search(r"성장|지역총소득|BSI|경기전망지수", title)
             and not hard_action):
@@ -8089,6 +8098,43 @@ def industrial_activity_release_terms(title: str, body: str, published: str) -> 
                 stage="monthly_industrial_activity_release", mom=rates)
 
 
+def retail_sales_release_terms(title: str, body: str, published: str) -> dict:
+    if (not re.search(r"유통업체|백화점|대형마트|온라인|오프라인", title)
+            or re.search(r"정정|수정치|확정치|분기|연결|영업이익|영업익|순이익|가이던스|"
+                         r"공급계약|수주|배당|자사주|상장|회생|증자", title)):
+        return {}
+    source = " ".join(source_reported_body(body).split())
+    release = re.search(r"산업통상(?:자원)?부(?:가|는)\s*(\d{1,2})일.{0,130}?발표", source)
+    period = re.search(r"(?:(20\d{2})년\s*)?(1[0-2]|[1-9])월\s*주요\s*유통업체\s*매출\s*동향", source)
+    if not release or not period or not re.search(r"전년\s*동월", source):
+        return {}
+    day = recent_source_dateline(published, release[1])
+    if not day:
+        return {}
+    rates = {}
+    for key, label in (("total", "전체"), ("online", "온라인"), ("offline", "오프라인"),
+                       ("department", "백화점"), ("hypermarket", "대형마트")):
+        bracket = None
+        if key in ("department", "hypermarket"):
+            bracket = next((match for row in source_sentences(source)
+                            if re.search(r"업태별|감소|하락|역성장|부진|증가|성장", row)
+                            and not re.search(r"비중|점유율", row)
+                            if (match := re.search(label + r"\s*\((-?\d+(?:\.\d+)?)%\)", row))), None)
+        move = re.search(label + r"\s*(?:유통업체|매출)(?:은|는|이)?\s*"
+                         r"(?:전년\s*동월\s*(?:대비|보다)\s*)?(\d+(?:\.\d+)?)%\s*"
+                         r"(증가|감소|늘|줄|성장)", source)
+        if move:
+            rates[key] = str((Decimal(move[1]) * (-1 if move[2] in ("감소", "줄") else 1)).normalize())
+        elif bracket:
+            rates[key] = str(Decimal(bracket[1]).normalize())
+    if not all(key in rates for key in ("total", "online", "offline")):
+        return {}
+    month = int(period[2])
+    year = int(period[1]) if period[1] else day.year - (month > day.month)
+    return dict(agency="motie", day=day.isoformat(), period=f"{year:04d}-{month:02d}",
+                stage="monthly_retail_sales_release", yoy=rates)
+
+
 def source_event_identity(alert: dict) -> str:
     """Identify a sourced action and its terms, not a company-wide theme.
 
@@ -8103,6 +8149,7 @@ def source_event_identity(alert: dict) -> str:
         if audited := audited_source_event_identity(alert):
             return audited
         for family, terms in (
+            ("monthly_retail_sales", retail_sales_release_terms(title, body, published)),
             ("monthly_industrial_activity", industrial_activity_release_terms(title, body, published)),
             ("reported_port_casualties", port_casualty_claim_terms(title, body, published)),
             ("agricultural_support_package", agricultural_support_package_terms(title, body, published)),

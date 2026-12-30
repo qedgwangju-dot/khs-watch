@@ -10,6 +10,8 @@ import urllib.parse
 from pathlib import Path
 from unittest.mock import patch
 
+re._MAXCACHE = 20000
+
 import gamejoa_preopen_news_radar_fda_quality_runner as prod
 from merge_gamejoa_preopen_news_radar_seen import merge_entry
 
@@ -2263,6 +2265,69 @@ class LiveQuality(unittest.TestCase):
             for required in ("2026년 11월", "전월 대비", "0.6% 증가", "1.8% 감소", "1.3% 감소"):
                 self.assertIn(required, core)
 
+    def test_retail_release_groups_channel_angles_and_preserves_changed_facts(self):
+        title = "11월 유통업체 매출 2.1% 증가"
+        body = ("산업통상부가 30일 발표한 '2026년 11월 주요 유통업체 매출 동향'이다. "
+                "전체 매출은 전년 동월 대비 2.1% 증가했다. 온라인 유통업체는 6.7% 성장했다. "
+                "오프라인 매출은 전년 동월 대비 4.7% 줄었다. "
+                "백화점(-4.5%)과 대형마트(-15.9%)가 부진했다. 홈플러스 11월 실적은 제외됐다. "
+                "매출 비중은 온라인(62.0%), 오프라인(38.0%), 백화점(14.8%)이다.")
+        other = ("산업통상부는 30일 이같은 내용의 11월 주요 유통업체 매출동향을 발표했다. "
+                 "전체 매출은 전년 동월보다 2.1% 증가했다. 온라인 매출은 6.7% 늘었지만 "
+                 "오프라인 매출은 4.7% 줄었다. 백화점 매출은 4.5% 감소했다. "
+                 "대형마트 매출은 15.9% 감소했다. 홈플러스 11월 실적은 포함되지 않았다.")
+        a = dict(item((title, body)), published="2026-12-30T11:00+09:00")
+        b = dict(item(("백화점 매출 17개월 만에 감소", other)), published=a["published"])
+        identity = m.source_event_identity(a)
+        self.assertTrue(identity.startswith("source_event:v2:monthly_retail_sales:"))
+        self.assertEqual(identity, m.source_event_identity(b))
+        self.assertEqual(q.alert_dedup_key(a), q.alert_dedup_key(b))
+        sent_at = dt.datetime.fromisoformat(a["published"])
+        for previous, current in (("live", "preopen"), ("preopen", "live"), ("live", "live")):
+            with patch.object(tg, "SEEN_PATH", tg.SEEN_PATH.with_name(previous + current + ".json")):
+                with patch.dict(os.environ, RADAR_RUN_MODE=previous):
+                    tg.record_seen_alerts([a], sent_at)
+                with patch.dict(os.environ, RADAR_RUN_MODE=current):
+                    fresh, blocked = tg.filter_alerts_for_run_mode([b], sent_at, current == "live")
+                    self.assertEqual((len(fresh), len(blocked)), (0, 1))
+        for before, after in (("2.1%", "2.2%"), ("6.7%", "6.8%"), ("11월", "10월"), ("30일", "29일")):
+            self.assertNotEqual(identity, m.source_event_identity(dict(b, source_body=other.replace(before, after))))
+        self.assertFalse(m.retail_sales_release_terms("정정 " + title, body, a["published"]))
+        for issuer_title in ("알파백화점 4분기 영업이익 발표", "알파백화점 신규 공급계약", "이마트 11월 매출 발표"):
+            self.assertFalse(m.retail_sales_release_terms(issuer_title, body, a["published"]))
+        for extract in (q.source_headline_event_fact, q.primary_headline_measure_core):
+            core = extract(title, body, a["published"])
+            for required in ("2026년 11월", "전년 동월", "2.1% 증가", "6.7% 증가", "4.7% 감소", "4.5% 감소", "15.9% 감소", "홈플러스", "제외"):
+                self.assertIn(required, core)
+
+    def test_research_order_needs_economic_scale_or_commercial_execution(self):
+        title = "알파시스템, 대학 태양전지 시료 제작 연구용 증착장비 수주"
+        body = "알파시스템은 과학기술원으로부터 연구용 증착시스템을 수주했다고 30일 밝혔다."
+        reason = "academic_research_order_without_commercial_scale"
+        self.assertEqual(m.foreground_noise_reason(title, body), reason)
+        self.assertNotEqual(m.foreground_noise_reason(title, body + " 이번 계약금액은 300억원이다."), reason)
+        self.assertNotEqual(m.foreground_noise_reason("알파시스템, 태양전지 양산 장비 수주", body), reason)
+        self.assertNotEqual(m.foreground_noise_reason("알파시스템, 연구용 장비 임상 상용화 승인", body), reason)
+
+    def test_farm_fuel_aid_renewal_is_not_automatically_market_moving(self):
+        title = "정부, 내년 1분기 농업용 면세유 구입비 431억원 지원"
+        body = "농식품부는 올해에 이어 내년에도 농업용 면세유 유가연동보조금을 지원한다고 밝혔다."
+        reason = "farm_fuel_aid_renewal_without_market_catalyst"
+        self.assertEqual(m.foreground_noise_reason(title, body), reason)
+        self.assertNotEqual(m.foreground_noise_reason("정부, 유류세 인하율 변경 시행", body), reason)
+        self.assertNotEqual(m.foreground_noise_reason("농기계 업체 회생에 공급자금 조기 집행", body), reason)
+
+    def test_investment_deadline_summary_keeps_amounts_not_background_projects(self):
+        title = "알파, 해외법인 출자기한 연장"
+        body = ("알파는 해외법인의 출자기한을 내년 12월 31일까지 연장했다고 30일 밝혔다. "
+                "출자 예정금액은 기존 700만 달러로 동일하다. 현재까지 누적 출자금액은 53만 달러다. "
+                "지난해 사업 타당성조사 대상으로 선정돼 기술적 검토를 추진하고 있다.")
+        for extract in (q.source_headline_event_fact, q.primary_headline_measure_core):
+            core = extract(title, body, "2026-12-30")
+            for required in ("12월 31일", "700만 달러", "동일", "53만 달러"):
+                self.assertIn(required, core)
+            self.assertNotIn("타당성조사", core)
+
     def test_regional_economic_profiles_do_not_replace_national_market_news(self):
         for title in ("전북 경제 0% 성장 지역총소득 전국 16위", "충남북부상의 내년 1분기 BSI 88"):
             self.assertEqual(m.foreground_noise_reason(title, "지역 조사와 비교 통계입니다."),
@@ -4009,6 +4074,15 @@ class ReceiptRepairQuality(unittest.TestCase):
                       q.source_core_fact_errors(dict(item((title, body)), telegram_core_fact=side_fact)))
         self.assertNotIn("봉쇄했다", expected)
         self.assertFalse(q.material_detail_core(title, [rows[0], rows[2], rows[3]]))
+
+    def test_retail_receipt_upgrade_never_creates_unsent_history(self):
+        proofs = [p for p in m.verified_event_aliases() if p["message_id"] == 6427]
+        self.assertEqual(len(proofs), 2)
+        self.assertEqual(len({p["source_event_identity"] for p in proofs}), 1)
+        self.check_delivery_proofs(proofs, "2026-12-30T11:26:43+09:00")
+        state = {"seen": {}}
+        tg.migrate_seen_verified_event_aliases(state)
+        self.assertFalse(state["seen"])
 
     def test_designation_receipt_upgrade_never_creates_unsent_history(self):
         proofs = [p for p in m.verified_event_aliases() if p["message_id"] in (6356, 6361)
