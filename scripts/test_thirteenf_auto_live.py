@@ -91,6 +91,15 @@ def main():
     mem=groups["메모리·저장장치"]
     if not mem["up"] or not mem["down"] or not any("SEAGATE" in x["issuer"].upper() for x in mem["up"]) or not any("SANDISK" in x["issuer"].upper() for x in mem["down"]):
         raise AssertionError("Storage mixed direction lost")
+    bycusip={x["cusip"]:x for g in groups.values() for side in ("up","down") for x in g[side]}
+    for cusip,qty in {"G7997R103":219790,"958102105":80960,"80004C200":-34900,
+                      "861012102":-1487500,"23306J309":-210335}.items():
+        if bycusip.get(cusip,{}).get("qty")!=qty:
+            raise AssertionError("Verified SEC position delta mismatch "+cusip)
+    if bycusip["861012102"] not in groups["반도체·장비"]["down"]:
+        raise AssertionError("NY registry common shares excluded")
+    if any(k in bycusip for k in ("Y95308105","94352A104")) or not report.get("corporate_actions"):
+        raise AssertionError("Wave 1:1 corporate action classified as trade")
     if sum(len(g["up"])+len(g["down"]) for g in groups.values())!=report["count"]:
         raise AssertionError("Industry coverage accounting mismatch")
     pages=industry.pages("Duquesne Family Office",q3,report,1334.87,"테스트 환율",entry.PORTFOLIO_OWNER_KR["Duquesne Family Office"],"검증")

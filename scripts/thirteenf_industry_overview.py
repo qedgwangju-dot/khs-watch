@@ -16,6 +16,9 @@ import thirteenf_history_watch as history
 STATE="13f_industry_overview_v1"
 PENDING="pending_13f_industry_overview"
 RECOVERY=("Duquesne Family Office","2026-09-30")
+REPORT_REVISION="20261230-industry-v2"
+# Correct only the previously delivered Duquesne overview known to contain
+# these specific defects. Do not replay any other legacy filings.
 UNKNOWN="업종 미분류"
 FUND="ETF·집합투자상품"
 OTHER="기타 비주식성 증권"
@@ -24,23 +27,23 @@ SIC_URL="https://www.sec.gov/search-filings/standard-industrial-classification-s
 # SEC issuer names are often abbreviated. Use explicit aliases, or an exact
 # corporate-name match to the official SEC company directory + SIC description.
 ALIASES={
-"메모리·저장장치":"SEAGATE TECHNOLOGY|SEAGATE TECHNOLOGY HLDNGS|SEAGATE TECHNOLOGY HOLDINGS|SANDISK|WESTERN DIGITAL|MICRON TECHNOLOGY|PURE STORAGE|EVERPURE",
-"반도체·장비":"ADVANCED MICRO DEVICES|NVIDIA|BROADCOM|INTEL|TAIWAN SEMICONDUCTOR MANUFACTURING|TAIWAN SEMICONDUCTOR MFG|TAIWAN SEMICONDUCTOR MANUFAC|TAIWAN SEMICONDUCTOR|STMICROELECTRONICS|STMICROELECTRONICS N V|STMICROELECTRONICS NV|ARM HOLDINGS|LAM RESEARCH|KLA|ENTEGRIS|RAMBUS|NAVITAS SEMICONDUCTOR|MKS|MKS INSTRUMENTS|ASML HOLDING|LATTICE SEMICONDUCTOR|APPLIED MATERIALS|MARVELL TECHNOLOGY|QUALCOMM|TERADYNE|TEXAS INSTRUMENTS|ANALOG DEVICES|MICROCHIP TECHNOLOGY|MONOLITHIC POWER SYSTEMS",
+"메모리·저장장치":"SEAGATE TECHNOLOGY|SEAGATE TECHNOLOGY HLDNGS PL|SEAGATE TECHNOLOGY HLDNGS|SEAGATE TECHNOLOGY HOLDINGS|SANDISK|WESTERN DIGITAL|MICRON TECHNOLOGY|PURE STORAGE|EVERPURE",
+"반도체·장비":"ADVANCED MICRO DEVICES|NVIDIA|BROADCOM|INTEL|TAIWAN SEMICONDUCTOR MANUFACTURING|TAIWAN SEMICONDUCTOR MFG|TAIWAN SEMICONDUCTOR MANUFAC|TAIWAN SEMICONDUCTOR|STMICROELECTRONICS|STMICROELECTRONICS N V|STMICROELECTRONICS NV|ARM HOLDINGS|ARM HOLDINGS PLC|LAM RESEARCH|KLA|ENTEGRIS|RAMBUS|NAVITAS SEMICONDUCTOR|MKS|MKS INSTRUMENTS|ASML HOLDING|LATTICE SEMICONDUCTOR|APPLIED MATERIALS|MARVELL TECHNOLOGY|QUALCOMM|TERADYNE|TEXAS INSTRUMENTS|ANALOG DEVICES|MICROCHIP TECHNOLOGY|MONOLITHIC POWER SYSTEMS",
 "기판·전자부품":"TTM TECHNOLOGIES|JABIL|CELESTICA|DAKTRONICS|FLEX|SANMINA",
 "광통신·네트워크":"COHERENT|LUMENTUM HOLDINGS|F5|ARISTA NETWORKS|CISCO SYSTEMS|CIENA",
 "AI 데이터센터·전력":"COREWEAVE|NEBIUS GROUP|NEBIUS|SHARONAI HOLDINGS|FERMI|BLOOM ENERGY|APPLIED DIGITAL|DIGITAL REALTY TRUST|EQUINIX",
-"기업용 소프트웨어·AI":"PALANTIR TECHNOLOGIES|BENDING SPOONS|VERISIGN|MICROSOFT|SALESFORCE|SERVICENOW|ORACLE|SNOWFLAKE|SAP|CCC INTELLIGENT SOLUTIONS HOLDINGS|CCC INTELLIGENT SOLUTIONS HLD|TWILIO|ADOBE|WORKDAY|DATADOG|AUTODESK",
+"기업용 소프트웨어·AI":"PALANTIR TECHNOLOGIES|BENDING SPOONS|VERISIGN|MICROSOFT|SALESFORCE|SERVICENOW|ORACLE|SNOWFLAKE|SAP|CCC INTELLIGENT SOLUTIONS HOLDINGS|CCC INTELLIGENT SOLUTIONS HLD|CCC INTELLIGENT SOLUTIONS HL|TWILIO|ADOBE|WORKDAY|DATADOG|AUTODESK",
 "게임·3D 소프트웨어":"UNITY SOFTWARE|ROBLOX|TAKE TWO INTERACTIVE SOFTWARE",
 "사이버보안":"PALO ALTO NETWORKS|CROWDSTRIKE HOLDINGS|ZSCALER|CLOUDFLARE|FORTINET",
 "디지털 광고·인터넷":"APPLOVIN|ALPHABET|META PLATFORMS|BAIDU|REDDIT|THE TRADE DESK",
-"전자상거래·클라우드":"AMAZON COM|AMAZONCOM|AMAZON|SHOPIFY|SEA|SEA LTD|MERCADOLIBRE|ALIBABA GROUP HOLDING|PDD HOLDINGS|JD COM",
+"전자상거래·클라우드":"AMAZON COM|AMAZONCOM|AMAZON|SHOPIFY|SEA|SEA LTD|MERCADOLIBRE|ALIBABA GROUP HOLDING|COUPANG|PDD HOLDINGS|JD COM",
 "IT 장비 유통·서비스":"CDW|TD SYNNEX|INSIGHT ENTERPRISES|ACCENTURE",
-"금·귀금속":"NEWMONT|BARRICK MNG|BARRICK MINING|BARRICK GOLD|AGNICO EAGLE MINES|SKEENA RES|SKEENA RESOURCES|GOLD FIELDS|PAN AMERN SILVER|PAN AMERICAN SILVER",
-"금속·소재":"ALCOA|CLEVELAND CLIFFS|SOUTHERN COPPER|FREEPORT MCMORAN|NUCOR|ALMONTY INDUSTRIES|LYONDELLBASELL INDUSTRIES|WESTLAKE|PURECYCLE TECHNOLOGIES",
-"바이오·제약":"INSMED|INSMED INCORPORATED|REVOLUTION MEDICINES|RELAY THERAPEUTICS|BEAM THERAPEUTICS|COGENT BIOSCIENCES|MOONLAKE IMMUNOTHERAPEUTICS|KORSANA BIOSCIENCES|CYCLERION THERAPEUTICS|RHYTHM PHARMACEUTICALS|DEFINIUM THERAPEUTICS|MONTE ROSA THERAPEUTICS|PROTAGONIST THERAPEUTICS|ADMA BIOLOGICS|ELI LILLY|ELI LILLY & CO|TEVA PHARMACEUTICAL INDS|TEVA PHARMACEUTICAL INDUSTRIES|MERCK|ABBVIE",
-"의료·진단·생명과학장비":"NATERA|10X GENOMICS|REPLIGEN|THERMO FISHER SCIENTIFIC|DANAHER|TWIST BIOSCIENCE|ALCON|ISRG|INTUITIVE SURGICAL",
+"금·귀금속":"NEWMONT|BARRICK MNG|BARRICK MINING|BARRICK GOLD|AGNICO EAGLE MINES|SKEENA RES|SKEENA RESOURCES|SKEENA RES LTD NEW|GOLD FIELDS|PAN AMERN SILVER|PAN AMERICAN SILVER",
+"금속·소재":"ALCOA|CLEVELAND CLIFFS|CLEVELAND CLIFFS INC NEW|SOUTHERN COPPER|FREEPORT MCMORAN|NUCOR|ALMONTY INDUSTRIES|LYONDELLBASELL INDUSTRIES|WESTLAKE|PURECYCLE TECHNOLOGIES",
+"바이오·제약":"BELITE BIO INC SPONSORED|BELITE BIO|DBV TECHNOLOGIES S A|NEWAMSTERDAM PHARMA|NUVATION BIO|OLEMA PHARMACEUTICALS|WAVE LIFE SCIENCES|XENON PHARMACEUTICALS|INSMED|INSMED INCORPORATED|REVOLUTION MEDICINES|RELAY THERAPEUTICS|BEAM THERAPEUTICS|COGENT BIOSCIENCES|MOONLAKE IMMUNOTHERAPEUTICS|KORSANA BIOSCIENCES|CYCLERION THERAPEUTICS|RHYTHM PHARMACEUTICALS|DEFINIUM THERAPEUTICS|MONTE ROSA THERAPEUTICS|PROTAGONIST THERAPEUTICS|ADMA BIOLOGICS|ELI LILLY|ELI LILLY & CO|TEVA PHARMACEUTICAL INDS|TEVA PHARMACEUTICAL INDUSTRIES|MERCK|ABBVIE",
+"의료·진단·생명과학장비":"CARIS LIFE SCIENCES|NATERA|10X GENOMICS|REPLIGEN|THERMO FISHER SCIENTIFIC|DANAHER|TWIST BIOSCIENCE|ALCON|ISRG|INTUITIVE SURGICAL",
 "의료보험·의료서비스":"HUMANA|UNITEDHEALTH GROUP|DAVITA|OPTION CARE HEALTH",
-"에너지·석유가스":"YPF SOCIEDAD ANONIMA|OCCIDENTAL PETROLEUM|CHEVRON|EXXON MOBIL|CONOCOPHILLIPS|EOG RESOURCES",
+"에너지·석유가스":"VISTA ENERGY S A B DE C V|YPF SOCIEDAD ANONIMA|OCCIDENTAL PETROLEUM|CHEVRON|EXXON MOBIL|CONOCOPHILLIPS|EOG RESOURCES",
 "주택·건설":"CHAMPION HOMES|CAVCO INDS|CAVCO INDUSTRIES|D R HORTON|DR HORTON|HORTON D R|LENNAR|PULTEGROUP|NVR|HOWARD HUGHES HOLDINGS|CRH|FLUOR",
 "소비재·가구":"SOMNIGROUP INTERNATIONAL|SOMNIGROUP INTL|TEMPUR SEALY INTERNATIONAL|RH|MACYS|MACEYS|NIKE",
 "식품·유통":"BBB FOODS|JBS|WALMART|COSTCO WHOLESALE|KROGER|RESTAURANT BRANDS INTERNATIONAL|MCDONALDS|CONSTELLATION BRANDS",
@@ -48,15 +51,21 @@ ALIASES={
 "항공·운송":"DELTA AIR LINES|DELTA AIR|UNITED AIRLINES HOLDINGS|UNITED AIRLS HLDGS|UNITED AIRLS HOLDINGS|UNITED AIRLINES|AMERICAN AIRLINES GROUP|SOUTHWEST AIRLINES|SOUTHWEST AIRLS|FTAI AVIATION|WOODWARD|WABTEC|WESTINGHOUSE AIR BRAKE TECHNOLOGIES|BOEING|GE AEROSPACE",
 "자동차·자율주행":"TESLA|AURORA INNOVATION|AEVA TECHNOLOGIES|CARVANA|GENERAL MOTORS|FORD MOTOR|BYD",
 "미디어·콘텐츠":"FOX|FOX CORPORATION|ROKU|NETFLIX|WARNER BROS DISCOVERY|PARAMOUNT SKYDANCE|SPOTIFY TECHNOLOGY|LIVE NATION ENTERTAINMENT|NEW YORK TIMES",
-"금융·은행·보험":"JPMORGAN CHASE|BANK OF AMERICA|GOLDMAN SACHS GROUP|MORGAN STANLEY|CITIGROUP|CAPITAL ONE FINANCIAL|ALLY FINANCIAL|ROCKET COMPANIES|UWM HOLDINGS|GRUPO FINANCIERO GALICIA|BLACKROCK|BLACKSTONE|BERKSHIRE HATHAWAY|INTERCONTINENTAL EXCHANGE|CME GROUP|S&P GLOBAL|MOODYS",
+"금융·은행·보험":"JPMORGAN CHASE|BANK OF AMERICA|GOLDMAN SACHS GROUP|MORGAN STANLEY|CITIGROUP|CAPITAL ONE FINANCIAL|ALLY FINANCIAL|ROCKET COMPANIES|ROCKET COS|UWM HOLDINGS|GRUPO FINANCIERO GALICIA|GRUPO FINANCIERO GALICIA S A|BLACKROCK|BLACKSTONE|BERKSHIRE HATHAWAY|INTERCONTINENTAL EXCHANGE|CME GROUP|S&P GLOBAL|MOODYS",
 "결제·금융기술":"VISA|MASTERCARD|BLOCK|FIGURE TECHNOLOGY SOLUTIONS|SOFI TECHNOLOGIES|ROBINHOOD MARKETS",
 "디지털자산·채굴":"HYPERLIQUID STRATEGIES|BITDEER TECHNOLOGIES GROUP|BITDEER|HUT 8|RIOT PLATFORMS|IREN|CLEANSPARK|STRATEGY|COINBASE GLOBAL|CIRCLE INTERNET GROUP",
 "산업재·자동화":"CATERPILLAR|DEERE|GENERAL ELECTRIC|HONEYWELL INTERNATIONAL|EATON|ROCKWELL AUTOMATION",
+"반도체·전자재료":"QNITY ELECTRONICS",
+"화학·소재":"SOLSTICE ADVANCED MATLS|SOLSTICE ADVANCED MATERIALS",
+"산업용 가스":"LINDE",
 }
 def normalized(name):
     return re.sub(r"[^A-Z0-9]+"," ",str(name or "").upper()).strip()
 def canon(name):
     v=normalized(name)
+    # Exact SEC issuer-name variants; no fuzzy/ticker-prefix matching.
+    v={"DBV TECHNOLOGIES S A SPONSORED":"DBV TECHNOLOGIES S A",
+       "ARM HOLDINGS PLC":"ARM HOLDINGS"}.get(v,v)
     return re.sub(r"(?: (?:INCORPORATED|INC|CORPORATION|CORP|COMPANY|CO|LIMITED|LTD|PLC|SA|AG|NV|N V|DEL|LLC|LP|HOLDINGS PLC))+$","",v).strip()
 CURATED={}
 for sector,names in ALIASES.items():
@@ -146,6 +155,22 @@ def relevant(rows,filing,period):
     return sorted((r for r in rows if r["cik"]==filing["cik"] and r["report_date"]==period),
                   key=w.filing_order,reverse=True)
 
+def equity_eligible(item):
+    title=normalized(item["title"])
+    if item["putcall"] or item["type"]!="SH":
+        return False
+    if re.search(r"\b(?:WARRANT|WARRANTS|WT|RIGHT|RIGHTS|PFD|PREF|PREFERRED|NOTE|NOTES|DEBENTURE|BOND)\b",title):
+        return False
+    if basic_sector(item)==FUND:
+        return True
+    # STMicroelectronics 2025 Form 20-F explicitly confirms that NY
+    # registered shares are common shares. Restrict exceptional title to
+    # the verified issuer and CUSIP, not every unfamiliar security class.
+    if (title=="NY REGISTRY" and item["cusip"]=="861012102"
+            and canon(item["issuer"])==canon("STMICROELECTRONICS N V")):
+        return True
+    return bool(re.search(r"\b(?:COM|COMMON|ORD|ORDINARY|ADR|ADS|CL|CLASS|SHS|SHARES|SHARE|SH)\b",title))
+
 def snapshot(label,rows,filing,period):
     selected=[]
     for row in relevant(rows,filing,period):
@@ -167,8 +192,7 @@ def snapshot(label,rows,filing,period):
             if item["putcall"]:
                 option_keys.add(k)
                 continue
-            fund=basic_sector(item)==FUND
-            if item["type"]!="SH" or re.search(r"\b(?:WARRANT|WARRANTS|WT|RIGHT|RIGHTS|PFD|PREF|PREFERRED|NOTE|NOTES|DEBENTURE|BOND)\b",title) or (not fund and not re.search(r"\b(?:COM|COMMON|ORD|ORDINARY|ADR|ADS|CL|CLASS|SHS|SHARES|SHARE|SH)\b",title)):
+            if not equity_eligible(item):
                 other_keys.add(k)
                 continue
             qty=D(item["shares"])
@@ -185,7 +209,22 @@ def snapshot(label,rows,filing,period):
             "known":known,"docs":[r for r,_ in reversed(selected)],"period":period}
 
 def aggregate(current,previous,resolver):
-    now,old=current["rows"],previous["rows"]
+    now,old=dict(current["rows"]),dict(previous["rows"])
+    # Verified 1:1 corporate-action continuity, only across the actual
+    # effective date and exact issuer/CUSIP pair. Never infer conversions
+    # from similarity or the same number of shares alone.
+    corporate=[]
+    before=("Y95308105","","SH")
+    after=("94352A104","","SH")
+    effective="2026-08-10"
+    if (previous.get("period","")<effective<=current.get("period","")
+        and before in old and after in now and before not in now and after not in old
+        and canon(old[before]["issuer"])==canon(now[after]["issuer"])=="WAVE LIFE SCIENCES"):
+        prior=old.pop(before)
+        old[after]=dict(prior,cusip=after)
+        corporate.append({"issuer":"Wave Life Sciences","old_cusip":before[0],
+            "new_cusip":after[0],"ratio":"1:1","effective":effective,
+            "source":"https://www.nasdaqtrader.com/TraderNews.aspx?id=ECA2026-560"})
     keys=set(now)|set(old)
     all_known=current["known"] and previous["known"]
     def priority(k):
@@ -194,18 +233,24 @@ def aggregate(current,previous,resolver):
     new_names={canon(now[k]["issuer"]) for k in set(now)-set(old)}
     old_names={canon(old[k]["issuer"]) for k in set(old)-set(now)}
     ambiguous=0
+    unresolved=[]
+    unknown_names=[]
     count=0
     for k in sorted(keys,key=lambda k:(-priority(k),k)):
         a,b=now.get(k),old.get(k)
         item=a or b
         sec=resolver.resolve(item)
         g=groups[sec]
+        if sec==UNKNOWN:
+            unknown_names.append({"issuer":item["issuer"],"cusip":item["cusip"]})
         g["rows"]+=1
         if all_known:
             g["now"]+=a["value"] if a else D(0)
             g["old"]+=b["value"] if b else D(0)
         if (a and b and canon(a["issuer"])!=canon(b["issuer"])) or (a and not b and canon(a["issuer"]) in old_names) or (b and not a and canon(b["issuer"]) in new_names):
-            ambiguous+=1;g["ambiguous"]+=1;continue
+            ambiguous+=1;g["ambiguous"]+=1
+            unresolved.append({"issuer":item["issuer"],"cusip":item["cusip"],"reason":"증권 식별 변경 미확인"})
+            continue
         qty=(a["shares"] if a else D(0))-(b["shares"] if b else D(0))
         if qty==0:continue
         # Suspicious split-like share/price changes are not counted as buying/selling.
@@ -214,7 +259,9 @@ def aggregate(current,previous,resolver):
             inverse=(b["value"]/b["shares"])/(a["value"]/a["shares"])
             split=(ratio>=D("1.9") or ratio<=D(".53")) and min(abs(ratio-D(x))/D(x) for x in ("2","3","4","5","10","20",".5",".333333",".25",".2",".1",".05"))<D(".002") and abs(inverse-ratio)/ratio<D(".15")
             if split:
-                ambiguous+=1;g["ambiguous"]+=1;continue
+                ambiguous+=1;g["ambiguous"]+=1
+                unresolved.append({"issuer":item["issuer"],"cusip":item["cusip"],"reason":"주식분할 의심·공식 비율 미확인"})
+                continue
         src=a if qty>0 else b
         amount=abs(qty)*src["value"]/src["shares"] if src["value"] is not None else None
         g["up" if qty>0 else "down"].append({"issuer":src["issuer"],"cusip":src["cusip"],"title":src["title"],"qty":int(qty),"value":amount})
@@ -225,7 +272,9 @@ def aggregate(current,previous,resolver):
     totals={x:sum((g[x] for g in groups.values()),D(0)) for x in ("old","now")}
     if all_known and (totals["old"]!=sum((x["value"] for x in old.values()),D(0)) or totals["now"]!=sum((x["value"] for x in now.values()),D(0))):
         raise RuntimeError("Industry valuation reconciliation failed")
+    if count+ambiguous>len(keys):raise RuntimeError("Industry direction row count mismatch")
     return {"groups":dict(groups),"count":count,"all_known":all_known,"ambiguous":ambiguous,
+            "corporate_actions":corporate,"unresolved":unresolved,"unknown_names":unknown_names,
             "total_rows":len(keys),"old_rows":len(old),"now_rows":len(now),"totals":totals,
             "option_old":len(previous["options"]),"option_now":len(current["options"]),
             "other_old":len(previous["other"]),"other_now":len(current["other"]),
@@ -249,7 +298,10 @@ def audit(report):
                        "changes":report["count"],"ambiguities":report["ambiguous"],"groups":len(gs),
                        "up":sum(len(g["up"]) for g in gs.values()),"down":sum(len(g["down"]) for g in gs.values()),
                        "options":[report["option_old"],report["option_now"]],"other":[report["other_old"],report["other_now"]],
-                       "sic_matches":report["sic_matches"],"sic_errors":report["sic_errors"]},ensure_ascii=False)
+                       "sic_matches":report["sic_matches"],"sic_errors":report["sic_errors"],
+                       "corporate_actions":report.get("corporate_actions",[]),
+                       "unresolved_sample":report.get("unresolved",[])[:20],
+                       "unclassified_sample":report.get("unknown_names",[])[:20]},ensure_ascii=False)
 
 def pages(label,filing,report,rate,basis,owner,reason):
     r=D(str(rate))
@@ -294,6 +346,10 @@ def pages(label,filing,report,rate,basis,owner,reason):
         body.append(f"• 축소 {len(d)}건(종료 {g['exit']}) {amount(side_total(d))}"+(" · "+representatives(d) if d else ""))
         if g["ambiguous"]:body.append(f"• 식별/분할 의심 {g['ambiguous']}건: 방향 합계 제외")
         body.append("")
+    if report.get("corporate_actions"):
+        common.append("■ 기업행동 확인: "+ " / ".join(x["issuer"]+" "+x["ratio"]+" 전환("+x["effective"]+")" for x in report["corporate_actions"])+" · 매수/매도 중복 계산 제외")
+    if report.get("unresolved"):
+        common.append("■ 방향 보류 증권: "+" · ".join(x["issuer"][:35] for x in report["unresolved"][:4])+(f" 외 {len(report['unresolved'])-4}건" if len(report["unresolved"])>4 else ""))
     tail=[f"※ 옵션 보유증권 {report['option_old']}→{report['option_now']}개, 기타 비주식성 {report['other_old']}→{report['other_now']}개: 별도·업종 주식합계 제외.",
           "※ 확대액=증가 주식수×이번 분기말 단가, 축소액=감소 주식수×직전 분기말 단가. 실제 체결대금·순매수 아님.",
           "※ 비중 변화에는 주가 효과 포함. ETF는 직접 산업 투자와 분리. 업종은 사업분류와 SEC SIC 보완, 미분류는 별도.",
@@ -327,6 +383,7 @@ def main(grouped,fx,owner_names):
         print("13F_INDUSTRY_DELIVERY_UNCERTAIN reservation retained",file=sys.stderr);return
     lane=state.setdefault(STATE,{"marks":{},"receipts":{},"attempts":{}})
     marks,receipts,attempts=lane["marks"],lane["receipts"],lane["attempts"]
+    plans=lane.setdefault("plans",{})
     jobs=[]
     for label,rows in grouped.items():
         checkpoint=state["managers"].get(label)
@@ -335,33 +392,48 @@ def main(grouped,fx,owner_names):
         if latest["accession"]!=checkpoint.get("accession") or latest["cik"]!=checkpoint.get("cik"):continue
         sig=signature(rows,latest)
         mark=marks.get(label,{})
-        if mark.get("signature")==sig:continue
+        correction=((label,latest["report_date"])==RECOVERY and mark.get("status")=="delivered"
+                    and mark.get("report_revision")!=REPORT_REVISION)
+        if mark.get("signature")==sig and not correction:continue
         recovery=(label,latest["report_date"])==RECOVERY and not mark
         if not mark and not recovery:
             cutoff=state.get("13f_legacy_cutoffs",{}).get(label,checkpoint)
             if not any(w.after_legacy_cutoff(row,cutoff) for row in rows):
                 marks[label]={"signature":sig,"period":latest["report_date"],"status":"legacy_no_replay"}
                 continue
-        reason="기존 보고 보완(과거 공시)" if recovery else ("정정 반영(새 매매 아님)" if mark.get("period")==latest["report_date"] or latest["form"]=="13F-HR/A" else "신규 분기 비교")
-        jobs.append((label,rows,latest,sig,reason,recovery))
+        reason=("기존 업종 보고 오류 정정(2026-12-04 발송분·새 매매 아님)" if correction else
+                "기존 보고 보완(과거 공시)" if recovery else ("정정 반영(새 매매 아님)" if mark.get("period")==latest["report_date"] or latest["form"]=="13F-HR/A" else "신규 분기 비교"))
+        jobs.append((label,rows,latest,sig,reason,recovery or correction))
     jobs.sort(key=lambda x:(not x[-1],attempts.get(x[0],""),x[0]))
     token=(os.getenv("THIRTEENF_TELEGRAM_BOT_TOKEN") or os.getenv("KHS_POLICY_TELEGRAM_BOT_TOKEN") or "").strip()
     chat=(os.getenv("THIRTEENF_TELEGRAM_CHAT_ID") or os.getenv("KHS_POLICY_TELEGRAM_CHAT_ID") or "").strip()
     target=None
     for label,rows,filing,sig,reason,recovery in jobs[:2]:
         attempts[label]=dt.datetime.now(dt.timezone.utc).isoformat()
+        batch="|".join((label,filing["cik"],filing["report_date"],sig,REPORT_REVISION))
         try:
-            report=collect(label,rows,filing)
-            rate,basis=fx()
-            bodies=pages(label,filing,report,rate,basis,owner_names.get(label,label),reason)
-            print("13F_INDUSTRY_SCAN "+label+" "+audit(report))
+            if batch in plans:
+                plan=plans[batch]
+                bodies=plan["bodies"]
+                evidence=plan["audit"]
+                if not bodies or not isinstance(evidence,dict):raise RuntimeError("Invalid saved industry report plan")
+                print("13F_INDUSTRY_RESUME_FROZEN "+label)
+            else:
+                if any(k.startswith(batch+"|") for k in receipts):
+                    raise RuntimeError("Partial delivery without saved report plan; manual reconciliation required")
+                report=collect(label,rows,filing)
+                rate,basis=fx()
+                bodies=pages(label,filing,report,rate,basis,owner_names.get(label,label),reason)
+                evidence=json.loads(audit(report))
+                plans[batch]={"bodies":bodies,"audit":evidence}
+                print("13F_INDUSTRY_SCAN "+label+" "+json.dumps(evidence,ensure_ascii=False))
         except Exception as exc:
             print(f"13F_INDUSTRY_UNVERIFIED {label} {type(exc).__name__}: {str(exc)[:150]}",file=sys.stderr)
             continue
         # Include all pages; reserve each separately, and never auto replay
         # after an uncertain response. Page keys use the source-doc signature.
         for i,body in enumerate(bodies):
-            key="|".join((label,filing["cik"],filing["report_date"],sig,str(i+1)))
+            key=batch+"|"+str(i+1)
             if key in receipts:continue
             if not token or not chat:raise RuntimeError("Existing 13F route unavailable")
             if target is None:
@@ -375,11 +447,15 @@ def main(grouped,fx,owner_names):
             actual=((receipt or {}).get("chat") or {}).get("id")
             if type(mid) is not int or mid<=0 or actual!=target:raise RuntimeError("Industry delivery uncertain; reservation retained")
             receipts[key]={"message_id":mid,"recipient_fingerprint":hashlib.sha256(str(actual).encode()).hexdigest()[:16],
-                           "confirmed_at":dt.datetime.now(dt.timezone.utc).isoformat(),"pages":len(bodies),"audit":json.loads(audit(report))}
+                           "confirmed_at":dt.datetime.now(dt.timezone.utc).isoformat(),"pages":len(bodies),"audit":evidence,
+                           "body_sha256":hashlib.sha256(body.encode()).hexdigest()}
             state.pop(PENDING,None)
             w.persist_delivery_state(state,"Confirm verified full industry overview")
             print(f"13F_INDUSTRY_DELIVERY_CONFIRMED {label} page={i+1}/{len(bodies)} recipient_verified=true")
-        marks[label]={"signature":sig,"period":filing["report_date"],"status":"delivered","pages":len(bodies),"audit":json.loads(audit(report))}
+        if not all(batch+"|"+str(i+1) in receipts for i in range(len(bodies))):
+            raise RuntimeError("Industry report incomplete; keep frozen plan")
+        marks[label]={"signature":sig,"period":filing["report_date"],"status":"delivered","pages":len(bodies),"audit":evidence,"report_revision":REPORT_REVISION}
+        plans.pop(batch,None)
     w.save_state(state)
     print(f"13F_INDUSTRY_WATCH tracked={len(grouped)} queued={len(jobs)}")
 
@@ -399,4 +475,16 @@ def self_test():
     assert basic_sector({"issuer":"H&R Block Inc","title":"COM"})==UNKNOWN
     assert basic_sector({"issuer":"Humana Inc","title":"COM"})=="의료보험·의료서비스"
     assert sic_sector("2836")=="바이오·제약" and sic_sector("3674")=="반도체·장비"
+    assert basic_sector({"issuer":"Seagate Technology Hldngs Pl","title":"ORD SHS"})=="메모리·저장장치"
+    assert basic_sector({"issuer":"Arm Holdings Plc","title":"SPONSORED ADS"})=="반도체·장비"
+    assert basic_sector({"issuer":"Qnity Electronics Inc","title":"COMMON STOCK"})=="반도체·전자재료"
+    assert canon("Dbv Technologies S A Sponsored")==canon("Dbv Technologies S A")
+    stm=dict(item("Stmicroelectronics N V","861012102",1615380,86197),title="NY REGISTRY",putcall="",type="SH")
+    assert equity_eligible(stm)
+    assert not equity_eligible(dict(stm,cusip="111111111"))
+    prev={"rows":{("Y95308105","","SH"):item("Wave Life Sciences Ltd","Y95308105",173000,1005)},"known":True,"options":set(),"other":set(),"period":"2026-06-30"}
+    curr={"rows":{("94352A104","","SH"):item("Wave Life Sciences Inc","94352A104",173000,640)},"known":True,"options":set(),"other":set(),"period":"2026-09-30"}
+    converted=aggregate(curr,prev,Resolver(False))
+    assert converted["count"]==0 and converted["ambiguous"]==0 and len(converted["corporate_actions"])==1
+    assert converted["totals"]=={"old":D(1005),"now":D(640)}
     print("13F_INDUSTRY_REGRESSION_PASS no_network=true no_telegram_send=true")
