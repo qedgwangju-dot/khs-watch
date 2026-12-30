@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at_kst": "2026-12-30T18:50:32+09:00",
+  "updated_at_kst": "2026-12-30T19:40:33+09:00",
   "initial_alert_sent": true,
   "baseline_at_kst": "2026-09-27T17:05:00+09:00",
   "baseline": {
@@ -205,6 +205,7 @@
     "c0a9b982df11c9a55b1ed91e",
     "c32edf8620c8f8aff7609236",
     "c4bdc8b46588ed9469b2506e",
+    "c76c10aa545d632f94f1a736",
     "c805a65b885261fb18615d2b",
     "c8e403a1e541221da8467987",
     "ca7867ede1a20d3890ced9e1",
@@ -293,7 +294,7 @@
     "current_avg": 1336.35,
     "change_krw": -80.89
   },
-  "last_scan_items": 3,
+  "last_scan_items": 4,
   "last_signal_count": 0,
   "last_alert": {
     "at_kst": "2026-12-30T18:50:32+09:00",
@@ -393,13 +394,7 @@
     "observed_kst": "2026-12-17T07:55:28+09:00"
   },
   "sigma_q1_forecast_health": {
-    "status": "verified_forecast",
-    "errors": [
-      "sigma_full_article_unverified",
-      "URLError:en.sigmaintell.com"
-    ],
-    "previous_status": "unverified",
-    "source_kind": "publisher_index_plus_attributed_report"
+    "status": "already_checkpointed"
   },
   "sigma_2027q1_forecast": {
     "values": {
