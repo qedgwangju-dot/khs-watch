@@ -140,7 +140,6 @@ class AppleKPartsMarginWatchTests(unittest.TestCase):
                  patch.object(m, "_mlcc_report_signal", return_value=(None, {"status": "named_report_unverified"})), \
                  patch.object(m, "_micron_contract_signal", return_value=(None, {"status":"fixture_no_new_contract"})), \
                  patch.object(m, "_sigma_forecast_signal", return_value=(None, {"status":"fixture_no_new_forecast"})), \
-                 patch.object(m, "_sigma_forecast_signal", return_value=(None, {"status":"fixture_no_new_forecast"})), \
                  patch.object(m, "PENDING_PATH", root/"pending.json"), \
                  patch.object(m, "FRAGMENT_PATH", root/"frag.html"), \
                  patch.object(m, "MAIN_ALERT_PATH", root/"main.txt"), \
@@ -303,6 +302,7 @@ class AppleKPartsMarginWatchTests(unittest.TestCase):
                  patch.object(m, "_collect_news", return_value=([],[])), \
                  patch.object(m, "_mlcc_report_signal", return_value=(None,{"status":"already_checkpointed"})), \
                  patch.object(m, "_micron_contract_signal", return_value=(None, {"status":"fixture_no_new_contract"})), \
+                 patch.object(m, "_sigma_forecast_signal", return_value=(None, {"status":"fixture_no_new_forecast"})), \
                  patch.object(m, "PENDING_PATH", root/"pending.json"), \
                  patch.object(m, "FRAGMENT_PATH", root/"frag.html"), \
                  patch.object(m, "MAIN_ALERT_PATH", root/"main.txt"), \
