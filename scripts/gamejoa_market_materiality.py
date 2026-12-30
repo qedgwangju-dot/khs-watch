@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 229
+VERSION = 230
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -8188,6 +8188,81 @@ def takeover_board_vote_terms(title: str, body: str, published: str) -> dict:
                 stage="board_vote_pending_acquisition_close")
 
 
+def annual_etf_release_terms(title: str, body: str, published: str) -> dict:
+    if (not re.search(r"ETF", title, re.I)
+            or re.search(r"정정|수정|신규\s*상장|보수\s*인하|규제|제도\s*변경", title)):
+        return {}
+    source = source_reported_body(body)
+    if not re.search(r"한국거래소|KRX", source) or not re.search(r"올해|연간|결산", source):
+        return {}
+    stamp = re.match(r"(20\d{2})-(\d{2})-", published)
+    explicit = re.search(r"(20\d{2})년\s*ETF.{0,25}결산", source)
+    if not explicit and (not stamp or stamp[2] != "12" or "올해" not in source):
+        return {}
+    flows = re.search(r"순자금\s*유입(?:액)?[^!?\n]{0,60}?([\d,.천백십만억조]+)\s*원", source)
+    returns = re.search(r"(?:ETF\s*전체\s*평균|연간\s*평균)\s*수익률(?:은|이)?\s*([+-]?\d+(?:\.\d+)?)%(?!\s*(?:미만|이하|이상|초과|안팎|대))", source)
+    # Round headline milestones are not the actual release's assets figure.
+    assets_all = re.findall(r"순자산(?:총액)?[^\n]{0,85}?([\d,.천백십만억조]+)\s*원", source)
+    amounts = [korean_amount_value(x) for x in assets_all]
+    amounts = [x for x in amounts if x]
+    if not amounts or not flows or not returns:
+        return {}
+    return dict(agency="krx", year=explicit[1] if explicit else stamp[1],
+                assets_won=max(amounts, key=Decimal), net_inflows_won=korean_amount_value(flows[1]),
+                annual_return_pct=str(Decimal(returns[1]).normalize()), stage="annual_etf_release")
+
+
+def board_share_cancellation_terms(title: str, body: str, published: str) -> dict:
+    if (not re.search(r"자사주|자기주식", title) or "소각" not in title
+            or re.search(r"정정|변경|철회|취소|소각\s*완료|완료된", title)):
+        return {}
+    source = source_reported_body(body)
+    issuer = re.match(r"\s*([가-힣A-Za-z0-9]+)[,，]", title)
+    board = re.search(r"제\s*(\d+)\s*차\s*이사회", source[:1800])
+    if not issuer or not board or not re.search(r"소각[^.!?\n]{0,30}의결", source[:1800]):
+        return {}
+    shares = re.search(r"(?:소각\s*대상은\s*보통주|자사주)\s*([\d,천백십만억]+)주", source[:1800])
+    percentages = re.findall(r"발행주식[^\n]{0,65}?(\d+(?:\.\d+)?)%", source[:1800])
+    pct = max(percentages, key=lambda s: len(s.partition('.')[2])) if percentages else ""
+    scheduled = re.search(r"소각\s*예정일은\s*(?:(내년|올해)|(20\d{2})년)\s*(\d+)월\s*(\d+)일", source[:1800])
+    stamp = re.match(r"(20\d{2})-", published)
+    if not shares or not pct or not scheduled or not stamp:
+        return {}
+    count = korean_amount_value(shares[1])
+    if not count:
+        return {}
+    year = int(scheduled[2]) if scheduled[2] else int(stamp[1]) + (scheduled[1] == "내년")
+    try:
+        day = dt.date(year, int(scheduled[3]), int(scheduled[4])).isoformat()
+    except ValueError:
+        return {}
+    terms = dict(issuer=issuer[1], board=int(board[1]), shares=count,
+                 shares_pct=str(Decimal(pct).normalize()), scheduled_day=day,
+                 stage="board_cancellation_decision")
+    plan = re.search(r"(?:향후|앞으로)\s*(\d+)년간[^.!?\n]{0,110}?([\d,천백십만억조]+)원[^.!?\n]{0,35}매입", source)
+    if plan:
+        terms.update(buyback_years=int(plan[1]), additional_buyback_won=korean_amount_value(plan[2]))
+    return terms
+
+
+def annual_recap_noise_reason(title: str, body: str) -> str:
+    # New issuer deals and policy changes must not be rejected by background rankings.
+    if re.search(r"신규\s*계약|계약\s*체결|수주|인수\s*결정|공급\s*중단|규제\s*(?:변경|시행)|금리\s*(?:인상|인하)", title):
+        return ""
+    if (re.search(r"(?:올해|연간|한\s*해).{0,20}수익률.{0,10}(?:1위|순위)|연간\s*수익률\s*결산", title)
+            and re.search(r"주요\s*투자\s*자산|투자지표|자산별\s*수익률", body[:1800])):
+        return "annual_asset_performance_ranking_without_new_catalyst"
+    if (re.search(r"(?:주식|채권)\s*발행|주관|리그테이블", title)
+            and re.search(r"1위|수성|탈환|순위", title)
+            and re.search(r"리그테이블|연간\s*주관\s*실적", body[:1200])):
+        return "underwriter_league_table_not_new_issuer_financing"
+    if (re.search(r"(?:도|시|군)[,， ].{0,20}투자\s*유치", title)
+            and re.search(r"역대\s*최대|성과|연간|올해", title)
+            and re.search(r"(?:도정|시정|군정|행정)\s*(?:주요\s*)?성과", body[:900])):
+        return "local_government_annual_achievements_not_new_investment"
+    return ""
+
+
 def source_event_identity(alert: dict) -> str:
     """Identify a sourced action and its terms, not a company-wide theme.
 
@@ -8202,6 +8277,8 @@ def source_event_identity(alert: dict) -> str:
         if audited := audited_source_event_identity(alert):
             return audited
         for family, terms in (
+            ("annual_etf_release", annual_etf_release_terms(title, body, published)),
+            ("board_share_cancellation", board_share_cancellation_terms(title, body, published)),
             ("takeover_board_vote", takeover_board_vote_terms(title, body, published)),
             ("monthly_retail_sales", retail_sales_release_terms(title, body, published)),
             ("monthly_industrial_activity", industrial_activity_release_terms(title, body, published)),
@@ -9082,6 +9159,10 @@ EXISTING_HOLDING = re.compile(
 def evidence_is_new_event(kind: str, sentence: str) -> bool:
     """Do not promote service descriptions or event support into transactions."""
     if not current_event_sentence(sentence) or ACCOUNTING_NOTE.search(sentence):
+        return False
+    if (re.search(r"(?:인수|매입|취득|설립|계약|투자)(?:한|했던)\s*(?:뒤|후|이후)", sentence)
+            and re.search(r"해\s*왔다|해왔다|생산해|운영해|공급해", sentence)
+            and not re.search(r"이번|새로|신규|추가로|오늘|이날", sentence)):
         return False
     # The parent's existing stake isn't the object of a subsidiary's new announcement.
     if kind in CAPITAL_SUBJECTS and EXISTING_HOLDING.search(sentence):
@@ -10952,6 +11033,22 @@ def assess(title: str, body: str, *, source_url: str = "", published: str = "") 
     if noise := foreground_noise_reason(title, body):
         result.update(disposition="exclude", priority=0, reason=noise)
         return result
+    if noise := annual_recap_noise_reason(title, body):
+        result.update(disposition="exclude", priority=0, reason=noise)
+        return result
+    if (re.search(r"산단|산업단지|시설\s*용지", title)
+            and not re.search(r"취소|철회|해지|해제|무산|부인|정정", title)):
+        rows = source_sentences(body[:1800])
+        contract = next((r for r in rows if re.search(r"(?:용지|부지)\s*매매계약을\s*체결했다고\s*(?:\d+일\s*)?밝혔다", r)
+                         and re.search(r"기업|소재|반도체|배터리|이차전지|제조", r)), "")
+        amount = next((r for r in rows if re.search(r"이번\s*계약.*공급금액.*\d+억", r)), "")
+        plan = next((r for r in rows if re.search(r"이번\s*계약.*(?:생산거점|공장).*계획", r)), "")
+        if contract and amount and plan:
+            result.update(disposition="keep", priority=2, axes=["earnings", "timeline"],
+                          reason="industrial_site_contract_with_production_plan",
+                          evidence=[{"kind": "physical_supply_or_capacity", "stage": "reported_change",
+                                     "source_excerpt": " ".join((contract, amount, plan))}])
+            return result
     if historical_disclosure_reprint(title, body, published):
         result.update(disposition="exclude", priority=0, reason="prior_announcement_reprinted_in_filing")
         return result

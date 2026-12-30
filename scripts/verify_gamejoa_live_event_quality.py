@@ -4325,5 +4325,110 @@ class ReceiptRepairQuality(unittest.TestCase):
                     self.assertEqual(len([e for e in entities if e["type"] == "text_link"]), len(chosen))
 
 
+class CurrentOperatingQuality(unittest.TestCase):
+    setUp = LiveQuality.setUp
+    assert_one_release = LiveQuality.assert_one_release
+
+    def test_annual_etf_syndication_across_lanes(self):
+        first = ("국내 ETF 400조 시대",
+                 "연간 평균수익률은 1% 미만이다. 한국거래소는 30일 '2026년 ETF·ETN시장 결산'을 발표했다. "
+                 "국내 ETF 순자산총액은 전년 대비 39.2% 증가한 413조5000억원을 기록했다. "
+                 "연간 평균수익률은 0.34%다. 순자금유입은 전년 대비 78.0% 증가한 132조1000억원이다.")
+        other = ("400조 돌파 ETF, 외국인 거래 증가",
+                 "한국거래소에 따르면 올해 ETF 순자산총액은 413조5000억원이다. "
+                 "올해 ETF 전체 평균 수익률은 0.34%다. 순자금 유입액은 132조1000억원으로 늘었다.")
+        key = self.assert_one_release(first, other, "annual_etf_release")
+        for body in (other[1].replace("132조1000억", "133조1000억"),
+                     other[1].replace("413조5000억", "423조5000억"),
+                     other[1].replace("0.34%", "0.35%")):
+            self.assertNotEqual(key, m.source_event_identity(item((other[0], body))))
+        self.assertNotEqual(key, m.source_event_identity(item(("ETF 규제 변경", other[1]))))
+
+    def test_board_cancellation_units_and_new_stage(self):
+        first = ("알파테크, 자사주 2741억원 소각",
+                 "알파테크는 제238차 이사회에서 자사주 1720만6276주를 소각하기로 의결했다. "
+                 "전체 발행주식의 8%가 넘는다. 발행주식총수의 8.04%다. 소각 예정일은 내년 1월 15일이다.")
+        other = ("알파테크, 자사주 전량 소각 발표",
+                 "알파테크는 제238차 이사회에서 소각을 의결했다. 소각 대상은 보통주 1천720만6천276주로 "
+                 "발행주식총수의 8.04%다. 소각 예정일은 내년 1월 15일이다.")
+        key = self.assert_one_release(first, other, "board_share_cancellation")
+        for old, new in (("1천720만6천276", "1천820만6천276"), ("8.04", "9.04"),
+                         ("1월 15일", "1월 18일"), ("238", "239")):
+            self.assertNotEqual(key, m.source_event_identity(item((other[0], other[1].replace(old, new)))))
+        for stage in ("소각 완료", "소각 취소", "소각 정정"):
+            self.assertNotEqual(key, m.source_event_identity(item(("알파테크, 자사주 " + stage, other[1]))))
+        plan = other[1] + " 앞으로 3년간 1천억원 규모의 자사주를 매입한다."
+        self.assertNotEqual(m.source_event_identity(item((other[0], plan))),
+                            m.source_event_identity(item((other[0], plan.replace("1천억원", "2천억원")))))
+        self.assertFalse(m.source_event_identity(dict(item(first), body_verified=False)))
+
+    def test_audited_new_aliases_never_seed_unsent_history(self):
+        proofs = [p for p in m.verified_event_aliases() if p['message_id'] in (6444, 6445, 6446)]
+        self.assertEqual(len(proofs), 4)
+        self.assertEqual(len({p['source_event_identity'] for p in proofs}), 2)
+        state = {'seen': {}}
+        tg.migrate_seen_verified_event_aliases(state)
+        self.assertEqual(state, {'seen': {}})
+        proof = proofs[0]
+        entry = dict(title=proof['source_title'], link=proof['link'],
+                     first_seen_kst='2026-12-30T18:00+09:00',
+                     source_body_digest=proof['source_body_digest'])
+        for digest, expected in ((proof['source_body_digest'], True), ('0' * 64, False)):
+            state = {'seen': {'old': {**entry, 'source_body_digest': digest}}}
+            tg.migrate_seen_verified_event_aliases(state)
+            self.assertEqual(bool(state['seen']['old'].get('source_event_identity')), expected)
+
+    def test_year_end_publicity_does_not_become_capital_action(self):
+        cases = [
+            ("올해 수익률 1위는 원유", "올해 주요 투자 자산의 투자지표를 분석한 순위다. 원유는 36% 상승했다."),
+            ("알파證 주식발행 1위 탈환", "올해 리그테이블 주관 실적은 2조원이다. 과거 유상증자를 담당했다."),
+            ("경남도, 투자유치 10조원 역대 최대", "도정 주요 성과를 발표했다. 올해 총 투자유치 10조원을 달성했다."),
+        ]
+        for title, body in cases:
+            self.assertEqual(m.assess(title, body, published=NOW.isoformat())["disposition"], "exclude")
+        self.assertFalse(m.annual_recap_noise_reason("경남도, 신규 계약 체결", cases[-1][1]))
+        self.assertFalse(m.evidence_is_new_event("corporate_ownership_execution",
+                         "삼성전자는 2019년 사업을 7850억원에 인수한 뒤 칩을 생산해 왔다."))
+
+    def test_current_supply_not_old_policy_background(self):
+        title = "알파센서, 로봇 라이다 공급 195% 증가"
+        body = ("알파센서는 올해 3분기 누적 라이다 공급량이 지난해 연간 공급량을 넘었다고 30일 밝혔다. "
+                "3분기 공급량은 전 분기 대비 195% 증가했다. "
+                "미국은 올해 6월 중국산 라이다 사용을 금지했다.")
+        a = dict(item((title, body)), korean_business_news=True)
+        core = q.verified_alert_core(a, title)
+        self.assertIn("전 분기 대비 195%", core)
+        self.assertIn("3분기 누적", core)
+        self.assertNotIn("6월", core)
+        self.assertEqual(q.source_core_fact_errors({**a, "telegram_core_fact": core}), [])
+
+    def test_industrial_land_contract_not_municipal_quote(self):
+        title = "베타도시공사, 산단 시설용지 분양"
+        body = ("베타도시공사는 이차전지 소재기업 알파와 산업시설용지 매매계약을 체결했다고 밝혔다. "
+                "이번 계약의 공급면적은 9만6434㎡(약 2만9000평), 공급금액은 470억원이다. "
+                "알파는 이차전지 알루미늄 파우치 필름을 생산하며 이번 계약을 통해 신규 생산거점을 조성할 계획이다. "
+                "공사는 지속적인 노력으로 큰 계약을 성공시켰다고 말했다.")
+        a = dict(item((title, body)), korean_business_news=True)
+        core = q.verified_alert_core(a, title)
+        self.assertIn("470억원", core)
+        self.assertIn("9만6434㎡", core)
+        self.assertIn("계획", core)
+        self.assertNotIn("노력", core)
+        self.assertEqual(q.source_core_fact_errors({**a, "telegram_core_fact": core}), [])
+
+    def test_panel_current_qualification_not_historic_acquisition(self):
+        title = "알파·베타, 반도체 패널 패키징 경쟁"
+        body = ("알파는 국내 공장에서 고객사 AI 칩의 패키징을 검증하고 있다. "
+                "알파는 2019년 사업을 7850억원에 인수한 뒤 칩을 생산해 왔다. "
+                "AI 칩용 PLP는 아직 개발 단계다.")
+        a = dict(item((title, body)), korean_business_news=True)
+        core = q.verified_alert_core(a, title)
+        self.assertIn("검증", core)
+        self.assertIn("개발 단계", core)
+        self.assertNotIn("7850", core)
+        self.assertEqual(q.source_core_fact_errors({**a, "telegram_core_fact": core}), [])
+        self.assertFalse(q.current_operating_update_core(title + " 검증 실패", body, NOW.isoformat()))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

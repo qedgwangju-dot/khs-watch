@@ -3490,12 +3490,63 @@ def takeover_board_vote_core(title: str, body: str) -> str:
     return ""
 
 
+def current_operating_update_core(title: str, body: str, published: str = "") -> str:
+    """Keep the current headline action ahead of historical numbers and PR quotes."""
+    if re.search(r"취소|철회|해지|해제|무산|실패|부인|정정", title):
+        return ""
+    source = market_materiality.source_reported_body(article_summary_body(body))
+    rows = [normalized_article_sentence(r) for r in market_materiality.source_sentences(source)]
+    rows = [r for r in rows if core_sentence_is_complete(r)]
+    chosen = []
+    if (re.search(r"공급|출하|생산", title) and re.search(r"\d+(?:\.\d+)?%", title)
+            and not re.search(r"전망|예상|목표|매출|영업이익|순이익|실적|가이던스", title)):
+        for i, row in enumerate(rows):
+            if (re.search(r"(?:공급|출하|생산)량", row)
+                    and re.search(r"분기|반기|이달|월간", row)
+                    and re.search(r"밝혔다|발표했다|공시했다", row)):
+                chosen = [row]
+                if i + 1 < len(rows) and re.search(r"(?:공급|출하|생산)량.*대비\s*\d+(?:\.\d+)?%", rows[i + 1]):
+                    chosen.append(rows[i + 1])
+                break
+    elif re.search(r"산단|산업단지|공장\s*용지|시설\s*용지", title):
+        contract = next((r for r in rows if re.search(r"(?:용지|부지)\s*매매계약을\s*체결", r)), "")
+        amount = next((r for r in rows if re.search(r"(?:이번\s*계약|공급면적).*공급금액.*\d+억", r)), "")
+        use = next((r for r in rows if re.search(r"이번\s*계약.*(?:생산거점|공장).*(?:계획|예정)", r)), "")
+        if contract and amount and use:
+            chosen = [contract, amount, use]
+    elif re.search(r"패널|PLP|패키징", title, re.I):
+        current = next((r for r in rows if re.search(r"공장.*(?:공정|패키징)을?\s*검증하고", r)
+                        and not re.search(r"지난|당시|인수한\s*뒤", r)), "")
+        stage = next((r for r in rows if re.search(r"AI\s*칩용\s*PLP.*아직\s*개발\s*단계", r)), "")
+        trial = next((r for r in rows if re.search(r"PLP\s*기술.*시험\s*라인을\s*구축", r)), "")
+        if current and stage:
+            chosen = [current, stage] + ([trial] if trial else [])
+    elif market_materiality.board_share_cancellation_terms(title, source, published):
+        decision = next((r for r in rows if re.search(r"이사회.*소각.*의결", r)), "")
+        volume = next((r for r in rows if re.search(r"소각\s*대상은\s*보통주", r)), "")
+        percent = next((r for r in rows if re.search(r"발행주식.*%.*장부가액", r)), "")
+        schedule = next((r for r in rows if re.search(r"소각\s*예정일은", r)), "")
+        if decision and schedule:
+            chosen = [decision] + ([volume] if volume else [percent] if percent else []) + [schedule]
+    elif market_materiality.annual_etf_release_terms(title, source, published):
+        assets = next((r for r in rows if re.search(r"순자산총액.*\d+[조억].*기록|순자산총액은.*증가", r)), "")
+        flows = next((r for r in rows if re.search(r"순자금\s*유입(?:액)?.*\d+[조억].*(?:늘|증가|나타)", r)), "")
+        if assets and flows:
+            chosen = [assets, flows]
+    core = " ".join(dict.fromkeys(chosen))
+    # Keep the exact metric area; the parenthetic approximate pyeong is redundant.
+    core = re.sub(r"\(약\s*[\d만천백십,. ]+평\)", "", core)
+    return core if core and len(core) <= GAMEJOA_CORE_MAX_CHARS else ""
+
+
 def source_headline_event_fact(title: str, body: str, published: str = "") -> str:
     """Bind a compact observation to its source actor, population and period."""
     focus = market_materiality.focus_kind(title)
     source = market_materiality.source_reported_body(body)
     rows = market_materiality.source_sentences(source)
     flat_source = re.sub(r"\s+", " ", source)
+    if current := current_operating_update_core(title, source, published):
+        return current
     if vote := takeover_board_vote_core(title, source):
         return vote
     if facility := facility_timetable_core(title, source):
@@ -6984,6 +7035,8 @@ def primary_headline_measure_core(title: str, body: str, published: str = "") ->
     """Prefer the headline's scoped announcement over unrelated article statistics."""
     source = article_summary_body(body)
     source_rows = market_materiality.source_sentences(market_materiality.source_reported_body(source))
+    if current := current_operating_update_core(title, source, published):
+        return current
     if vote := takeover_board_vote_core(title, source):
         return vote
     if facility := facility_timetable_core(title, source):
@@ -16566,6 +16619,9 @@ def _verified_alert_core(alert: dict, title: str) -> str:
     if is_business:
         if alert.get("body_verified"):
             body = str(alert.get("source_body") or alert.get("source_abstract") or "")
+            current_core = current_operating_update_core(source_title or title, body, str(alert.get("published") or ""))
+            if current_core and valid_source_fact(current_core):
+                return current_core
             if scoped := scoped_market_change_core(source_title or title, article_summary_body(body)):
                 return scoped
             lending_core = bok_service_lending_core(source_title or title, body)
