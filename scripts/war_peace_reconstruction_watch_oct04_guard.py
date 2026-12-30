@@ -54,6 +54,17 @@ def translate_ko(title):
         normalized, flags=re.I,
     ):
         return '러시아의 우크라이나 공격으로 3명 사망…러시아 측은 마을을 점령했다고 주장'
+    # Run 1144: the translation connected the casualties to the service cuts.
+    # The source headline reports the cuts and casualties alongside each other.
+    service_cuts = re.fullmatch(
+        r"Russian attacks cut power, heating and water hours before New Year['’]s ceasefire, "
+        r"as (\d+) killed, (\d+) injured across Ukraine[.!]?",
+        normalized, flags=re.I,
+    )
+    if service_cuts:
+        killed, injured = service_cuts.groups()
+        return (f'러시아 공격으로 전력·난방·수도 공급 차단… 우크라이나 전역에서 '
+                f'{killed}명 사망·{injured}명 부상, 새해 휴전 몇 시간 전')
     if raw in _CHINA_TITLE_OVERRIDES:
         return _CHINA_TITLE_OVERRIDES[raw]
     china_stage = _china_fuel_stage({"title_original": raw, "description": ""})
