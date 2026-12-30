@@ -87,11 +87,11 @@
     "active_event_count": 2,
     "window_days": 30
   },
-  "last_fx_krw_per_usd": 1338.595884,
+  "last_fx_krw_per_usd": 1331.341749,
   "fx_source": "ER-API",
   "last_event_count": 3,
   "last_errors": [],
-  "updated_at_utc": "2026-12-29T23:52:05+00:00",
+  "updated_at_utc": "2026-12-30T00:44:27+00:00",
   "event_registry": {
     "dataone-vineland-generator-enforcement-20260922": {
       "event_key": "dataone-vineland-generator-enforcement-20260922",
@@ -460,12 +460,6 @@
         "source": "NewsBreak: Local News & Alerts",
         "link": "https://news.google.com/rss/articles/CBMi4wFBVV95cUxQM3RnRmNVMmxFdVN4ZC1mRnM0Wktyb253dmN4TVdrdjQyd21YYTlyZHc0QktLZkN0OVAtSzdyMERCeWlIV3BoX3BMdFd1OHBJZktNcGh5OWJPMlBpY21IZ25yRUdneWl1QVVmaTZIUG00bXZQdE9uclppQ1F2VDBQOWYxS01sUmZUT0ptcXNtb2RCRk94NE8xN3BFbjlXcUtTXzVYM3BxY0ZldUlOZURDWFRlUmNFTGpRZnlnMV9QemxxZ3ExUXUxZzdXeEhFd3YxMDQ1OG81NFU3TG5RT1VpZ3I0TQ?oc=5",
         "published": "2026-12-23T00:44:28+00:00"
-      },
-      {
-        "title": "New Jersey Data Center To Pay Nearly $2 Million Over Unpermitted Gas Generators - VINnews",
-        "source": "VINnews",
-        "link": "https://news.google.com/rss/articles/CBMirwFBVV95cUxNdFVJQ0QydThXbWprUE14b0JYdndsTjk2T24wZlp4LU9odEFaZDM5MVhVLXBYLTkyUWhfM1VLSFFGWnFoQnV4bG1tVE4tR3ltRnNIZURncGhSUjlhc25veDEwSnN3azJsSEEtT1ZBVHdfM09oMDNsaklCS3BiMHo4ZW1iWV9Pc1hwTXV3QUp1b3d5YkR5NE9HQTN6VWQtcm9pa3ZkM05CeGZBbXIzYWJz?oc=5",
-        "published": "2026-12-23T00:36:37+00:00"
       }
     ],
     "Alphabet/Google": [
@@ -533,18 +527,12 @@
         "source": "NewsBreak: Local News & Alerts",
         "link": "https://news.google.com/rss/articles/CBMi4wFBVV95cUxQM3RnRmNVMmxFdVN4ZC1mRnM0Wktyb253dmN4TVdrdjQyd21YYTlyZHc0QktLZkN0OVAtSzdyMERCeWlIV3BoX3BMdFd1OHBJZktNcGh5OWJPMlBpY21IZ25yRUdneWl1QVVmaTZIUG00bXZQdE9uclppQ1F2VDBQOWYxS01sUmZUT0ptcXNtb2RCRk94NE8xN3BFbjlXcUtTXzVYM3BxY0ZldUlOZURDWFRlUmNFTGpRZnlnMV9QemxxZ3ExUXUxZzdXeEhFd3YxMDQ1OG81NFU3TG5RT1VpZ3I0TQ?oc=5",
         "published": "2026-12-23T00:44:28+00:00"
-      },
-      {
-        "title": "New Jersey Data Center To Pay Nearly $2 Million Over Unpermitted Gas Generators - VINnews",
-        "source": "VINnews",
-        "link": "https://news.google.com/rss/articles/CBMirwFBVV95cUxNdFVJQ0QydThXbWprUE14b0JYdndsTjk2T24wZlp4LU9odEFaZDM5MVhVLXBYLTkyUWhfM1VLSFFGWnFoQnV4bG1tVE4tR3ltRnNIZURncGhSUjlhc25veDEwSnN3azJsSEEtT1ZBVHdfM09oMDNsaklCS3BiMHo4ZW1iWV9Pc1hwTXV3QUp1b3d5YkR5NE9HQTN6VWQtcm9pa3ZkM05CeGZBbXIzYWJz?oc=5",
-        "published": "2026-12-23T00:36:37+00:00"
       }
     ]
   },
-  "rss_rows_received": 18,
-  "rss_rows_retained": 16,
-  "rss_unpaired_rows": 16,
+  "rss_rows_received": 15,
+  "rss_rows_retained": 14,
+  "rss_unpaired_rows": 14,
   "rss_cache_overflow": 0,
   "rss_candidate_groups": 0
 }

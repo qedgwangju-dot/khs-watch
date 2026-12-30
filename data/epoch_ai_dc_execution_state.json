@@ -4,14 +4,14 @@
   "source_url": "https://epoch.ai/data/ai-data-centers",
   "data_url": "https://epoch.ai/data/data_centers/data_centers.csv",
   "timeline_url": "https://epoch.ai/data/data_centers/data_center_timelines.csv",
-  "as_of_kst": "2026-12-30T08:52:41+09:00",
-  "evaluation_date_utc": "2026-12-29",
+  "as_of_kst": "2026-12-30T09:45:01+09:00",
+  "evaluation_date_utc": "2026-12-30",
   "source_hash": "3cc75bf0e9fe4ebad8907ec667dce29828d5f6a80d896f14a4c31caa3d184fe1",
   "site_count": 79,
-  "current_it_mw": 13552.3,
+  "current_it_mw": 13720.3,
   "planned_it_mw_2030": 35022.3,
-  "remaining_it_mw": 21470.0,
-  "execution_ratio_pct": 38.7,
+  "remaining_it_mw": 21302.0,
+  "execution_ratio_pct": 39.18,
   "top_remaining_sites": [
     {
       "name": "Meta Hyperion",
@@ -133,7 +133,7 @@
     },
     "Anthropic Barber Lake": {
       "planned": 207.0,
-      "current": 0.0
+      "current": 168.0
     },
     "Anthropic Lake Mariner": {
       "planned": 378.0,
@@ -758,7 +758,7 @@
     }
   },
   "last_check_status": "no_meaningful_change",
-  "last_checked_at_kst": "2026-12-30T08:52:41+09:00",
+  "last_checked_at_kst": "2026-12-30T09:45:01+09:00",
   "source_errors": [],
   "reference_reconciliation": {
     "reference_commit": "ceb7742c245a768b929658a31187b7738f7e3ee9",
