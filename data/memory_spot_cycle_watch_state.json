@@ -2569,11 +2569,23 @@
       "source": "TrendForce",
       "published_kst": "2026-12-29T18:01:35+09:00",
       "first_seen_kst": "2026-12-30T17:39:38+09:00"
+    },
+    "771afc5fccc5266f47e87590": {
+      "title": "SK하이닉스, ASML서 9.3조원 규모 DUV 장비 확보 … 메모리 생산능력 강화 - 워크투데이",
+      "source": "워크투데이",
+      "published_kst": "2026-12-30T18:42:46+09:00",
+      "first_seen_kst": "2026-12-30T20:34:51+09:00"
+    },
+    "67bd22601217ad1c04d1b31a": {
+      "title": "DRAM Contract Price Increases to Moderate in 1Q27; NAND Flash Prices Turn Downward Amid Tighter U.S. Export Controls and Weak Consumer Demand - TechPowerUp",
+      "source": "TechPowerUp",
+      "published_kst": "2026-12-30T17:20:11+09:00",
+      "first_seen_kst": "2026-12-30T20:34:51+09:00"
     }
   },
-  "updated_at_kst": "2026-12-30T17:39:38+09:00",
-  "last_scan_count": 25,
-  "last_new_count": 1,
+  "updated_at_kst": "2026-12-30T20:34:51+09:00",
+  "last_scan_count": 27,
+  "last_new_count": 2,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -2633,31 +2645,28 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-30T03:18:03+09:00",
+  "last_successful_delivery_kst": "2026-12-30T20:35:21+09:00",
   "telegram_message_ids": [
-    847,
-    848
+    851
   ],
-  "telegram_message_id": 848,
+  "telegram_message_id": 851,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      847,
-      848
+      851
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-30T03:18:03+09:00",
-    "alert_signature": "9d5ac817e45d7e8e0f0e4f71ceaf16d7760a0317b087ebec1d7433bce88a9f28",
+    "confirmed_at_kst": "2026-12-30T20:35:21+09:00",
+    "alert_signature": "62b52be564133ac4b6d76c8fa03e0abf35cf43905d12fd490f042a997f8b468c",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      847,
-      848
+      851
     ],
-    "photo_count": 2
+    "photo_count": 1
   },
   "trendforce_4q26_revision_track_version": 1,
   "trendforce_4q26_revision": {
@@ -3874,10 +3883,10 @@
     "jpm_2027_grade": "two_dated_attributed_reports_and_user_chart_bank_original_unverified"
   },
   "last_scan_coverage": {
-    "started_at_kst": "2026-12-30T17:34:58+09:00",
+    "started_at_kst": "2026-12-30T20:29:01+09:00",
     "rss_error_count": 0,
-    "run_id": "52711976086",
-    "finished_at_kst": "2026-12-30T17:39:55+09:00",
+    "run_id": "52739411952",
+    "finished_at_kst": "2026-12-30T20:35:26+09:00",
     "complete": false,
     "source_held": true
   },
