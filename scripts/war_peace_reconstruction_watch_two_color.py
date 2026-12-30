@@ -104,6 +104,30 @@ def _verified_attack_continuation_statement(row):
         r'(?:할\s*것|하겠다|해\s*나갈\s*것)', first))
 
 
+def _verified_north_korea_summit_outlook(row):
+    """A unilateral signal and a question do not establish bilateral contact."""
+    metadata = row.get('source_metadata')
+    source = str(row.get('source') or '').strip()
+    original = str(row.get('title_original') or '').strip()
+    if (row.get('body_verified') is not True or not isinstance(metadata, dict)
+            or metadata.get('publication_status') != 'verified' or not source or not original):
+        return False
+
+    def normalized(value):
+        value = html.unescape(str(value or ''))
+        value = re.sub(r'\s+[-|]\s+' + re.escape(source) + r'\s*$', '', value)
+        return ' '.join(value.split())
+
+    title = normalized(original)
+    if title != normalized(metadata.get('title')):
+        return False
+    return bool(
+        re.search(r'김정은|북한', title)
+        and re.search(r'손짓|공\s*(?:을\s*)?넘겨', title)
+        and re.search(r'북미\s*(?:정상)?회담\s*가능할까', title)
+        and not re.search(r'통화|접촉|제안|제의|개최|열렸|진행|합의|무산|결렬', title))
+
+
 def _explicit_no_deal_position(title):
     """A stated refusal of an Iran deal is a negotiation setback, not progress."""
     korean = re.search(r'(?:합의|협상)(?:를|을|할)?\s*필요\s*없', title)
@@ -739,6 +763,8 @@ def direction(stage, row):
         return None
     if _market_attention_comparison(stage, row) or _economic_route_reference(stage, row):
         return None
+    if _verified_north_korea_summit_outlook(row):
+        return None
     if _verified_attack_continuation_statement(row):
         return 'red'
     if _verified_kyiv_launch(row) or _reported_ceasefire_violation_with_harm(row):
@@ -1148,7 +1174,9 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
         negated_talks_sign = _negated_russian_talks_sign(stage, row)
         identity_interview = _iran_identity_interview(stage, row)
         energy_workers_attack = _frontline_energy_workers_attack(stage, row)
-        meeting_observation = stage._north_korea_meeting_possibility_observation(row)
+        north_korea_outlook = _verified_north_korea_summit_outlook(row)
+        meeting_observation = (stage._north_korea_meeting_possibility_observation(row)
+                               or north_korea_outlook)
         apec_outlook = _apec_contact_outlook(stage, row)
         inspection_condition = stage._conditional_nuclear_inspection_headline(row)
         postwar = (bool({str(tag).strip() for tag in row.get('tags', [])} & DIPLOMATIC_TAGS)
@@ -1287,7 +1315,7 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
             media_debate_reference |= media_debate
             civilian_livelihood_reference |= civilian_livelihood
             economic_route_reference |= economic_route
-            statement_or_interview_reference |= negated_talks_sign or identity_interview
+            statement_or_interview_reference |= negated_talks_sign or identity_interview or north_korea_outlook
             if market_comparison:
                 label = '시장 영향 평가'
                 row['non_military_kind'] = 'market_effect'
@@ -1312,6 +1340,13 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
             elif identity_interview:
                 label = '이란 · 국가 정체성 관련 인터뷰'
                 block = [line.replace(' · 전쟁 · ', ' · 인터뷰 · ') for line in block]
+            elif north_korea_outlook:
+                label = '북미 정상회담 전망·성사 미확인'
+                row['non_military_kind'] = 'diplomatic_analysis'
+                row['tags'] = ['회담 전망·성사 미확인' if tag == '외교 접촉 보도' else tag
+                               for tag in row.get('tags', [])]
+                block = [line.replace(' · 외교 접촉 보도 · ', ' · 회담 전망·성사 미확인 · ')
+                         for line in block]
             elif unexplained_crash:
                 label = '이란·호르무즈 · 항공기 추락·원인 조사 중'
                 block = [line.replace(' · 확전 · ', ' · 추락 원인 조사 중 · ') for line in block]
