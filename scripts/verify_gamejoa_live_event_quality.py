@@ -4329,6 +4329,50 @@ class CurrentOperatingQuality(unittest.TestCase):
     setUp = LiveQuality.setUp
     assert_one_release = LiveQuality.assert_one_release
 
+    def test_background_profiles_need_a_new_catalyst(self):
+        profiles = [
+            ('AI 데이터센터 핵심 기술 부상', 'AI가 산업 지형을 바꿨다. 오랜 기간 공조설비 사업을 운영했다. 2020년부터 확장으로 수혜를 받았다.'),
+            ('알파그룹, 반도체 소재로 사업 체질 바꾼다', '중장기 성장축을 육성한다. 계열사는 2026년 3분기 매출 360억원을 기록했다.'),
+        ]
+        for title, body in profiles:
+            self.assertEqual(m.assess(title, body, published=NOW.isoformat())['disposition'], 'exclude')
+            fresh = body + ' 알파그룹은 이날 500억원 신규 공급계약을 체결했다고 발표했다.'
+            self.assertFalse(m.background_business_recap_reason(title, fresh, NOW.isoformat()))
+        self.assertFalse(m.background_business_recap_reason('알파그룹, 반도체 500억원 신규 계약 체결', profiles[1][1], NOW.isoformat()))
+
+    def test_old_aggregate_buyback_statistics_not_a_new_decision(self):
+        title = '자사주 소각 역대 최대, 주주환원 열풍'
+        body = 'DART에 따르면 올해 들어 지난 9일까지 자사주 매입은 104조원이다. 지난 3월 시행한 법률이 배경이다.'
+        self.assertEqual(m.assess(title, body, published='2026-12-30T19:00+09:00')['disposition'], 'exclude')
+        self.assertFalse(m.background_business_recap_reason(title, body.replace('9일까지', '29일까지'), '2026-12-30'))
+        self.assertFalse(m.background_business_recap_reason(title, body + ' 이날 새로운 자사주 정책을 발표했다.', '2026-12-30'))
+
+    def test_current_quarter_consensus_keeps_both_issuers_and_forecast_status(self):
+        title = '알파·베타, 분기 영업익 동반 증가 전망'
+        body = ('알파의 올해 4분기 영업이익 컨센서스(증권사 전망치 평균)는 126조4000억원, 베타는 103조3000억원으로 집계됐다. '
+                '양사의 합산 영업이익은 229조7000억원으로 전분기보다 20.4% 늘어날 전망이다. '
+                '지난 3분기 알파는 매출 100조원을 넘어섰다.')
+        a = dict(item((title, body)), korean_business_news=True)
+        core = q.verified_alert_core(a, title)
+        for fact in ('126조4000억원', '103조3000억원', '20.4%', '전망'):
+            self.assertIn(fact, core)
+        self.assertNotIn('지난 3분기', core)
+        self.assertEqual(q.source_core_fact_errors({**a, 'telegram_core_fact': core}), [])
+
+    def test_current_yen_quote_precedes_old_trade_comparison(self):
+        title = '엔저, 원엔 환율 820원까지 하락'
+        body = ('26일 뉴욕 외환시장에서 엔화 환율은 달러당 162.49엔을 기록했다. '
+                '원엔 환율은 100엔당 820.25원까지 떨어졌다. '
+                '원엔 환율 하락 자체보다는 AI 수요와 메모리 가격이 실적에 영향을 준다는 분석이다. '
+                '2015년부터 한국 수출은 20.6%, 일본은 6.4% 증가했다.')
+        a = dict(item((title, body)), korean_business_news=True)
+        core = q.verified_alert_core(a, title)
+        self.assertIn('162.49', core)
+        self.assertIn('820.25', core)
+        self.assertIn('분석', core)
+        self.assertNotIn('2015년', core)
+        self.assertEqual(q.source_core_fact_errors({**a, 'telegram_core_fact': core}), [])
+
     def test_official_site_visit_intent_is_not_market_change(self):
         title = '국토장관 "최단기 착공모델 적극 활용해 3기 신도시 적기 입주"'
         body = ('장관은 취임 100일을 맞아 건설현장을 방문해 기존 공급계획을 점검했다. '

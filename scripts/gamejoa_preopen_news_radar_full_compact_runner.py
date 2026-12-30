@@ -3498,7 +3498,24 @@ def current_operating_update_core(title: str, body: str, published: str = "") ->
     rows = [normalized_article_sentence(r) for r in market_materiality.source_sentences(source)]
     rows = [r for r in rows if core_sentence_is_complete(r)]
     chosen = []
-    if (re.search(r"공급|출하|생산", title) and re.search(r"\d+(?:\.\d+)?%", title)
+    if (re.search(r"영업익|영업이익", title) and re.search(r"분기", title)
+            and re.search(r"전망|예상|넘는다|눈앞|돌파할|거둘", title)
+            and not re.search(r"확정|실적\s*발표|잠정\s*실적|공시", title)):
+        consensus = next((r for r in rows if re.search(r"(?:올해|이번|내년)\s*[1-4]분기", r)
+                          and re.search(r"컨센서스\(증권사\s*전망치\s*평균\)", r)
+                          and re.search(r"\d+[조억].*집계", r)), "")
+        if consensus:
+            chosen = [consensus]
+            total = next((r for r in rows if re.search(r"합산\s*영업이익.*전분기.*%.*전망", r)), "")
+            if total:
+                chosen.append(total)
+    elif re.search(r"엔저|엔화\s*(?:약세|강세)|원엔\s*환율", title):
+        quote = next((r for r in rows if re.search(r"\d+일.*외환시장.*엔화\s*환율.*달러당\s*\d", r)), "")
+        cross = next((r for r in rows if re.search(r"원엔\s*환율.*100엔당\s*\d", r)), "")
+        channel = next((r for r in rows if re.search(r"환율\s*하락\s*자체보다는.*실적.*영향", r)), "")
+        if quote and cross:
+            chosen = [quote, cross] + ([channel] if channel else [])
+    elif (re.search(r"공급|출하|생산", title) and re.search(r"\d+(?:\.\d+)?%", title)
             and not re.search(r"전망|예상|목표|매출|영업이익|순이익|실적|가이던스", title)):
         for i, row in enumerate(rows):
             if (re.search(r"(?:공급|출하|생산)량", row)
