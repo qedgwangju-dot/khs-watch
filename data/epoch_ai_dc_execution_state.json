@@ -757,7 +757,7 @@
       }
     }
   },
-  "last_check_status": "no_meaningful_change",
+  "last_check_status": "image_delivery_unconfirmed",
   "last_checked_at_kst": "2026-12-30T10:04:26+09:00",
   "source_errors": [],
   "reference_reconciliation": {
@@ -1130,5 +1130,6 @@
     "reason": "All three remain in Epoch public directory; actual CSV omission cause unverified; do not equate exclusion with cancellation",
     "policy": "hold incomplete coverage; only prepare one correction on fresh complete re-fetch; commit via existing successful Telegram send gate",
     "corrected_at_kst": "2026-12-09T20:20:01+09:00"
-  }
+  },
+  "image_delivery_error": "Telegram response unavailable"
 }
