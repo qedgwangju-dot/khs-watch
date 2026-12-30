@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 233
+VERSION = 234
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -5203,8 +5203,12 @@ def non_catalyst_context(title: str, body: str) -> str:
         )
         if not major_funding and not public_execution and not commercial_award and not fresh_execution:
             return "annual_service_funding_and_usage_roundup_without_public_market_execution"
-    if (re.search(r"자사주\s*매입", title) and re.search(r"누적|소화|집행|진행", title)
-            and re.search(r"기존\s*프로그램.*주간\s*진행|정례\s*(?:진행\s*보고|공시)", body)
+    routine_buyback = (
+        re.search(r"기존\s*프로그램.*주간\s*진행|정례\s*(?:진행\s*보고|공시)", body)
+        or (re.search(r"이번\s*매입은.{0,100}매입\s*프로그램의\s*일부", body)
+            and re.search(r"주간|한\s*주간|나흘간|일자별\s*매입량", body))
+    )
+    if (re.search(r"자사주.{0,30}매입", title) and routine_buyback
             and not re.search(r"신규|증액|완료|종료|소각|한도\s*변경", title)
             and not re.search(r"(?:신규|추가|증액|변경).{0,20}(?:매입\s*계획|매입\s*한도).*"
                               r"(?:의결|확정|발표)|매입\s*프로그램.*(?:조기\s*종료|완료).*공시", lead)):
