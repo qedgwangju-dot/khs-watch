@@ -1296,9 +1296,7 @@
     "d1f310fbd5031949d8762b0984d7f0dabba3360f9f352555b897c729b61621bc",
     "3900c29bc0b1245380d1d6394554d061c0dca7e9490265412b0fbecc1701d6b7"
   ],
-  "last_selected": [
-    "3900c29bc0b1245380d1d6394554d061c0dca7e9490265412b0fbecc1701d6b7"
-  ],
+  "last_selected": [],
   "groups": [
     "ess_battery",
     "hyundai_atlas_rollout",
@@ -1307,18 +1305,6 @@
     "robotis_excess_demand"
   ],
   "delivery_history": [
-    {
-      "run_id": 52118874233,
-      "outcome": "normal_silence",
-      "confirmed_event_keys": [],
-      "message_ids": [],
-      "recipient_verified": null,
-      "recipient_checks": [],
-      "message_topic_present": [],
-      "state_timestamp_utc": "2026-12-27T13:56:40.402575+00:00",
-      "source_outcome": "partial",
-      "verification_pending": 0
-    },
     {
       "run_id": 52134679617,
       "outcome": "normal_silence",
@@ -1629,39 +1615,33 @@
       "state_timestamp_utc": "2026-12-30T07:51:54.139124+00:00",
       "source_outcome": "partial",
       "verification_pending": 2
+    },
+    {
+      "run_id": 52724864286,
+      "outcome": "send_failed",
+      "confirmed_event_keys": [],
+      "message_ids": [],
+      "recipient_verified": null,
+      "recipient_checks": [],
+      "message_topic_present": [],
+      "state_timestamp_utc": "2026-12-30T09:51:27.689076+00:00",
+      "source_outcome": "partial",
+      "verification_pending": 2
     }
   ],
   "last_delivery": {
-    "run_id": 52706433704,
-    "outcome": "sent",
-    "confirmed_event_keys": [
-      "3900c29bc0b1245380d1d6394554d061c0dca7e9490265412b0fbecc1701d6b7"
-    ],
-    "message_ids": [
-      534
-    ],
-    "recipient_verified": true,
-    "recipient_checks": [
-      "numeric_id_equal"
-    ],
-    "message_topic_present": [
-      false
-    ],
-    "state_timestamp_utc": "2026-12-30T07:51:54.139124+00:00",
+    "run_id": 52724864286,
+    "outcome": "send_failed",
+    "confirmed_event_keys": [],
+    "message_ids": [],
+    "recipient_verified": null,
+    "recipient_checks": [],
+    "message_topic_present": [],
+    "state_timestamp_utc": "2026-12-30T09:51:27.689076+00:00",
     "source_outcome": "partial",
     "verification_pending": 2
   },
-  "last_selected_events": [
-    {
-      "key": "3900c29bc0b1245380d1d6394554d061c0dca7e9490265412b0fbecc1701d6b7",
-      "group": "robotis",
-      "title": "‘수주 100만 개’ 로보티즈, CES 2027서 ‘고부가 전환·수익성’ 시험대 - 뉴스프리존",
-      "link": "https://news.google.com/rss/articles/CBMic0FVX3lxTE1lV1FVMXhMY0VKY0FoSWVPM19oYi1wTF80UWs0ZVlPbFFOc1BnZHdOZ3JrcXJRZl92aFE4R1h5R2ZQaHdjZk9jRVZHbFFwaWpGM0k0SjZSbkk3UEx1WlRMSjBfRVhMYW56RWsteHFxenZXcmvSAXdBVV95cUxNNVpKVGpRWEwzbHVDLU1MLTVPWU5KWGZ0TTYzaUlSVGxPYWFSWTg3SThLMGJvNDc5ZHp5dzAyczJVZ0EwSW5XLVlVTDRiNThGQzI3UmU5R1FkdHl5VERxV0ZpUVFiRGUyYTRIWDVxSVhBaFdIalp2WQ?oc=5",
-      "source": "뉴스프리존",
-      "source_url": "https://www.newsfreezone.co.kr",
-      "published": "2026-12-30T04:15:48+00:00"
-    }
-  ],
+  "last_selected_events": [],
   "message_corrections": {
     "robot-message-correction-20261118-44240720425-v1": {
       "schema_version": 1,
@@ -1807,21 +1787,45 @@
     }
   },
   "source_health": {
-    "checked_at_utc": "2026-12-30T07:51:54.139124+00:00",
+    "checked_at_utc": "2026-12-30T09:51:27.689076+00:00",
     "queries_total": 492,
-    "queries_fetched": 487,
-    "queries_complete": 487,
+    "queries_fetched": 481,
+    "queries_complete": 481,
     "fetch_failures": [
       {
-        "query_hash": "3ce1bcdac74a",
+        "query_hash": "ca914e6b528f",
         "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
       },
       {
-        "query_hash": "2ca5e0371353",
+        "query_hash": "c0f58993d5cc",
+        "error": "RuntimeError at physical_ai_watch_figure_entry.py:352:_fetch_figure_founder_x"
+      },
+      {
+        "query_hash": "51905d377ded",
         "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
       },
       {
-        "query_hash": "d85c93d59003",
+        "query_hash": "aaa32557dd1f",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "f8422d269b8b",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "703c538b08e6",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "9c6f39784b1c",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "9056555bda6a",
+        "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
+      },
+      {
+        "query_hash": "1a1d5eb08639",
         "error": "HTTPError HTTP_429 at request.py:639:http_error_default"
       },
       {
@@ -2503,7 +2507,9 @@
       "title": "‘수주 100만 개’ 로보티즈, CES 2027서 ‘고부가 전환·수익성’ 시험대 - 뉴스프리존",
       "source": "뉴스프리존",
       "link": "https://news.google.com/rss/articles/CBMic0FVX3lxTE1lV1FVMXhMY0VKY0FoSWVPM19oYi1wTF80UWs0ZVlPbFFOc1BnZHdOZ3JrcXJRZl92aFE4R1h5R2ZQaHdjZk9jRVZHbFFwaWpGM0k0SjZSbkk3UEx1WlRMSjBfRVhMYW56RWsteHFxenZXcmvSAXdBVV95cUxNNVpKVGpRWEwzbHVDLU1MLTVPWU5KWGZ0TTYzaUlSVGxPYWFSWTg3SThLMGJvNDc5ZHp5dzAyczJVZ0EwSW5XLVlVTDRiNThGQzI3UmU5R1FkdHl5VERxV0ZpUVFiRGUyYTRIWDVxSVhBaFdIalp2WQ?oc=5",
-      "published": "2026-12-30T04:15:48+00:00"
+      "published": "2026-12-30T04:15:48+00:00",
+      "source_url": "https://www.newsfreezone.co.kr",
+      "receipt_run_id": 52706433704
     }
   ],
   "freshness_expired": [],
