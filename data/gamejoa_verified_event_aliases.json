@@ -2015,6 +2015,26 @@
       "source_event_identity": "source_event:v2:board_share_cancellation:7ac47f1141b37b03de6886902c24acbc1532c82bb8ccce455ac65e87e70c38bd",
       "run_id": 52709573222,
       "message_id": 6444
+    },
+    {
+      "source_title": "방미통위, 유진이엔티 'YTN 최대주주' 자격 직권 취소 | 연합뉴스",
+      "link": "https://www.yna.co.kr/view/AKR20261230138652017",
+      "source_published_kst": "2026-12-30T18:20+09:00",
+      "source_body_sha256": "4133dee3490a4b700726b757d2d451b1e489d1300b8893464f4feb58bac6014a",
+      "source_body_digest": "f4fd1dd19ab570eff29aeb9068a642b3a6a07252246a49547f6881a11587b061",
+      "source_event_identity": "source_event:v2:shareholder_approval_revocation:869bf3b5c8b242a911519c400fe8e1e12ae5bff5465f60bce7cb8d9c58700a42",
+      "run_id": 52722916649,
+      "message_id": 6448
+    },
+    {
+      "source_title": "민영화 승인 취소된 YTN…유진 법적 대응에 경영권 안갯속(종합2보)",
+      "link": "https://www.newsis.com/view/NISX20261230_0003930157",
+      "source_published_kst": "2026-12-30T18:41+09:00",
+      "source_body_sha256": "3f103b585355eb5dba03229f63c90ceeda546b3798bb505bdf5fe68510371ceb",
+      "source_body_digest": "0c4ad7333ee6b26256e4516fa53dcccee33ae7432949eb921414d2eb7638e12a",
+      "source_event_identity": "source_event:v2:shareholder_approval_revocation:869bf3b5c8b242a911519c400fe8e1e12ae5bff5465f60bce7cb8d9c58700a42",
+      "run_id": 52726444184,
+      "message_id": 6449
     }
   ]
 }

@@ -4329,6 +4329,50 @@ class CurrentOperatingQuality(unittest.TestCase):
     setUp = LiveQuality.setUp
     assert_one_release = LiveQuality.assert_one_release
 
+    def test_official_site_visit_intent_is_not_market_change(self):
+        title = '국토장관 "최단기 착공모델 적극 활용해 3기 신도시 적기 입주"'
+        body = ('장관은 취임 100일을 맞아 건설현장을 방문해 기존 공급계획을 점검했다. '
+                '내년 3만8천가구 착공 계획을 보고받았다. '
+                '주택공급에 역량을 집중해 2027년은 국민이 변화를 체감하는 해로 만들겠다고 말했다.')
+        self.assertEqual(m.assess(title, body, published=NOW.isoformat())['disposition'], 'exclude')
+        self.assertFalse(m.evidence_is_new_event('physical_supply_or_capacity',
+                         '주택공급에 역량을 집중해 2027년은 국민이 변화를 체감하는 해로 만들겠다.'))
+        self.assertFalse(m.public_official_reaffirmation('장관, 현장 점검 후 주택공급 예산 10조원 확정', body))
+        self.assertTrue(m.evidence_is_new_event('physical_supply_or_capacity',
+                        '알파전자는 공급 확대에 역량을 집중하고 이날 새 반도체 공장을 착공했다.'))
+
+    def test_approval_revocation_reaction_is_same_decision(self):
+        first = ('방미통위, 알파홀딩스 방송ABC 최대주주 자격 직권 취소',
+                 '방미통위는 26일 제62차 회의를 열고 알파홀딩스의 방송ABC 최다액출자자 변경승인처분을 취소하기로 의결했다.')
+        other = ('민영화 승인 취소된 방송ABC, 알파 법적 대응 예고',
+                 '알파홀딩스가 법적 대응을 예고했다. 방미통위는 26일 제62차 전체회의를 열고 '
+                 '알파홀딩스에 대한 방송ABC 최다액출자자 변경승인처분 취소 안건을 의결했다.')
+        key = self.assert_one_release(first, other, 'shareholder_approval_revocation')
+        for old, new in (('62차', '63차'), ('26일', '25일'), ('방송ABC', '방송DEF'), ('알파홀딩스', '베타홀딩스')):
+            self.assertNotEqual(key, m.source_event_identity(item((other[0], other[1].replace(old, new)))))
+        for title in ('방송ABC 승인 취소, 법원 집행정지 인용', '방송ABC 승인 취소, 취소소송 제기',
+                      '방송ABC 승인 취소 후 주식처분 명령'):
+            self.assertNotEqual(key, m.source_event_identity(item((title, other[1]))))
+        fresh = '알파홀딩스는 이날 취소소송을 제기했다. ' + other[1]
+        self.assertNotEqual(key, m.source_event_identity(item((other[0], fresh))))
+        self.assertFalse(m.source_event_identity(dict(item(first), body_verified=False)))
+
+    def test_revocation_receipt_upgrade_requires_acknowledged_body(self):
+        proofs = [p for p in m.verified_event_aliases() if ':shareholder_approval_revocation:' in p['source_event_identity']]
+        self.assertEqual(len(proofs), 2)
+        self.assertEqual({p['message_id'] for p in proofs}, {6448, 6449})
+        self.assertEqual(len({p['source_event_identity'] for p in proofs}), 1)
+        for digest_ok in (True, False):
+            proof = proofs[0]
+            state = {'seen': {'prior': dict(title=proof['source_title'], link=proof['link'],
+                     first_seen_kst='2026-12-30T18:45+09:00',
+                     source_body_digest=proof['source_body_digest'] if digest_ok else '0' * 64)}}
+            tg.migrate_seen_verified_event_aliases(state)
+            self.assertEqual(bool(state['seen']['prior'].get('source_event_identity')), digest_ok)
+        empty = {'seen': {}}
+        tg.migrate_seen_verified_event_aliases(empty)
+        self.assertEqual(empty, {'seen': {}})
+
     def test_annual_etf_syndication_across_lanes(self):
         first = ("국내 ETF 400조 시대",
                  "연간 평균수익률은 1% 미만이다. 한국거래소는 30일 '2026년 ETF·ETN시장 결산'을 발표했다. "

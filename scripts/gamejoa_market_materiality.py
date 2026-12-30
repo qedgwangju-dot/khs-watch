@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 230
+VERSION = 231
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -8245,6 +8245,47 @@ def board_share_cancellation_terms(title: str, body: str, published: str) -> dic
     return terms
 
 
+def shareholder_approval_revocation_terms(title: str, body: str, published: str) -> dict:
+    if not re.search(r"승인\s*취소|자격\s*직권\s*취소", title):
+        return {}
+    if re.search(r"(?:집행정지|가처분).{0,20}(?:인용|기각)|소송\s*제기|소장\s*(?:제출|접수)|"
+                 r"취소\s*(?:철회|번복)|매각\s*계약|주식처분\s*명령|법원.{0,20}판결", title):
+        return {}
+    source = source_reported_body(body)
+    parties = re.search(r"([가-힣A-Za-z0-9]{2,30})(?:의|에\s*대한)\s*"
+                        r"([가-힣A-Za-z0-9]{2,30})(?:\[\d+\])?\s*최다액출자자\s*변경승인", source[:1800])
+    if not parties:
+        return {}
+    if any(re.search(r"이날|오늘|\d+일", row)
+           and re.search(r"(?:소장|신청서).{0,20}(?:제출했|접수했)|취소소송을\s*제기했|"
+                         r"집행정지.{0,30}(?:인용했|기각했)", row)
+           and not re.search(r"지난|앞서|예고|예정|계획", row)
+           for row in source_sentences(source[:1800])):
+        return {}
+    for row in source_sentences(source[:1800]):
+        meeting = re.search(r"제\s*(\d+)차\s*(?:전체)?회의", row)
+        day = re.search(r"(?:방미통위|방통위|방송미디어통신위원회|방송통신위원회)는\s*(\d+)일", row)
+        if not meeting or not day or not re.search(r"변경승인처분.*취소.*의결", row):
+            continue
+        date = recent_source_dateline(published, day[1])
+        if date:
+            return dict(agency="korean_broadcast_regulator", subject=parties[2], holder=parties[1],
+                        meeting=int(meeting[1]), decision_day=date.isoformat(), stage="approval_revoked")
+    return {}
+
+
+def public_official_reaffirmation(title: str, body: str) -> bool:
+    if not (re.search(r"장관|대통령|총리|도지사|시장", title)
+            and re.search(r"적극\s*활용|적기\s*입주|차질\s*없이|총력|최선|역량\s*집중|체감하는\s*해", title)
+            and re.search(r"현장|방문|점검|취임", body[:1600])):
+        return False
+    # A site visit's historic plans or one local housing block do not make the
+    # foreground exhortation a new nationwide policy or investment decision.
+    return not re.search(r"(?:예산|기금|세율|금리|관세).{0,30}(?:확정|의결|신설|인상|인하)|"
+                         r"(?:규제|법안|시행령|고시).{0,25}(?:개정|공포|시행)|"
+                         r"(?:수주|계약\s*체결|공급\s*중단|착공\s*확정)", title)
+
+
 def annual_recap_noise_reason(title: str, body: str) -> str:
     # New issuer deals and policy changes must not be rejected by background rankings.
     if re.search(r"신규\s*계약|계약\s*체결|수주|인수\s*결정|공급\s*중단|규제\s*(?:변경|시행)|금리\s*(?:인상|인하)", title):
@@ -8277,6 +8318,7 @@ def source_event_identity(alert: dict) -> str:
         if audited := audited_source_event_identity(alert):
             return audited
         for family, terms in (
+            ("shareholder_approval_revocation", shareholder_approval_revocation_terms(title, body, published)),
             ("annual_etf_release", annual_etf_release_terms(title, body, published)),
             ("board_share_cancellation", board_share_cancellation_terms(title, body, published)),
             ("takeover_board_vote", takeover_board_vote_terms(title, body, published)),
@@ -9159,6 +9201,10 @@ EXISTING_HOLDING = re.compile(
 def evidence_is_new_event(kind: str, sentence: str) -> bool:
     """Do not promote service descriptions or event support into transactions."""
     if not current_event_sentence(sentence) or ACCOUNTING_NOTE.search(sentence):
+        return False
+    if (kind in {"physical_supply_or_capacity", "policy_scope_or_stage"}
+            and re.search(r"역량을\s*집중|최선을\s*다|차질\s*없이\s*이행|체감하는\s*해|만전을\s*기", sentence)
+            and not re.search(r"체결했|의결했|확정했|공포했|시행한다|가동을\s*시작|착공했다", sentence)):
         return False
     if (re.search(r"(?:인수|매입|취득|설립|계약|투자)(?:한|했던)\s*(?:뒤|후|이후)", sentence)
             and re.search(r"해\s*왔다|해왔다|생산해|운영해|공급해", sentence)
@@ -11035,6 +11081,9 @@ def assess(title: str, body: str, *, source_url: str = "", published: str = "") 
         return result
     if noise := annual_recap_noise_reason(title, body):
         result.update(disposition="exclude", priority=0, reason=noise)
+        return result
+    if public_official_reaffirmation(title, body):
+        result.update(disposition="exclude", priority=0, reason="official_visit_reaffirmation_without_new_market_action")
         return result
     if (re.search(r"산단|산업단지|시설\s*용지", title)
             and not re.search(r"취소|철회|해지|해제|무산|부인|정정", title)):
