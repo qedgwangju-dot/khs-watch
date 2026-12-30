@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 226
+VERSION = 227
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -5802,6 +5802,12 @@ def foreground_noise_reason(title: str, body: str) -> str:
     """Background financial terms, subsidies and sporting sanctions are not issuer news."""
     if reason := non_catalyst_context(title, body):
         return reason
+    digest_headings = [line.strip() for line in body.splitlines()
+                       if 8 <= len(line.strip()) <= 100 and not re.search(r"[.!?]$", line.strip())
+                       and re.search(r"\d|…", line)]
+    if (re.search(r"\[[^\]]{0,30}(?:이슈|뉴스)\s*(?:TOP\s*)?[2-9]\]", title, re.I)
+            and len(digest_headings) >= 2):
+        return "multi_issue_digest_without_single_event_scope"
     rows = source_sentences(body)
     lead = " ".join(rows[:12])
     sourced_update = any(
@@ -5818,6 +5824,12 @@ def foreground_noise_reason(title: str, body: str) -> str:
         return "publisher_ai_reaction_without_new_sourced_event"
     hard_action = re.search(r"수주|공급계약|납품계약|실적|가이던스|투자\s*확정|양산\s*개시|"
                             r"매출액|영업이익|규제\s*시행|법안\s*통과", title)
+    if (re.search(r"체어|안마|매트|정수기|냉장고|청소기", title)
+            and re.search(r"판매(?:량|액)?.{0,25}\d[\d.]*%", title)
+            and re.search(r"제품군|소비자|제품\s*경쟁력", lead)
+            and not re.search(r"(?:연결|전사)\s*매출|영업이익|순이익|가이던스|"
+                              r"(?:계약|수주)\s*(?:금액|규모)", title + " " + lead)):
+        return "single_consumer_product_ratio_without_issuer_scale"
     if (re.search(r"연구용|시료\s*제작", title) and "수주" in title
             and re.search(r"과학기술원|대학교|대학|UNIST|KAIST|DGIST", lead)
             and not re.search(r"양산|상용|생산라인", title)

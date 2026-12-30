@@ -2328,6 +2328,39 @@ class LiveQuality(unittest.TestCase):
                 self.assertIn(required, core)
             self.assertNotIn("타당성조사", core)
 
+    def test_multi_issue_digest_cannot_borrow_another_storys_figures(self):
+        title = "[ESGX 이슈 5] 재생에너지 전력망 병목 해소"
+        body = ("정부가 재생에너지 접속을 앞당긴다.\n전력망 6.8GW 조기 접속\n"
+                "정부는 전력망에 발전설비를 연결한다.\n지주회사 총수 지분율 28.8%\n"
+                "지주회사 상표권 사용료는 1조4620억원으로 집계됐다.")
+        self.assertEqual(m.foreground_noise_reason(title, body), "multi_issue_digest_without_single_event_scope")
+        self.assertNotEqual(m.foreground_noise_reason(title, body.split("지주회사")[0]),
+                            "multi_issue_digest_without_single_event_scope")
+        self.assertNotEqual(m.foreground_noise_reason("정부, 재생에너지 전력망 6.8GW 조기 접속", body.split("지주회사")[0]),
+                            "multi_issue_digest_without_single_event_scope")
+
+    def test_single_consumer_product_growth_needs_issuer_financial_scope(self):
+        title = "알파헬스, 순환 체어 11월 판매량 114% 증가"
+        body = "알파헬스는 순환 체어 판매량이 전월 대비 114% 증가했다고 밝혔다. 소비자 관심에 제품군을 확대한다."
+        reason = "single_consumer_product_ratio_without_issuer_scale"
+        self.assertEqual(m.foreground_noise_reason(title, body), reason)
+        self.assertNotEqual(m.foreground_noise_reason(title, body + " 회사 연결 매출액은 1000억원이다."), reason)
+        self.assertNotEqual(m.foreground_noise_reason("알파헬스 순환 체어 신규 임상 승인", body), reason)
+
+    def test_facility_timetable_precedes_promotional_management_quotes(self):
+        title = "알파제조, 대전 파운드리 거점화 부품 양산 추진"
+        action = "알파제조는 내년 1월 4일부터 대전 신축 파운드리에서 임직원 근무를 시작한다고 30일 밝혔다."
+        plan = "회사는 이곳을 거점으로 부품을 직접 양산해 공급하는 제조체계를 마련할 계획이다."
+        body = (action + " " + plan + " 회사는 11월 연구기관으로 선정돼 총 50억원 규모의 정부 연구개발 지원금을 확보했다. "
+                "이어 24일 20억2000만원 규모의 CB 납입을 마무리했다. "
+                "대표는 '전략적 거점으로 중장기 성장 기반을 강화할 것'이라고 밝혔다.")
+        for extract in (q.source_headline_event_fact, q.primary_headline_measure_core):
+            core = extract(title, body, "2026-12-30")
+            for word in ("1월 4일", "시작한다고", "계획", "11월", "50억원", "24일", "20억2000만원"):
+                self.assertIn(word, core)
+            self.assertNotIn("전략적 거점", core)
+            self.assertNotIn("양산을 시작했다", core)
+
     def test_regional_economic_profiles_do_not_replace_national_market_news(self):
         for title in ("전북 경제 0% 성장 지역총소득 전국 16위", "충남북부상의 내년 1분기 BSI 88"):
             self.assertEqual(m.foreground_noise_reason(title, "지역 조사와 비교 통계입니다."),
