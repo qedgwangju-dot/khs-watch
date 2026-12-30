@@ -2754,6 +2754,19 @@ class ReceiptRepairQuality(unittest.TestCase):
         self.assertFalse(q.source_core_fact_errors(dict(item((title, " ".join(rows))),
                                                         telegram_core_fact=core)))
 
+    def test_unchanged_employee_treasury_completion_is_not_new_market_action(self):
+        title = "알파, 임직원 대상 자기주식 10만4017주 처분 완료"
+        body = ("알파는 30일 임직원에게 보통주 10만4017주를 지급했다고 공시했다. "
+                "자기주식 계좌에서 지급대상자 증권계좌로 직접 대체 입고했다. "
+                "처분 예정 주식수와 실제 처분 주식 총수는 모두 보통주 10만4017주로 일치했다. "
+                "세부사항은 28일 제출한 주요사항보고서(자기주식 처분 결정) 공시를 참고한다.")
+        self.assertEqual(m.non_catalyst_context(title, body),
+                         "unchanged_employee_treasury_transfer_completion")
+        for change in (" 조건 변경", " 처분 규모 확대", " 추가 처분", " 신주 발행", " 최대주주 변경"):
+            self.assertFalse(m.non_catalyst_context(title + change, body))
+        self.assertFalse(m.non_catalyst_context("알파, 임직원 자사주 지급 신규 의결", body))
+        self.assertFalse(m.non_catalyst_context("알파 회장, 개인 명의 주식 3620주 매수", body))
+
     def test_attraction_staffing_is_not_a_funded_investment(self):
         title = "경제자유구역청, 투자 유망기업에 전담 전문관 배정"
         body = "경자청은 전문관 5명을 배치했다. 투자 의향 기업과 MOU 단계 기업의 상담을 맡는다."

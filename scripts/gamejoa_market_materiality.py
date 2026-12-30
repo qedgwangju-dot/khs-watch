@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 234
+VERSION = 235
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -5213,6 +5213,14 @@ def non_catalyst_context(title: str, body: str) -> str:
             and not re.search(r"(?:신규|추가|증액|변경).{0,20}(?:매입\s*계획|매입\s*한도).*"
                               r"(?:의결|확정|발표)|매입\s*프로그램.*(?:조기\s*종료|완료).*공시", lead)):
         return "routine_weekly_buyback_progress_without_changed_capital_action"
+    if (re.search(r"임직원|직원", title)
+            and re.search(r"(?:자기주식|자사주).*(?:처분|교부).*(?:완료|결과)", title)
+            and re.search(r"계좌.{0,50}대체", body)
+            and re.search(r"예정.{0,60}실제.{0,60}일치", body)
+            and re.search(r"주요사항보고서.{0,25}(?:처분\s*결정|공시)|처분\s*결정.{0,25}공시", body)
+            and not re.search(r"조건\s*변경|처분\s*규모\s*확대|추가\s*처분|최대주주\s*변경|"
+                              r"경영권|신주\s*발행|공개\s*매각|블록딜", title + " " + lead)):
+        return "unchanged_employee_treasury_transfer_completion"
     if (re.search(r"마케팅|체험\s*공간|호텔\s*조식|조식에\s*등장", title)
             and re.search(r"브랜드\s*체험|체험\s*마케팅|포토존|SNS\s*인증\s*이벤트", body)
             and not commercial_award and not foreground_execution and not fresh_execution
