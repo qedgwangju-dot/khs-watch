@@ -1,7 +1,7 @@
 {
   "version": 1,
   "event_id": "466275c3bbf90f5dd8ff0b024066fe84bc2c6f30286b7b066d221884581304fb",
-  "status": "sending",
+  "status": "unknown",
   "started_at_utc": "2026-12-30T06:50:04+00:00",
   "run_id": "52696619077",
   "page_count": 3,
@@ -10,5 +10,7 @@
     "f7d39c55e387e9237436ba5cce5ed9e16f9b7924a6cbee56a4640efc6e359afc",
     "35a520808900eae6dcffb88607389afc7d72f53fd1eb35661d9d90725b8cdeb3",
     "ecae76af5dab2ffe53a9ce6c65b06b1b053b944ae9f68bf08eece1c0aeaa5b4a"
-  ]
+  ],
+  "finished_at_utc": "2026-12-30T06:50:16+00:00",
+  "reason": "Telegram response unavailable"
 }
