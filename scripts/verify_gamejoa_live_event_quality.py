@@ -4329,6 +4329,32 @@ class CurrentOperatingQuality(unittest.TestCase):
     setUp = LiveQuality.setUp
     assert_one_release = LiveQuality.assert_one_release
 
+    def test_annual_index_ranking_is_not_a_new_trading_session(self):
+        self.assertEqual(m.assess('코스피 상승률 G20 1위',
+                         '올해 코스피는 전년 말 대비 22.9% 올라 한 해를 마쳤다. 국가별 수익률 순위다.',
+                         published=NOW.isoformat())['disposition'], 'exclude')
+        self.assertFalse(m.annual_recap_noise_reason('홍콩 증시, 전일 대비 1.12% 상승 마감',
+                         '홍콩 증시는 이날 정책 기대에 상승했다. 연간 G20 순위도 소개했다.'))
+
+    def test_reaction_without_a_new_filing_is_not_another_regulatory_event(self):
+        title = '알파홀딩스 "방송ABC 승인 취소 부당", 법적 대응 나선다'
+        body = '알파홀딩스는 이날 입장문을 내고 취소소송과 집행정지를 신청하기로 했다. 과거 인수 절차는 적법했다고 반발했다.'
+        self.assertEqual(m.assess(title, body, published=NOW.isoformat())['disposition'], 'exclude')
+        self.assertFalse(m.background_business_recap_reason(title,
+                         body + ' 알파홀딩스는 이날 취소소송을 제기했다.', NOW.isoformat()))
+
+    def test_technology_efficiency_keeps_yield_and_undecided_mass_production(self):
+        title = '신규 투자 부담 낮춘 OLED 기술'
+        body = ('알파디스플레이는 대규모 신규 설비투자 없이도 OLED 시장을 공략할 해법을 찾았다. '
+                '이를 통해 신공정은 기존 대비 1.9배 높은 증착 효율을 확보할 수 있다고 덧붙였다. '
+                '전문위원은 고객사와 협의해 구체적인 양산 시점을 결정할 예정이며 수율 확보가 필요하다고 설명했다. '
+                '3년 전에는 영업적자 2조원을 기록했다.')
+        core = q.current_operating_update_core(title, body, NOW.isoformat())
+        for term in ('알파디스플레이', '1.9배', '양산 시점', '예정', '수율'):
+            self.assertIn(term, core)
+        self.assertNotIn('영업적자', core)
+        self.assertTrue(q.core_sentence_is_complete(core))
+
     def test_background_profiles_need_a_new_catalyst(self):
         profiles = [
             ('AI 데이터센터 핵심 기술 부상', 'AI가 산업 지형을 바꿨다. 오랜 기간 공조설비 사업을 운영했다. 2020년부터 확장으로 수혜를 받았다.'),

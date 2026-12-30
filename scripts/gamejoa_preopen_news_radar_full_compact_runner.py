@@ -3531,6 +3531,16 @@ def current_operating_update_core(title: str, body: str, published: str = "") ->
         use = next((r for r in rows if re.search(r"이번\s*계약.*(?:생산거점|공장).*(?:계획|예정)", r)), "")
         if contract and amount and use:
             chosen = [contract, amount, use]
+    elif re.search(r"신규\s*투자|기존\s*설비|설비\s*활용", title):
+        actor = next((r for r in rows if re.search(r"[가-힣A-Za-z]+는\s*대규모\s*신규\s*설비투자\s*없이", r)), "")
+        efficiency_rows = [re.sub(r"^이를\s*통해\s*", "", normalized_article_sentence(r))
+                           for r in market_materiality.source_sentences(source)]
+        efficiency = next((r for r in efficiency_rows if core_sentence_is_complete(r)
+                           and re.search(r"기존\s*대비\s*\d+(?:\.\d+)?배.*효율.*(?:수\s*있|가능)", r)), "")
+        condition = next((r for r in rows if re.search(r"고객사.*구체적인\s*양산\s*시점을\s*결정할\s*예정", r)
+                          and re.search(r"수율", r)), "")
+        if actor and efficiency and condition:
+            chosen = [actor, efficiency, condition]
     elif re.search(r"패널|PLP|패키징", title, re.I):
         current = next((r for r in rows if re.search(r"공장.*(?:공정|패키징)을?\s*검증하고", r)
                         and not re.search(r"지난|당시|인수한\s*뒤", r)), "")
