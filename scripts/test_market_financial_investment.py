@@ -99,9 +99,9 @@ class FinancialInvestment(unittest.TestCase):
                     {"returned_ex_upcode": "K001"}, {"unit": "주"}, {"gubun1": "1"}]:
             self.assertIsNone(subgroup_value({**valid, **bad}, "연기금"))
 
-    def test_pension_900_boundary_uses_delta_even_if_cumulative_is_negative(self):
+    def test_pension_400_boundary_uses_delta_even_if_cumulative_is_negative(self):
         start = self.pension_point(START, -1200)
-        for amount, expected in [(0, False), (300, False), (899, False), (900, True), (910, True)]:
+        for amount, expected in [(0, False), (300, False), (399, False), (400, True), (401, True)]:
             end = self.pension_point(NOW, -1200+amount)
             for point, future in [(start, 0), (end, 5000)]:
                 point["선물"] = {**point["현물"], "연기금": future, "source_row": {"sv_06": future}}
@@ -141,7 +141,7 @@ class FinancialInvestment(unittest.TestCase):
 
         w = worker()
         w.surge_sent_at["금융투자"] = NOW
-        w.flows.extend([self.pension_point(START, -1000), self.pension_point(NOW, -100)])
+        w.flows.extend([self.pension_point(START, -500), self.pension_point(NOW, -100)])
         asyncio.run(w.maybe_alert_flow_surge(NOW+1))
         w._try_send_event.assert_not_awaited()
         path = Path(self.temp.name) / "handoff.json"
@@ -159,12 +159,14 @@ class FinancialInvestment(unittest.TestCase):
         stage, context, _, text = w._try_send_event.await_args.args
         self.assertEqual((stage, context["market"], context["actor"]), ("flow_surge", "KOSPI", "연기금"))
         self.assertIn("연기금(기관 내)", text)
-        self.assertIn("• 연기금(기관계 내): <b>+901억원</b>", text)
-        self.assertIn("현물 900억원 이상", text)
+        self.assertIn("• 연기금(기관계 내): <b>+401억원</b>", text)
+        self.assertIn("현물 400억원 이상", text)
+        self.assertNotIn("현물 900억원", text)
         self.assertNotIn("현물 300억원", text)
         self.assertLessEqual(len(text), 4096)
         evidence = w._record_delivery.call_args.kwargs["evidence"]
-        self.assertEqual(evidence["spot_5m_by_investor_eok"]["연기금"], 901)
+        self.assertEqual(evidence["spot_5m_by_investor_eok"]["연기금"], 401)
+        self.assertEqual(evidence["threshold_eok"], 400)
         self.assertEqual(evidence["confirmation_first"]["end_values"], {"spot": -100})
         self.assertEqual(evidence["confirmation_second"]["end_values"], {"spot": -99})
         with patch.object(watch.time, "time", return_value=NOW+17):
@@ -179,9 +181,18 @@ class FinancialInvestment(unittest.TestCase):
 
     def test_pension_and_financial_signals_are_independent_on_the_same_pair(self):
         start = self.pension_point(START, 0)
-        end = self.pension_point(NOW, 900, financial=900)
+        below = self.pension_point(NOW, 400, financial=899, foreign=899)
+        signals = watch.flow_surge_candidates([start, below], NOW+1, START-60)
+        self.assertEqual([s["actor"] for s in signals], ["연기금"])
+        end = self.pension_point(NOW, 400, financial=900)
         signals = watch.flow_surge_candidates([start, end], NOW+1, START-60)
         self.assertEqual({s["actor"] for s in signals}, {"금융투자", "연기금"})
+        w = watch.Watch("unused", [], "", False)
+        for signal in signals:
+            text = w.build_flow_surge_alert(signal, NOW+1)
+            expected = 400 if signal["actor"] == "연기금" else 900
+            self.assertIn(f"감지 기준: 현물 {expected}억원 이상", text)
+            self.assertIn("• 연기금(기관계 내): <b>+400억원</b>", text)
         del start["현물"]["source_row"]["sv_06"]
         signals = watch.flow_surge_candidates([start, end], NOW+1, START-60)
         self.assertEqual([s["actor"] for s in signals], ["금융투자"])

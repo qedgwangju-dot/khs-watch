@@ -76,7 +76,7 @@ KOSDAQ_SURGE_PREALERT_SPOT_EOK = 100.0
 KOSDAQ_SURGE_SINGLE_SPOT_EOK = 150.0
 KOSDAQ_SURGE_ACTORS = DISPLAY_ACTORS
 KOSPI_SURGE_ACTORS = (*DISPLAY_ACTORS, "연기금")
-KOSPI_SPOT_ONLY_ACTORS = frozenset({"금융투자", "연기금"})
+KOSPI_SPOT_ONLY_THRESHOLDS_EOK = {"금융투자": SURGE_SINGLE_SPOT_EOK, "연기금": 400.0}
 KOSDAQ_URL = "https://m.stock.naver.com/domestic/index/KOSDAQ/total"
 KOSDAQ_NEWS_URL = "https://search.naver.com/search.naver?where=news&query=" + urllib.parse.quote("코스닥 급락")
 # 코스닥 가격/수급은 같은 기존 프로세스의 독립 상태로 관리하며 코스피 수급·파생과 합산하지 않는다.
@@ -924,7 +924,8 @@ def flow_surge_candidates(
     result = []
     for actor in KOSPI_SURGE_ACTORS:
         # 금융투자와 연기금은 통합 현물 단독 기준만 적용한다.
-        actor_fut = None if actor in KOSPI_SPOT_ONLY_ACTORS else fut
+        spot_threshold = KOSPI_SPOT_ONLY_THRESHOLDS_EOK.get(actor, SURGE_SINGLE_SPOT_EOK)
+        actor_fut = None if actor in KOSPI_SPOT_ONLY_THRESHOLDS_EOK else fut
         ds = fnum((spot or {}).get("deltas", {}).get(actor))
         df = fnum((actor_fut or {}).get("deltas", {}).get(actor))
         # 시작점과 종료점 모두 정렬된 두 구간만 동시 신호로 본다.
@@ -935,14 +936,14 @@ def flow_surge_candidates(
             and abs(float(spot["start_ts"]) - float(actor_fut["start_ts"])) <= SURGE_MAX_SAMPLE_SKEW_SEC
             and abs(float(spot["end_ts"]) - float(actor_fut["end_ts"])) <= SURGE_MAX_SAMPLE_SKEW_SEC
         )
-        spot_only = ds is not None and ds >= SURGE_SINGLE_SPOT_EOK
+        spot_only = ds is not None and ds >= spot_threshold
         fut_only = df is not None and df >= SURGE_SINGLE_FUT_EOK
         if not (both or spot_only or fut_only):
             continue
         if both:
             mode = "현물·선물 동시"
             key_ts = min(float(spot["end_ts"]), float(actor_fut["end_ts"]))
-        elif spot_only and (not fut_only or ds / SURGE_SINGLE_SPOT_EOK >= df / SURGE_SINGLE_FUT_EOK):
+        elif spot_only and (not fut_only or ds / spot_threshold >= df / SURGE_SINGLE_FUT_EOK):
             mode = "현물 중심"
             key_ts = float(spot["end_ts"])
         else:
@@ -2694,7 +2695,8 @@ class Watch:
         if cand.get("futures_window"):
             window = cand["futures_window"]
             windows.append(f"선물 {fmt_clock(window[0])}~{fmt_clock(window[1])}")
-        if cand["actor"] in KOSPI_SPOT_ONLY_ACTORS:
+        spot_only_threshold = KOSPI_SPOT_ONLY_THRESHOLDS_EOK.get(cand["actor"])
+        if spot_only_threshold is not None:
             lines = [f"• {cand['actor']} 선물: 상품 범위·단위 확인 전으로 감지에 사용하지 않음"]
         else:
             lines = [f"• LS 선물 수급 원값 {fmt_raw(fut)} (상품 범위·단위 미확인; 현물 업종 순위와 분리)"]
@@ -2716,7 +2718,7 @@ class Watch:
                     change = pct(prior[1], now_price)
                     if change is not None:
                         lines.append(f"• 같은 구간 KOSPI {change:+.2f}% (가격 보조지표)")
-        threshold = (f"현물 {SURGE_SINGLE_SPOT_EOK:,.0f}억원 이상" if cand["actor"] in KOSPI_SPOT_ONLY_ACTORS else
+        threshold = (f"현물 {spot_only_threshold:,.0f}억원 이상" if spot_only_threshold is not None else
                      f"현물 {SURGE_SINGLE_SPOT_EOK:,.0f}억원 또는 LS 선물 원값 {SURGE_SINGLE_FUT_EOK:,.0f} 이상, "
                      f"또는 현물 {SURGE_COMBINED_SPOT_EOK:,.0f}억원·LS 선물 원값 {SURGE_COMBINED_FUT_EOK:,.0f} 동시 증가")
         return self._build_market_flow_surge_alert(
@@ -2813,6 +2815,8 @@ class Watch:
                 evidence={
                     "alert_contract": FLOW_SURGE_ALERT_CONTRACT,
                     "market": "KOSPI", "actor": actor,
+                    **({"threshold_eok": KOSPI_SPOT_ONLY_THRESHOLDS_EOK[actor]}
+                       if actor in KOSPI_SPOT_ONLY_THRESHOLDS_EOK else {}),
                     "spot_window": spot_window, "futures_window": cand.get("futures_window"),
                     "spot_delta_eok": cand.get("spot"), "futures_delta_raw": cand.get("futures"),
                     "spot_5m_by_investor_eok": cand.get("spot_deltas"),
