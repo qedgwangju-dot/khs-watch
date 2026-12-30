@@ -2681,6 +2681,31 @@ class LiveQuality(unittest.TestCase):
 
 
 class ReceiptRepairQuality(unittest.TestCase):
+    def test_actual_energy_shipping_change_beats_speculation_about_motives(self):
+        title = "미국 공습 배경에 해협 봉쇄 우려 작용했나"
+        speculation = "미국의 공습 배경에 해협 봉쇄 우려가 작용했다는 분석이 제기됐다."
+        context = "외신에 따르면 알파 해협은 연안 연료 공급의 81%가 통과한다."
+        actual = "실제로 미국이 공습하자 이 곳을 지나려던 LNG 운반선 두 척이 베타 해협 쪽으로 항로를 우회한 바 있다."
+        body = " ".join((speculation, context, actual))
+        expected = context + " " + actual
+        self.assertEqual(m.observed_energy_shipping_change(title, body), expected)
+        self.assertEqual(q.current_operating_update_core(title, body), expected)
+        self.assertTrue(q.source_core_fact_errors(dict(item((title, body)), telegram_core_fact=speculation)))
+        self.assertFalse(q.source_core_fact_errors(dict(item((title, body)), telegram_core_fact=expected)))
+        for changed in (actual.replace("실제로", "과거 지난해 실제로"),
+                        actual.replace("우회한 바 있다", "우회할 가능성이 있다"),
+                        actual.replace("우회한 바 있다", "우회했다는 보도는 사실이 아니라고 부인했다")):
+            self.assertFalse(m.observed_energy_shipping_change(title, changed))
+        self.assertFalse(m.observed_energy_shipping_change(title, speculation))
+        self.assertEqual(m.observed_energy_shipping_change(title, actual), actual)
+
+    def test_multiple_reporter_byline_does_not_enter_core(self):
+        fact = "양국은 내달 협상을 재개하기로 합의했다고 정부가 밝혔다."
+        self.assertEqual(q.normalized_article_sentence(
+            "[워싱턴·서울=뉴시스] 홍길동 특파원, 김철수 기자 = " + fact), fact)
+        quote = "홍길동 특파원은 협상 재개 여부가 미확정이라고 말했다."
+        self.assertEqual(q.normalized_article_sentence(quote), quote)
+
     def test_automated_capital_notice_needs_more_than_issuer_numbers(self):
         title = "알파, 발행주식 5% 자사주 매입·소각 승인"
         body = ("알파는 발행주식 5%인 99만9210주 매입을 승인했다고 30일 발표했다. "

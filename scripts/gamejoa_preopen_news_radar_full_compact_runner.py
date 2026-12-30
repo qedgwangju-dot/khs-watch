@@ -1657,6 +1657,7 @@ def rank_korean_business_detail_candidates(
 ARTICLE_SUMMARY_NOISE_PATTERNS = [
     r"^\s*\[[^\]\r\n]{1,40}\s+[가-힣]{2,6}(?:\s+[가-힣]{2,6}){0,2}\s*"
     r"(?:인턴\s*|수습\s*|객원\s*)?기자\]\s*",
+    r"\b[가-힣]{2,5}\s*(?:특파원|기자)(?:\s*[,·]\s*[가-힣]{2,5}\s*(?:특파원|기자))+\s*=\s*",
     r"\b[가-힣]{2,6}(?:\s+[가-힣]{2,6}){0,2}\s*(?:인턴\s*|수습\s*|객원\s*)?기자\s*=\s*",
     r"(?:저작권자\s*\(?c\)?\s*)?[^.\n]{0,80}?무단\s*전재\s*[-·–—]?\s*(?:및\s*)?재배포(?:\s*금지)?[.!。]?",
     r"AI\s*학습\s*및\s*활용\s*금지",
@@ -3498,7 +3499,9 @@ def current_operating_update_core(title: str, body: str, published: str = "") ->
     rows = [normalized_article_sentence(r) for r in market_materiality.source_sentences(source)]
     rows = [r for r in rows if core_sentence_is_complete(r)]
     chosen = []
-    if re.search(r"(?:전환)?우선주.*발행", title):
+    if shipping := market_materiality.observed_energy_shipping_change(title, source):
+        chosen = [normalized_article_sentence(shipping)]
+    elif re.search(r"(?:전환)?우선주.*발행", title):
         agreement = next((r for r in rows if re.search(r"전환우선주.*(?:발행\s*계약|사모).*체결", r)
                           and re.search(r"발표|밝혔다", r)), "")
         conversion = next((r for r in rows if re.search(r"보통주\s*전환가격", r)
