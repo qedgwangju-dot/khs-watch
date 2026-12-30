@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 236
+VERSION = 237
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -10013,6 +10013,28 @@ def nonmaterial_publicity_reason(title: str, body: str, firm_event: bool, publis
     return ''
 
 
+def observed_energy_shipping_change(title: str, body: str) -> str:
+    """Prefer a reported physical shipping change over speculation about motives."""
+    if not re.search(r"공습|공격|전쟁|해협|봉쇄|유조선|LNG|해상", title, re.I):
+        return ""
+    rows = source_sentences(source_article_body(source_reported_body(body)))
+    actual = next((row for row in rows if re.search(r"유조선|LNG.{0,12}운반선|액화천연가스.{0,15}운반선", row, re.I)
+                   and re.search(r"(?:\d+|한|두|세|네)\s*척", row)
+                   and re.search(r"항로를\s*우회|우회했|운항을\s*중단|운항이\s*중단", row)
+                   and re.search(r"실제로|이번|공습하자|공격\s*이후", row)
+                   and not re.search(r"지난해|작년|과거|가능성|우려|계획|예정|전망|가정|시나리오", row)), "")
+    if not actual:
+        return ""
+    index = rows.index(actual)
+    context = rows[index - 1] if index else ""
+    if not (re.search(r"해협|운송로|항로", context)
+            and re.search(r"연료|에너지|원유|천연가스", context)
+            and re.search(r"\d+(?:\.\d+)?%", context)
+            and re.search(r"통과|공급", context)):
+        context = ""
+    return " ".join(part for part in (context, actual) if part)
+
+
 def automated_capital_brief_without_transmission(title: str, body: str) -> bool:
     """Do not promote automated issuer-financing notices on numbers alone."""
     if not re.search(r"초이스스탁\s*AI\s*투자속보|애드가플래시|자동생성\s*알고리즘|AI\s*로봇\s*기자", body, re.I):
@@ -12810,6 +12832,10 @@ def assess(title: str, body: str, *, source_url: str = "", published: str = "") 
         # source evidence rather than a broad sector label.
         result["reason"] = "existing_market_gate_required"
     if result['evidence']:
+        if actual_shipping := observed_energy_shipping_change(title, body):
+            for evidence in result['evidence']:
+                if evidence.get('kind') == 'energy_geopolitics_or_supply_risk':
+                    evidence.update(source_excerpt=actual_shipping, stage='reported_change')
         result['transmission_scope_rank'], result['transmission_scope_reason'] = transmission_scope(title, result['evidence'])
         result['equity_publication'] = equity_publication_assessment(
             title, result['evidence'], body=body, source_url=source_url, published=published,
