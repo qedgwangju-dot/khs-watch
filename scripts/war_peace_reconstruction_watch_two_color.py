@@ -67,6 +67,43 @@ def _active_adverse(title):
     return False
 
 
+def _verified_attack_continuation_statement(row):
+    """Keep an affirmative attack-continuation quote separate from later talks."""
+    metadata = row.get('source_metadata')
+    if (row.get('body_verified') is not True or not isinstance(metadata, dict)
+            or metadata.get('publication_status') != 'verified'):
+        return False
+    source = str(row.get('source') or '').strip()
+    original = str(row.get('title_original') or '').strip()
+    if not source or not original:
+        return False
+
+    def normalized(value):
+        value = html.unescape(str(value or ''))
+        value = re.sub(r'\s+[-|]\s+' + re.escape(source) + r'\s*$', '', value)
+        return ' '.join(value.split())
+
+    title = normalized(original)
+    if title != normalized(metadata.get('title')):
+        return False
+    if re.search(r'부인|사실무근|허위|오보|중단|철회|않|가능성|가정', title):
+        return False
+    # The publisher describes pressure and possible military action as an
+    # interpretation of the quote. Preserve that qualification in the label.
+    description = html.unescape(str(row.get('description') or ''))
+    if not re.search(r'압박.{0,45}필요하다면\s*군사\s*행동.{0,20}멈추지\s*않', description):
+        return False
+    if not re.search(r'뜻으로\s*풀이|해석', description):
+        return False
+    # Require a direct quotation attached to the attack noun. A later
+    # continuation of talks or a reference to an earlier attack is insufficient.
+    first = re.split(r'…|\.{3}|[;；]', title, maxsplit=1)[0]
+    return bool(re.search(
+        r'(?:공격|공습|폭격|포격|타격)\s*["“‘\']\s*(?:매우\s*)?성공적'
+        r'(?:이었다|이다)?\s*[,，]\s*(?:우리는\s*)?계속'
+        r'(?:할\s*것|하겠다|해\s*나갈\s*것)', first))
+
+
 def _explicit_no_deal_position(title):
     """A stated refusal of an Iran deal is a negotiation setback, not progress."""
     korean = re.search(r'(?:합의|협상)(?:를|을|할)?\s*필요\s*없', title)
@@ -702,6 +739,8 @@ def direction(stage, row):
         return None
     if _market_attention_comparison(stage, row) or _economic_route_reference(stage, row):
         return None
+    if _verified_attack_continuation_statement(row):
+        return 'red'
     if _verified_kyiv_launch(row) or _reported_ceasefire_violation_with_harm(row):
         return 'red'
     if _ceasefire_monitoring_channel_reference(row):
@@ -1057,6 +1096,11 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
         matched.append(row['id'])
         color = direction(stage, row)
         cuba_actors = _cuba_headline_actors(row)
+        attack_continuation = _verified_attack_continuation_statement(row)
+        if attack_continuation and color == 'red':
+            row['tags'] = ['압박 지속 해석']
+            block = [line.replace(' · 외교 접촉 보도 · ', ' · 압박 지속 해석 · ')
+                     for line in block]
         if cuba_actors:
             block = _remove_unrelated_energy_signals(row, block)
         launch_caption = _verified_kyiv_launch(row)
@@ -1139,6 +1183,10 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
         if color:
             first = re.sub(r'^[🔴🟢🟡]?\s*', MARKERS[color] + ' ', block[0])
             first = re.sub(r'(<b>)\d+\.', lambda m: m[1] + str(len(core) + 1) + '.', first, count=1)
+            if attack_continuation and color == 'red' and cuba_actors:
+                label = html.escape(cuba_actors + ' · 압박 지속 해석', quote=False)
+                first = re.sub(r'<b>\d+\.[^<]*</b>',
+                               f'<b>{len(core) + 1}. {label}</b>', first, count=1)
             if color == 'green' and advance_coordination:
                 label = '유럽·우크라이나·미국 · 대러 평화회담 사전 조율'
                 first = re.sub(r'<b>\d+\.[^<]*</b>',
