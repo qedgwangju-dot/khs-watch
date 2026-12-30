@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at_kst": "2026-12-30T07:33:21+09:00",
+  "updated_at_kst": "2026-12-30T12:04:05+09:00",
   "initial_alert_sent": true,
   "baseline_at_kst": "2026-09-27T17:05:00+09:00",
   "baseline": {
@@ -281,7 +281,7 @@
     "qoq_pct": -5.71,
     "bucket": "orange",
     "average_source": "Fed H.10/FRED",
-    "latest_check": "보조 API 2026-12-29 · 차이 0.55% · 일중 기준시각 차이 가능",
+    "latest_check": "보조 API 2026-12-30 · 차이 0.01% · 일중 기준시각 차이 가능",
     "previous_start": "2026-07-01",
     "previous_end": "2026-09-30",
     "current_start": "2026-10-01",
@@ -356,7 +356,7 @@
     "qoq_pct": -5.71,
     "bucket": "orange",
     "average_source": "Fed H.10/FRED",
-    "latest_check": "보조 API 2026-12-29 · 차이 0.55% · 일중 기준시각 차이 가능",
+    "latest_check": "보조 API 2026-12-30 · 차이 0.01% · 일중 기준시각 차이 가능",
     "previous_start": "2026-07-01",
     "previous_end": "2026-09-30",
     "current_start": "2026-10-01",
