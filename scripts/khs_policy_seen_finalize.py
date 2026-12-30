@@ -138,7 +138,13 @@ def finalize_confirmed_outbound_alert(delivery: dict) -> None:
                     and key.startswith(supply_signals.research.PREFIX)
                     and key in (item.get("supply_impact_evidence_sha256") or {})
                 }
-                for fact in (facts & supported) | research_facts:
+                transformer_facts = {
+                    key for key in facts if item.get("transformer_supply_analysis")
+                    and supply_signals.transformer.supported_fact(key)
+                    and key in (item.get("supply_impact_evidence_sha256") or {})
+                    and key in (item.get("transformer_fact_details") or {})
+                }
+                for fact in (facts & supported) | research_facts | transformer_facts:
                     marker = semantic_fingerprint(supply_signals.impact_fact_key(fact))
                     seen[marker] = {**seen[event["fingerprint"]], "assertion": fact}
     state["updated_at_kst"] = timestamp

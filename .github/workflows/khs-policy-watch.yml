@@ -28,6 +28,7 @@ on:
       - "scripts/khs_bis_remote_rule.py"
       - "scripts/khs_ndaa_ai_policy.py"
       - "scripts/khs_supply_policy_signals.py"
+      - "scripts/khs_transformer_supply_risk.py"
       - "scripts/khs_robot_research_impact.py"
       - "tests/test_khs_robot_research_impact.py"
       - "scripts/khs_supply_policy_milestones.py"
