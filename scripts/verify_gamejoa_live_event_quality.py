@@ -2293,6 +2293,8 @@ class LiveQuality(unittest.TestCase):
         for before, after in (("2.1%", "2.2%"), ("6.7%", "6.8%"), ("11월", "10월"), ("30일", "29일")):
             self.assertNotEqual(identity, m.source_event_identity(dict(b, source_body=other.replace(before, after))))
         self.assertFalse(m.retail_sales_release_terms("정정 " + title, body, a["published"]))
+        for issuer_title in ("알파백화점 4분기 영업이익 발표", "알파백화점 신규 공급계약", "이마트 11월 매출 발표"):
+            self.assertFalse(m.retail_sales_release_terms(issuer_title, body, a["published"]))
         for extract in (q.source_headline_event_fact, q.primary_headline_measure_core):
             core = extract(title, body, a["published"])
             for required in ("2026년 11월", "전년 동월", "2.1% 증가", "6.7% 증가", "4.7% 감소", "4.5% 감소", "15.9% 감소", "홈플러스", "제외"):

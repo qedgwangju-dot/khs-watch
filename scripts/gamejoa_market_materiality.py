@@ -8099,7 +8099,9 @@ def industrial_activity_release_terms(title: str, body: str, published: str) -> 
 
 
 def retail_sales_release_terms(title: str, body: str, published: str) -> dict:
-    if not re.search(r"매출|유통|백화점|대형마트", title) or re.search(r"정정|수정치|확정치", title):
+    if (not re.search(r"유통업체|백화점|대형마트|온라인|오프라인", title)
+            or re.search(r"정정|수정치|확정치|분기|연결|영업이익|영업익|순이익|가이던스|"
+                         r"공급계약|수주|배당|자사주|상장|회생|증자", title)):
         return {}
     source = " ".join(source_reported_body(body).split())
     release = re.search(r"산업통상(?:자원)?부(?:가|는)\s*(\d{1,2})일.{0,130}?발표", source)
