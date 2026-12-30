@@ -1835,6 +1835,106 @@
       "source_event_identity": "source_event:v2:commercial_order:18832bcc7342b360709fcd900322d20544b2d9c72091d58ff4ed62f3c94f6492",
       "run_id": 52499354152,
       "message_id": 6391
+    },
+    {
+      "source_title": "홍해 긴장 다시 고조…후티 \"사우디 모카항 공습에 최소 28명 사망\"",
+      "link": "https://www.mt.co.kr/world/2026/12/29/2026122920363672747",
+      "source_published_kst": "2026-12-29T20:47+09:00",
+      "source_body_sha256": "a7b665fcc729774589055156ab455d79c2b3db2d1b9a614b3c7b53571a041aeb",
+      "source_body_digest": "adb7108c5ea47d2edfb0ac2a867c1f251317825f8e1a886a79f9e42c192499f7",
+      "source_event_identity": "source_event:v2:reported_port_casualties:0b45b26e14324a0c005538e0b8566ef61c1c5170394ba056fb12318b535cb4db",
+      "run_id": 52516844994,
+      "message_id": 6395
+    },
+    {
+      "source_title": "다시 불붙은 예멘 내전…후티 “사우디 공격에 28명 숨져“",
+      "link": "https://www.yonhapnewstv.co.kr/news/AKR20261230054120xS7",
+      "source_published_kst": "2026-12-30T05:41+09:00",
+      "source_body_sha256": "a3ddc3d9236d69c04e2c119ea6b89f16e802fb1da11f40e0766bece880a6e60b",
+      "source_body_digest": "80e1bbdb66b676afdb394076e8e94f98f2345fc23e66618ed63c5cdac5351a3f",
+      "source_event_identity": "source_event:v2:reported_port_casualties:0b45b26e14324a0c005538e0b8566ef61c1c5170394ba056fb12318b535cb4db",
+      "run_id": 52611098508,
+      "message_id": 6411
+    },
+    {
+      "source_title": "대동 경영위기에 TF 가동…농기계 지원자금 신속 집행",
+      "link": "https://www.newsis.com/view/NISX20261229_0003926869",
+      "source_published_kst": "2026-12-29T11:00+09:00",
+      "source_body_sha256": "ca790c00510bb9f4719a0a0b68d4dd1e693ac3238b78fd0bad0e6b98ee2dbaee",
+      "source_body_digest": "bb20320a601e49d6359f8b150623fedbf1c6c779959a056fd849a612c5c37dde",
+      "source_event_identity": "source_event:v2:agricultural_support_package:2fed0e7549fcf70b78aac7333349cdf3989ff70f4df87ca21ee269c5d634acf4",
+      "run_id": 52617998706,
+      "message_id": 6413
+    },
+    {
+      "source_title": "'농슬라' 대동 회생 신청⋯정부, 농기계 수리 공백 막는다",
+      "link": "https://www.etoday.co.kr/news/view/2666149",
+      "source_published_kst": "2026-12-29T11:00+09:00",
+      "source_body_sha256": "1a8f6b4c85db4ce526737890908c26345abda448f4b7854f3a9e3d36508c9c13",
+      "source_body_digest": "0fdfb35a64382d2c87d21291fbb519be494540a3c1b0b938ad5058106f08700b",
+      "source_event_identity": "source_event:v2:agricultural_support_package:2fed0e7549fcf70b78aac7333349cdf3989ff70f4df87ca21ee269c5d634acf4",
+      "run_id": 52437542037,
+      "message_id": 6371
+    },
+    {
+      "source_title": "엑스피온 에너지, 배터리 사업 매각..현금 197만달러 수령·성과급 최대 400만달러",
+      "link": "https://stock.mk.co.kr/news/view/1224654",
+      "source_published_kst": "2026-12-29T07:19+09:00",
+      "source_body_sha256": "67f1ce90b9965b2f5a285e68425aefe71efe324ca503a79574e4dbedf0ffc6ce",
+      "source_body_digest": "4836dbbeb2a5fa16a8878e578b6d64214c959afeb0705b032639ca1ce0515ec5",
+      "source_event_identity": "source_event:v2:completed_asset_transfer:53328e9adff3b0fa2bf15ad8a1e37ab3fc101082272a43fa4965a974218fc14e",
+      "run_id": 52400309703,
+      "message_id": 6359
+    },
+    {
+      "source_title": "솔리디온 테크놀로지, 엑스피온 LFP 배터리 사업 현금 인수 완료",
+      "link": "https://stock.mk.co.kr/news/view/1225305",
+      "source_published_kst": "2026-12-30T06:18+09:00",
+      "source_body_sha256": "59a8a622c3318bec3f17728d3acf3f48495277869be1ab2997a57efdf008a007",
+      "source_body_digest": "1436a329ed338adef73bf6de3c0aba37b0a5e49a8c9d06cea684e186db6b5fc5",
+      "source_event_identity": "source_event:v2:completed_asset_transfer:53328e9adff3b0fa2bf15ad8a1e37ab3fc101082272a43fa4965a974218fc14e",
+      "run_id": 52617998706,
+      "message_id": 6413
+    },
+    {
+      "source_title": "뉴욕증시, 국채금리 상승·제미나이 코드 해킹에 연이틀 하락",
+      "link": "https://biz.chosun.com/international/international_economy/2026/12/30/RPWD3NFALVFGXLAXF7EO7N4VUU/",
+      "source_published_kst": "2026-12-30T07:15+09:00",
+      "source_body_sha256": "c95e04942c0f48979eae8ac1934ce200d1db9908758dcd0d70c55a984d7a8998",
+      "source_body_digest": "628837d6a5e7580308262646f7c51e39ef14ac8d2fb97a0d48b340f0d722cf3d",
+      "source_event_identity": "source_event:v1:us:equity_close:2026-12-29:nasdaq=24936.33",
+      "run_id": 52628303524,
+      "message_id": 6416
+    },
+    {
+      "source_title": "뉴욕증시, 국채 금리 상승·반도체 규제 우려에 하락…나스닥 0.62%↓[종합]",
+      "link": "https://www.etoday.co.kr/news/view/2666621",
+      "source_published_kst": "2026-12-30T07:14+09:00",
+      "source_body_sha256": "86644e4d2c5218bbd2e2b559c3b9bd33a8b84f06077bd634beb89b600ed71a2b",
+      "source_body_digest": "ef95f270859dbeb2fd623ce371774ba9c7651219dd79ec60c127ed76d1b0cba4",
+      "source_event_identity": "source_event:v1:us:equity_close:2026-12-29:nasdaq=24936.33",
+      "run_id": 52628303524,
+      "message_id": 6416
+    },
+    {
+      "source_title": "[2보] 11월 산업생산 0.6% 반등…소매판매 두 달째 감소 | 연합뉴스",
+      "link": "https://www.yna.co.kr/view/AKR20261230017851002",
+      "source_published_kst": "2026-12-30T08:00+09:00",
+      "source_body_sha256": "db2e634f0782e36fbaab1b8a27d9ea58699ccea94e5c921f34d3468c8a888c70",
+      "source_body_digest": "fac9c8ee5ca9b321035bfe6e69377012f3d24b9b991e03b80f5d95c3a7ea5a01",
+      "source_event_identity": "source_event:v2:monthly_industrial_activity:70ba743a58c348a79f25c9fd711fb9b19931eacd30e829db3574fce9d5788981",
+      "run_id": 52635309854,
+      "message_id": 6418
+    },
+    {
+      "source_title": "생산 늘었지만 소비·투자 2개월 연속 '감소'…자동차 생산 2.6%↓",
+      "link": "https://www.mt.co.kr/economy/2026/12/30/2026123007413283643",
+      "source_published_kst": "2026-12-30T08:00+09:00",
+      "source_body_sha256": "ffc377e294119249826fc757192fb4af643973e39392a11bab18b3cf45d329a2",
+      "source_body_digest": "96882812edf56ec2d8553cbe1ca536cfe9912e43b81593ae5b29de1a279875e6",
+      "source_event_identity": "source_event:v2:monthly_industrial_activity:70ba743a58c348a79f25c9fd711fb9b19931eacd30e829db3574fce9d5788981",
+      "run_id": 52635309854,
+      "message_id": 6418
     }
   ]
 }

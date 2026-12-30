@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 224
+VERSION = 225
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -911,17 +911,17 @@ def us_equity_close_identity(alert: dict) -> str:
             or re.search(r"장중|선물|개장|전망|주간|정정|오보|시간외|장\s*마감\s*후", title)):
         return ""
     session = re.search(
-        r"(?:(?P<month_before>\d{1,2})월\s*)?(?P<day_before>\d{1,2})일\s*\(현지(?:시간)?\)"
+        r"(?:(?P<month_before>\d{1,2})월\s*)?(?P<day_before>\d{1,2})일\s*\(현지\s*(?:시간|시각)?\)"
         r"(?=[^.!?\n]{0,80}(?:뉴욕증권거래소|뉴욕증시|나스닥))|"
         r"(?:뉴욕증시|뉴욕주식시장|나스닥)[^.!?\n]{0,90}?"
-        r"(?:(?P<month_after>\d{1,2})월\s*)?(?P<day_after>\d{1,2})일\s*\(현지(?:시간)?\)", body,
+        r"(?:(?P<month_after>\d{1,2})월\s*)?(?P<day_after>\d{1,2})일\s*\(현지\s*(?:시간|시각)?\)", body,
     )
     close = re.search(
         r"나스닥(?:종합)?(?:지수)?(?![A-Za-z0-9])(?:는|가|이)?(?:(?!S&P|스탠더드|다우)[^!?\n]){0,100}?"
-        r"\((?P<rate>[+-]?\d+(?:\.\d+)?)%\)\s*"
+        r"\(?(?P<rate>[+-]?\d+(?:\.\d+)?)%\)?\s*"
         r"(?P<direction>오른|뛴|상승한|내린|하락한|떨어진)\s*"
         r"(?P<level>\d[\d,]*(?:만[\d,]+)?(?:\.\d+)?)"
-        r"(?=\s*(?:(?:에|로)\s*(?:마감했다|거래를\s*(?:마쳤다|끝냈다))|"
+        r"(?=\s*(?:(?:에|로)\s*(?:장을?\s*)?(?:마감했다|거래를\s*(?:마쳤다|끝냈다))|"
         r",\s*(?:S&P|스탠더드)[^!?\n]{0,160}?(?:마감했다|거래를\s*(?:마쳤다|끝냈다))))", body,
     )
     try:
@@ -948,7 +948,8 @@ def us_equity_close_identity(alert: dict) -> str:
             rate = -rate
         elif float(close.group('rate')) < 0:
             return ""
-        return f"source_event:v1:us:equity_close:{day.isoformat()}:nasdaq={level:.12g}:change={rate:.12g}"
+        # Publishers may round the same close's percentage differently.
+        return f"source_event:v1:us:equity_close:{day.isoformat()}:nasdaq={level:.12g}"
     except (TypeError, ValueError):
         return ""
 
@@ -5803,6 +5804,41 @@ def foreground_noise_reason(title: str, body: str) -> str:
         return reason
     rows = source_sentences(body)
     lead = " ".join(rows[:12])
+    sourced_update = any(
+        re.search(r"\d+일|오늘|이날", row)
+        and re.search(r"발표했다|공시했다|밝혔다|승인했다|체결했다|결정했다", row)
+        for row in rows)
+    measured_price = any(
+        re.search(r"주가|종가|거래대금|순매수|순매도", row)
+        and re.search(r"\d[\d,.]*\s*(?:%|달러|원|주)", row)
+        and re.search(r"거래|마감|상승|하락|급등|급락", row) for row in rows)
+    if ("초이스스탁 AI 투자속보" in body and len(body) < 1100
+            and re.search(r"우려\s*부각|기대감\s*부각|투자심리|지분\s*희석", title)
+            and not sourced_update and not measured_price):
+        return "publisher_ai_reaction_without_new_sourced_event"
+    hard_action = re.search(r"수주|공급계약|납품계약|실적|가이던스|투자\s*확정|양산\s*개시|"
+                            r"매출액|영업이익|규제\s*시행|법안\s*통과", title)
+    if (re.search(r"(?:전북|전남|경북|경남|충북|충남|강원|제주|부산|대구|대전|울산)[가-힣 ]{0,12}(?:경제|상의|상공회의소)", title)
+            and re.search(r"성장|지역총소득|BSI|경기전망지수", title)
+            and not hard_action):
+        return "regional_economic_indicator_without_national_or_issuer_catalyst"
+    if (re.search(r"상표\s*(?:출원|등록)", title) and not hard_action
+            and not re.search(r"심사|피해|예산|법안|정책|규제", title)):
+        return "trademark_filing_without_commercial_execution"
+    if (re.search(r"돌아가도|회고|소회|경영철학", title + " " + lead[:700])
+            and re.search(r"인터뷰|매거진|회고|소회", lead) and not hard_action):
+        return "retrospective_executive_interview_without_new_execution"
+    if (re.search(r"(?:\d+대|여성|남성).*고용", title)
+            and re.search(r"\d+년\s*(?:새|간)|최근\s*\d+년", title + " " + lead[:200])
+            and not re.search(r"이번\s*달|이달|전월\s*대비|신규\s*고용|취업자\s*수|시행일|법안\s*통과", title)):
+        return "long_term_demographic_profile_not_current_labor_release"
+    if (re.search(r"전문경영인|대표이사", title) and re.search(r"자사주", title)
+            and re.search(r"순위|1[·,]2위|1위|2위", title)
+            and re.search(r"올해.*(?:조사|취득|보유)", lead)):
+        return "annual_executive_holdings_ranking_not_new_purchase"
+    if (re.search(r"임상.*면허.*갱신", title)
+            and not re.search(r"중단|재개|보류\s*해제|신규\s*적응증|3상\s*결과|상업화\s*승인", title)):
+        return "routine_trial_license_renewal_without_new_clinical_result"
     customer_count_promotion = bool(
         re.search(r"(?:고객|고객사).{0,18}\d[\d,]*\s*(?:곳|개사).{0,10}(?:돌파|확보)", title)
         and re.search(r"출시|플랫폼|클라우드|서비스", title)
@@ -7982,6 +8018,77 @@ def same_staged_acquisition(candidate: dict, previous: dict) -> bool:
                 and all(previous.get(k) == v for k, v in candidate.items() if k not in required))
 
 
+def port_casualty_claim_terms(title: str, body: str, published: str) -> dict:
+    """Use the attributed update date, never a photograph's earlier attack date."""
+    if not ("후티" in title and re.search(r"사망|숨져", title)
+            and "사우디" in body and "로이터" in body):
+        return {}
+    source = source_reported_body(body)
+    location = re.search(r"항구도시\s*([가-힣]{2,12}?)(?:에서|를|을)\s", source)
+    deaths = re.search(r"(?:사망자가.{0,24}최소\s*|지금까지\s*)(\d+)명(?:으로\s*늘|이\s*사망)", source)
+    injuries = re.search(r"(\d+)명이\s*다쳤|부상자도\s*(\d+)명", source)
+    statement = re.search(r"오늘\((\d{1,2})일\)\s*밝혔", source)
+    if not statement:
+        statement = re.search(r"(?:^|\n)(\d{1,2})일\(현지시간\)\s*로이터통신", body)
+    if not all((location, deaths, injuries, statement)):
+        return {}
+    day = recent_source_dateline(published, statement[1])
+    if not day or not re.search(r"민간인.*(?:부인|반박)", source):
+        return {}
+    return dict(reporter="houthi", attacker="saudi", location=location[1],
+                report_date=day.isoformat(), deaths=int(deaths[1]),
+                injured=int(injuries[1] or injuries[2]), stage="disputed_casualty_claim")
+
+
+def agricultural_support_package_terms(title: str, body: str, published: str) -> dict:
+    if not ("대동" in title and "농기계" in title and "농식품부" in body
+            and re.search(r"TF|태스크포스", body)):
+        return {}
+    source = source_reported_body(body)
+    production = re.search(r"생산\s*지원\s*자금(?:은)?\s*([\d,]+)억원", source)
+    service = re.search(r"사후관리\s*지원자금\s*([\d,]+)억원|나머지\s*([\d,]+)억원은\s*사후관리", source)
+    statement = re.search(r"(\d{1,2})일\s*밝혔다", source)
+    if not all((production, service, statement)) or not re.search(r"내년|내년도", source):
+        return {}
+    day = recent_source_dateline(published, statement[1])
+    if not day:
+        return {}
+    return dict(agency="mafra", report_date=day.isoformat(), year=day.year + 1,
+                production_eok=int(production[1].replace(",", "")),
+                service_eok=int((service[1] or service[2]).replace(",", "")),
+                stage="planned_expedited_industry_loans")
+
+
+def industrial_activity_release_terms(title: str, body: str, published: str) -> dict:
+    if (not re.search(r"산업생산|소매판매|소비|투자|생산", title)
+            or re.search(r"정정|수정치|확정치", title)):
+        return {}
+    source = source_reported_body(body)
+    release = re.search(r"(?:국가데이터처|통계청)가\s*(\d{1,2})일\s*발표한\s*['‘]?"
+                        r"(?:(20\d{2})년\s*)?(1[0-2]|[1-9])월\s*산업활동동향", source)
+    if not release or not re.search(r"전월\s*(?:보다|대비)", source):
+        return {}
+    day = recent_source_dateline(published, release[1])
+    if not day:
+        return {}
+    rates = {}
+    for key, label in (("production", "전산업생산"), ("retail", "소매판매"), ("investment", "설비투자")):
+        for row in source_sentences(source):
+            if label not in row or not row.endswith("다."):
+                continue
+            moves = re.findall(r"(\d+(?:\.\d+)?)%\s*(증가|감소)", row)
+            if moves:
+                value, direction = moves[-1]
+                rates[key] = str((Decimal(value) * (-1 if direction == "감소" else 1)).normalize())
+                break
+    if len(rates) != 3:
+        return {}
+    month = int(release[3])
+    year = int(release[2]) if release[2] else day.year - (month > day.month)
+    return dict(agency="korea_statistics", day=day.isoformat(), period=f"{year:04d}-{month:02d}",
+                stage="monthly_industrial_activity_release", mom=rates)
+
+
 def source_event_identity(alert: dict) -> str:
     """Identify a sourced action and its terms, not a company-wide theme.
 
@@ -7996,6 +8103,9 @@ def source_event_identity(alert: dict) -> str:
         if audited := audited_source_event_identity(alert):
             return audited
         for family, terms in (
+            ("monthly_industrial_activity", industrial_activity_release_terms(title, body, published)),
+            ("reported_port_casualties", port_casualty_claim_terms(title, body, published)),
+            ("agricultural_support_package", agricultural_support_package_terms(title, body, published)),
             ("staged_acquisition", staged_acquisition_terms(title, body, published)),
             ("monthly_port_throughput", monthly_port_throughput_terms(title, body, published)),
             ("sovereign_issuance_plan", sovereign_issuance_plan_terms(title, body, published)),
