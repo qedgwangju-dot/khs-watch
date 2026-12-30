@@ -1,7 +1,7 @@
 {
   "initialized": true,
   "bootstrap_kst": "2026-08-24T21:32:19+09:00",
-  "last_checked_kst": "2026-12-30T11:06:42+09:00",
+  "last_checked_kst": "2026-12-30T11:50:11+09:00",
   "deferred": {},
   "delivery_batches": {
     "04bd3a320201e6d3c7f7392c056de502": {
@@ -278,12 +278,20 @@
         "run_id": "52467263202",
         "confirmed_at_kst": "2026-12-29T15:48:24+09:00"
       }
+    },
+    "81f3e6bd39ebf87e1a5a73451093e7ea": {
+      "status": "queued",
+      "keys": [
+        "6b96568053367449b4417637"
+      ],
+      "body": "<b>리벨리온 협력·수주·도입 웹감시</b>\n\n조회시각: 2026-12-30 11:50 KST\n신규 핵심 변화: 1건\n\n1. [기타 핵심 변화] [연말기획/국산 AI칩①] 리벨리온 영국·일본 공급 추진 - 자본시장뉴스\n- 출처: 자본시장뉴스\n- 공개시각: 2026-12-30T11:00+09:00\n- 확인 수준: 언론 제목·요약 기준\n- <a href=\"https://news.google.com/rss/articles/CBMiaEFVX3lxTE9BVXVLX1lUWnhaU3FxMEVVS1ZwVVpPdWdVeko4bGZOakkwRFFiZ3pWY3JTc0ZVSGtLWlljU09uc25XT29OVzI2SzBNa3BTRzhjZm5zZV9EbS1fVWc3d3pjc05TMU9TXzlL?oc=5\">기사 보기(구글뉴스 경유)</a>",
+      "created_at_kst": "2026-12-30T11:50:11+09:00"
     }
   },
   "last_collection_outcome": "passed",
-  "last_google_complete_kst": "2026-12-30T11:06:42+09:00",
-  "last_complete_check_kst": "2026-12-30T11:06:42+09:00",
-  "last_scan_transaction": "47caa5bea1b148ee180c8b1313435e9e723300cdc422521d972764836bd559f5",
+  "last_google_complete_kst": "2026-12-30T11:50:11+09:00",
+  "last_complete_check_kst": "2026-12-30T11:50:11+09:00",
+  "last_scan_transaction": "5569d1b929d08a12320dd97cc669f6d8deb9c5655c5550b62ae3aabdfac7e709",
   "fx_deferred_count": 0,
   "seen": {
     "74fd33cf93fb250c6b18ecd7": {
@@ -5499,6 +5507,23 @@
         "run_id": "52467263202",
         "confirmed_at_kst": "2026-12-29T15:48:24+09:00"
       }
+    },
+    "6b96568053367449b4417637": {
+      "title": "[연말기획/국산 AI칩①] 리벨리온 영국·일본 공급 추진 - 자본시장뉴스",
+      "url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE9BVXVLX1lUWnhaU3FxMEVVS1ZwVVpPdWdVeko4bGZOakkwRFFiZ3pWY3JTc0ZVSGtLWlljU09uc25XT29OVzI2SzBNa3BTRzhjZm5zZV9EbS1fVWc3d3pjc05TMU9TXzlL?oc=5",
+      "direct_url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE9BVXVLX1lUWnhaU3FxMEVVS1ZwVVpPdWdVeko4bGZOakkwRFFiZ3pWY3JTc0ZVSGtLWlljU09uc25XT29OVzI2SzBNa3BTRzhjZm5zZV9EbS1fVWc3d3pjc05TMU9TXzlL?oc=5",
+      "summary": "[연말기획/국산 AI칩①] 리벨리온 영국·일본 공급 추진 자본시장뉴스",
+      "source": "자본시장뉴스",
+      "official": false,
+      "capital_body_status": null,
+      "display_title": "[연말기획/국산 AI칩①] 리벨리온 영국·일본 공급 추진 - 자본시장뉴스",
+      "fx_basis": "",
+      "published_kst": "2026-12-30T11:00+09:00",
+      "event_signature": null,
+      "material_stage": 2,
+      "first_seen_kst": "2026-12-30T11:50:11+09:00",
+      "pending_alert": true,
+      "delivery_status": "queued"
     }
   }
 }
