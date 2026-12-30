@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 235
+VERSION = 236
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -5814,6 +5814,8 @@ def foreground_noise_reason(title: str, body: str) -> str:
     """Background financial terms, subsidies and sporting sanctions are not issuer news."""
     if reason := non_catalyst_context(title, body):
         return reason
+    if automated_capital_brief_without_transmission(title, body):
+        return "automated_issuer_capital_brief_without_verified_market_transmission"
     digest_headings = [line.strip() for line in body.splitlines()
                        if 8 <= len(line.strip()) <= 100 and not re.search(r"[.!?]$", line.strip())
                        and re.search(r"\d|…", line)]
@@ -10011,6 +10013,34 @@ def nonmaterial_publicity_reason(title: str, body: str, firm_event: bool, publis
     return ''
 
 
+def automated_capital_brief_without_transmission(title: str, body: str) -> bool:
+    """Do not promote automated issuer-financing notices on numbers alone."""
+    if not re.search(r"초이스스탁\s*AI\s*투자속보|애드가플래시|자동생성\s*알고리즘|AI\s*로봇\s*기자", body, re.I):
+        return False
+    if not re.search(
+        r"자사주|자기주식|우선주|전환사채|전환채|유상증자|신주\s*발행|워런트|주식\s*병합|"
+        r"buyback|preferred\s*shares?|convertible\s*(?:notes?|bonds?)", title, re.I,
+    ):
+        return False
+    # Background forecasts, aspirations and sector labels are not transmission.
+    rows = source_sentences(source_article_body(source_reported_body(body)))[:8]
+    for row in rows:
+        if BACKGROUND.search(row) or HISTORICAL_ACTION.search(row) or ASPIRATION.search(row):
+            continue
+        if (re.search(r"(?:이날|당일|발표\s*후|공시\s*후|시간외).{0,120}주가|주가.{0,120}(?:이날|당일|발표\s*후|공시\s*후|시간외)", row)
+                and re.search(r"\d[\d,.]*\s*%", row)
+                and re.search(r"급등|급락|상승|하락|마감", row)
+                and not re.search(r"예상|전망|가능|기대|우려", row)):
+            return False
+        if (re.search(r"(?:조달금|조달\s*자금|투자금|발행\s*대금)", row)
+                and re.search(r"공장|생산라인|설비투자|데이터센터|공급\s*계약|납품\s*계약", row)
+                and re.search(r"확정|집행|착공|체결", row)
+                and QUANTITY.search(row)
+                and not re.search(r"미확정|미체결|아직|검토|미정|계획|예정", row)):
+            return False
+    return True
+
+
 def equity_publication_assessment(
     title: str,
     evidence: list[dict],
@@ -10026,6 +10056,8 @@ def equity_publication_assessment(
         return {"eligible": True, "reason": "verified_listed_humanoid_launch_with_group_component_chain"}
     if not kinds:
         return {'eligible': False, 'reason': 'no_verified_economic_change'}
+    if automated_capital_brief_without_transmission(title, body):
+        return {'eligible': False, 'reason': 'automated_issuer_capital_brief_without_verified_market_transmission'}
     execution = any(NEW_EXECUTION.search(item['source_excerpt']) for item in evidence)
     source_rows = source_sentences(body)
     lead = " ".join(source_rows[:5])

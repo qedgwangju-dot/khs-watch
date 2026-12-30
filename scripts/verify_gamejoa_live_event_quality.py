@@ -2681,6 +2681,41 @@ class LiveQuality(unittest.TestCase):
 
 
 class ReceiptRepairQuality(unittest.TestCase):
+    def test_automated_capital_notice_needs_more_than_issuer_numbers(self):
+        title = "알파, 발행주식 5% 자사주 매입·소각 승인"
+        body = ("알파는 발행주식 5%인 99만9210주 매입을 승인했다고 30일 발표했다. "
+                "최소 매입 의무는 없으며 ATM 증자는 유지된다. "
+                "2027년 매출은 272.64% 증가할 전망이다. "
+                "초이스스탁 AI 투자속보 애드가플래시")
+        self.assertTrue(m.automated_capital_brief_without_transmission(title, body))
+        evidence = [{"kind": "capital_or_shareholder_action", "source_excerpt": body}]
+        self.assertFalse(m.equity_publication_assessment(title, evidence, body=body)["eligible"])
+        assessment = m.assess(title, body)
+        self.assertEqual(assessment["disposition"], "exclude")
+        self.assertEqual(assessment["reason"],
+                         "automated_issuer_capital_brief_without_verified_market_transmission")
+        self.assertLessEqual(assessment["priority"], 1)
+        for extra in (" AI 데이터센터 시장 성장이 기대된다.",
+                      " 이날 주가 10% 상승이 예상된다.",
+                      " 조달금 300억원은 공장 투자에 쓸 계획이며 아직 미확정이다."):
+            self.assertTrue(m.automated_capital_brief_without_transmission(title, body + extra))
+        self.assertFalse(m.automated_capital_brief_without_transmission(
+            title, body.replace("초이스스탁 AI 투자속보 애드가플래시", "취재 기자")))
+
+    def test_automated_capital_filter_preserves_measured_transmission(self):
+        title = "알파, 우선주 발행 계약 체결"
+        marker = " 초이스스탁 AI 투자속보 애드가플래시"
+        for fact in (
+            "공시 후 이날 주가가 18.3% 급락해 마감했다.",
+            "이번 조달금 300억원은 신규 반도체 공장 설비투자에 집행됐다.",
+        ):
+            self.assertFalse(m.automated_capital_brief_without_transmission(title, fact + marker))
+        for other in ("알파, 분기 영업이익 40% 증가", "정부, 반도체 수출통제 시행",
+                      "알파, 2000억원 설비투자 확정", "알파 회장, 개인 명의 주식 3620주 매수"):
+            self.assertFalse(m.automated_capital_brief_without_transmission(other, marker))
+        self.assertTrue(m.automated_capital_brief_without_transmission(
+            title, "지난해 공시 후 주가가 18.3% 급락해 마감했다." + marker))
+
     def test_brand_experience_cannot_borrow_a_past_quarters_sales(self):
         title = "힐튼호텔 조식에 등장한 신라면…농심, 현지 마케팅 확대"
         body = ("농심은 호텔 브랜드 체험 공간을 조성했다. SNS 인증 이벤트도 마련했다. "
