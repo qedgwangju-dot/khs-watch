@@ -720,6 +720,16 @@
       "status": "공식 확인 전",
       "title": "트럼프 대통령 직접 발언, 시장 영향 정책 신호"
     },
+    "285a1cc5210abcb5dc6a9756": {
+      "assertion": "cn-transformer-risk:capacity:60",
+      "first_seen_kst": "2026-12-30T18:29:24+09:00",
+      "key": "supply_chain_policy_change",
+      "sources": [
+        "연합뉴스"
+      ],
+      "status": "후속 분석",
+      "title": "중국 변압기, 대미 보복 수단 거론 · 수출통제 결정 아님"
+    },
     "28e155f83eb99c9957bbe719": {
       "first_seen_kst": "2026-10-31T00:24:41+09:00",
       "key": "trump_direct_policy_remarks_watch",
@@ -1462,6 +1472,15 @@
       ],
       "status": "공식 확인 전",
       "title": "트럼프 대통령 직접 발언, 시장 영향 정책 신호"
+    },
+    "566fbac970638aa93ffcd30d": {
+      "first_seen_kst": "2026-12-30T18:29:24+09:00",
+      "key": "supply_chain_policy_change",
+      "sources": [
+        "연합뉴스"
+      ],
+      "status": "후속 분석",
+      "title": "중국 변압기, 대미 보복 수단 거론 · 수출통제 결정 아님"
     },
     "56cd8ab7201b39ad4f831170": {
       "first_seen_kst": "2026-08-01T07:34:44+09:00",
@@ -2219,6 +2238,16 @@
       ],
       "status": "공식 확인 전",
       "title": "트럼프 대통령 직접 발언, 시장 영향 정책 신호"
+    },
+    "83c733abdb1d0682ceaa2d3b": {
+      "assertion": "cn-transformer-risk:us-share:4",
+      "first_seen_kst": "2026-12-30T18:29:24+09:00",
+      "key": "supply_chain_policy_change",
+      "sources": [
+        "연합뉴스"
+      ],
+      "status": "후속 분석",
+      "title": "중국 변압기, 대미 보복 수단 거론 · 수출통제 결정 아님"
     },
     "849778fb30be002af43b0758": {
       "first_seen_kst": "2026-08-19T02:18:23+09:00",
@@ -3390,6 +3419,16 @@
       "status": "공식 확인",
       "title": "미 FCC, Upper C-band Auction 115 2027 경매 일정·대역 확정"
     },
+    "bc53627769199a67e30ed68d": {
+      "assertion": "cn-transformer-risk:exports:us:2026:1-2:182",
+      "first_seen_kst": "2026-12-30T18:29:24+09:00",
+      "key": "supply_chain_policy_change",
+      "sources": [
+        "연합뉴스"
+      ],
+      "status": "후속 분석",
+      "title": "중국 변압기, 대미 보복 수단 거론 · 수출통제 결정 아님"
+    },
     "bc9ac56986544108f480b9f3": {
       "first_seen_kst": "2026-09-04T01:26:10+09:00",
       "key": "trump_direct_policy_remarks_watch",
@@ -3488,6 +3527,16 @@
       ],
       "status": "공식 확인 전",
       "title": "트럼프 대통령 직접 발언, 시장 영향 정책 신호"
+    },
+    "c55e082d7af83bbff1c72cde": {
+      "assertion": "cn-transformer-risk:scenario",
+      "first_seen_kst": "2026-12-30T18:29:24+09:00",
+      "key": "supply_chain_policy_change",
+      "sources": [
+        "연합뉴스"
+      ],
+      "status": "후속 분석",
+      "title": "중국 변압기, 대미 보복 수단 거론 · 수출통제 결정 아님"
     },
     "c5c455ba5affe972a48cd1c4": {
       "first_seen_kst": "2026-07-14T14:05:22+09:00",
@@ -3832,6 +3881,16 @@
       "status": "공식 확인 전",
       "title": "트럼프 대통령 직접 발언, 시장 영향 정책 신호"
     },
+    "d6dc07af8c42683f85bbbea1": {
+      "assertion": "cn-transformer-risk:exports:global:2026:1-7:31.9",
+      "first_seen_kst": "2026-12-30T18:29:24+09:00",
+      "key": "supply_chain_policy_change",
+      "sources": [
+        "연합뉴스"
+      ],
+      "status": "후속 분석",
+      "title": "중국 변압기, 대미 보복 수단 거론 · 수출통제 결정 아님"
+    },
     "d72551f31638ec64672d5889": {
       "first_seen_kst": "2026-07-14T12:07:32+09:00",
       "key": "trump_direct_policy_remarks_watch",
@@ -4122,6 +4181,16 @@
       ],
       "status": "공식 확인 전",
       "title": "트럼프 대통령 직접 발언, 시장 영향 정책 신호"
+    },
+    "e64d450df94d7463c7c0b6af": {
+      "assertion": "cn-transformer-risk:imports:72",
+      "first_seen_kst": "2026-12-30T18:29:24+09:00",
+      "key": "supply_chain_policy_change",
+      "sources": [
+        "연합뉴스"
+      ],
+      "status": "후속 분석",
+      "title": "중국 변압기, 대미 보복 수단 거론 · 수출통제 결정 아님"
     },
     "e66a82aefaae176babc52cb1": {
       "first_seen_kst": "2026-12-08T22:39:57+09:00",
@@ -4546,5 +4615,5 @@
       "title": "트럼프 대통령 직접 발언, 시장 영향 정책 신호"
     }
   },
-  "updated_at_kst": "2026-12-30T11:44:24+09:00"
+  "updated_at_kst": "2026-12-30T18:29:24+09:00"
 }
