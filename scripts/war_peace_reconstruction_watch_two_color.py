@@ -653,6 +653,23 @@ def _reported_ceasefire_start(stage, row):
         prefix, re.IGNORECASE)
 
 
+def _verified_pre_ceasefire_civilian_drone_harm(row):
+    """Keep a reported civilian injury separate from the later ceasefire."""
+    metadata = row.get('source_metadata')
+    if (row.get('body_verified') is not True or not isinstance(metadata, dict)
+            or metadata.get('publication_status') != 'verified'):
+        return False
+    title = str(row.get('title_original') or '').strip().casefold()
+    if not title or title != str(metadata.get('title') or '').strip().casefold():
+        return False
+    if re.search(r'\b(?:not|never|den(?:y|ies|ied)|unconfirmed|alleged|may|might|could)\b', title):
+        return False
+    return bool(re.search(r'^russian\s+drone\s+attack\s+(?:critically\s+|seriously\s+)?'
+                          r'(?:injures?|wounds?|kills?)\b', title)
+                and re.search(r'\b(?:baby|newborn|child|children|civilian|civilians)\b', title)
+                and re.search(r'\bhours?\s+before\b.{0,60}\b(?:cease[- ]?fire|truce)\b', title))
+
+
 def _reported_ceasefire_violation_with_harm(row):
     """Keep a verified source's reported kinetic violations in the risk section."""
     if not row.get('body_verified'):
@@ -1136,6 +1153,15 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
                 row['tags'] = ['미사일 발사 보도']
                 block = [line.replace(' · 종전·협상 · 확전 · ', ' · 미사일 발사 보도 · ')
                          for line in block]
+        elif color == 'red' and _verified_pre_ceasefire_civilian_drone_harm(row):
+            # A ceasefire mentioned as a later time marker is not an energy
+            # agreement or a reported violation of an already active truce.
+            old_tags = ' · '.join(row.get('tags', []))
+            if old_tags:
+                block = [line.replace(' · ' + html.escape(old_tags, quote=False) + ' · ',
+                                      ' · 드론 공격·민간 피해 보도 · 휴전 전 시점 · ')
+                         for line in block]
+            row['tags'] = ['드론 공격·민간 피해 보도', '휴전 전 시점']
         elif color == 'red' and _reported_ceasefire_violation_with_harm(row):
             old_tags = ' · '.join(row.get('tags', []))
             if old_tags:
@@ -1211,6 +1237,9 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
         if color:
             first = re.sub(r'^[🔴🟢🟡]?\s*', MARKERS[color] + ' ', block[0])
             first = re.sub(r'(<b>)\d+\.', lambda m: m[1] + str(len(core) + 1) + '.', first, count=1)
+            if color == 'red' and _verified_pre_ceasefire_civilian_drone_harm(row):
+                first = re.sub(r'<b>\d+\.[^<]*</b>',
+                               f'<b>{len(core) + 1}. 러시아 · 드론 공격·민간 피해 보도</b>', first, count=1)
             if attack_continuation and color == 'red' and cuba_actors:
                 label = html.escape(cuba_actors + ' · 압박 지속 해석', quote=False)
                 first = re.sub(r'<b>\d+\.[^<]*</b>',
