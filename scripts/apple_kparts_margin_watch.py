@@ -152,6 +152,25 @@ MICRON_APPLE_INDEPENDENT = (
     "https://www.reuters.com/business/retail-consumer/micron-apple-sign-85-billion-deal-us-made-memory-chips-2026-12-16/",
 )
 
+
+# Forecasts are a different evidence class from customer-specific price deals.
+SIGMA_Q1_KEY = "sigmaintell|memory|2027q1|2026-12-27|price-divergence"
+SIGMA_Q1_DATE = dt.date(2026, 12, 27)
+SIGMA_INDEX = "https://www.sigmaintell.com/news.php?cid=42"
+SIGMA_Q1_URL = "https://www.sigmaintell.com/news.php?cid=42&id=25218"
+SIGMA_Q1_REPORTS = (
+    "https://en.sedaily.com/business/2026/12/30/smartphone-memory-splits-mobile-dram-up-21-percent-nand",
+    "https://m.10jqka.com.cn/20261228/c683332542.shtml",
+    "https://v2.inews24.com/view/9993573",
+)
+SIGMA_Q4_URL = "https://en.sigmaintell.com/insights/price-trends/405.html"
+SIGMA_TREND_URL = "https://www.trendforce.com/presscenter/news/20261229-13376.html"
+SIGMA_PRODUCTS = (
+    ("LPDDR4X 4GB", 21), ("LPDDR5X 12GB", 13), ("DDR4 2GB", 8),
+    ("DDR4 16GB", 6), ("UFS 3.1 256GB", -8),
+    ("SSD PCIe 4.0 512GB", -4), ("eMMC 5.1 16GB", -16),
+)
+
 FRED_CSV = "https://fred.stlouisfed.org/graph/fredgraph.csv"
 UA = "Mozilla/5.0 (compatible; khs-apple-kparts-margin-watch/1.0)"
 
@@ -705,6 +724,191 @@ def _micron_contract_alert(evidence, fx):
     return "\n".join(lines)
 
 
+def _sigma_q1_values(text):
+    """Validate product, capacity, direction and magnitude together.
+    The reviewed release has seven comparable forecasts, never actual prices.
+    Do not use a percent elsewhere in an article as a product price.
+    """
+    t = re.sub(r"\s+", " ", text)
+    t = re.sub(r"[\u2010-\u2015\u2212]", "-", t)
+    if not re.search(r"Sigma\s*Intell|群智咨询|시그마인텔", t, re.I):
+        return None
+    if not re.search(r"2027.{0,12}(?:Q1|一季度|1분기)|(?:Q1|first quarter|1분기).{0,24}2027|27Q1|first quarter of next year|내년 1분기|明年一季度", t, re.I):
+        return None
+    # These patterns match the actual reviewed Chinese and English reporting
+    # (including a paired 'respectively' clause) and the Korean syndication.
+    checks = (
+        (r"LPDDR4X.{0,40}4\s*GB.{0,55}环比上涨\s*21\s*%.*?LPDDR5X.{0,40}12\s*GB.{0,55}上涨\s*13\s*%",
+         r"LPDDR4X.{0,55}4\s*GB.{0,35}and LPDDR5X.{0,55}12\s*GB.{0,90}rise\s*21\s*%\s*and\s*13\s*%",
+         r"LPDDR4X.{0,30}4\s*GB.{0,35}LPDDR5X.{0,30}12\s*GB.{0,90}각각\s*21\s*%\s*,\s*13\s*%\s*상승"),
+        (r"DDR4.{0,60}16\s*Gb\s*[\(（]\s*2\s*GB\s*[\)）]\s*DDR4.{0,40}上涨\s*8\s*%.{0,25}16\s*GB\s*DDR4.{0,35}上涨\s*6\s*%",
+         r"16\s*Gb\s*[\(（]\s*2\s*GB\s*[\)）]\s*DDR4.{0,35}上涨\s*8\s*%.{0,25}16\s*GB\s*DDR4.{0,35}上涨\s*6\s*%",
+         r"DDR4\s*2\s*GB\s*and\s*16\s*GB.{0,65}rise\s*8\s*%\s*and\s*6\s*%",
+         r"DDR4.{0,30}16\s*기가비트\s*[\(（]Gb[\)）].{0,40}16\s*기가바이트\s*[\(（]GB[\)）].{0,60}각각\s*8\s*%\s*,\s*6\s*%\s*오를"),
+        (r"256\s*GB\s*UFS\s*3\.1.{0,35}下跌\s*8\s*%",
+         r"UFS\s*[\)）]?\s*3\.1\s*256\s*GB.{0,180}fall\s*8\s*%",
+         r"256\s*GB\s*UFS\s*3\.1.{0,35}하락",
+         r"16\s*GB\s*eMMC\s*5\.1.{0,35}256\s*GB\s*UFS\s*3\.1.{0,80}각각\s*16\s*%\s*,\s*8\s*%\s*하락"),
+        (r"512\s*GB\s*PCIe\s*4\.0\s*SSD.{0,40}回落\s*4\s*%",
+         r"consumer.{0,60}solid-state drive\s*[\(（]SSD[\)）]\s*512\s*GB.{0,140}fall\s*4\s*%",
+         r"512\s*GB\s*PCIe\s*4\.0.{0,60}4\s*%\s*내릴"),
+        (r"16\s*GB\s*eMMC\s*5\.1.{0,45}下跌\s*16\s*%",
+         r"eMMC\s*[\)）]?\s*5\.1\s*16\s*GB.{0,140}drop\s*16\s*%",
+         r"16\s*GB\s*eMMC\s*5\.1.{0,35}256\s*GB\s*UFS\s*3\.1.{0,80}각각\s*16\s*%\s*,\s*8\s*%\s*하락"),
+    )
+    if not all(any(re.search(p, t, re.I) for p in group) for group in checks):
+        return None
+    # Korean loose UFS wording above is not sufficient alone: explicitly
+    # require its value in the same UFS clause or the exact paired sentence.
+    if not any(re.search(p, t, re.I) for p in (checks[2][0], checks[2][1], checks[2][3],
+                   r"UFS.{0,40}256\s*GB.{0,80}8\s*%\s*하락")):
+        return None
+    return dict(SIGMA_PRODUCTS)
+
+
+def _sigma_index_verified(text):
+    return bool(re.search(
+        r"价格错位.{0,35}DRAM\s*续涨.{0,35}NAND\s*回调.{0,30}2027年一季度Memory价格风向标.{0,1300}发布日期[：:\s]*2026-12-27",
+        text, re.I))
+
+
+def _sigma_trend_verified(text):
+    return all(re.search(p, text, re.I) for p in (
+        r"29\s+December\s+2026", r"1Q27",
+        r"Conventional DRAM contract prices.{0,90}rise by 3\s*[-–—]\s*8\s*%",
+        r"NAND Flash contract prices.{0,90}decline by 3\s*[-–—]\s*8\s*%",
+        r"LPDDR4X and LPDDR5X.{0,160}contract prices",
+        r"enterprise SSD contract prices.{0,110}remain flat",
+        r"rising prices amid shrinking transaction volumes",
+    ))
+
+
+def _sigma_previous_values(text):
+    if not re.search(r"2026Q4|26Q4", text, re.I):
+        return {}
+    if re.search(r"LPDDR4X.{0,25}4\s*GB.{0,40}increases by\s*5\.3\s*%", text, re.I) and \
+       re.search(r"LPDDR5X.{0,30}12\s*GB.{0,50}narrows to\s*4\.2\s*%", text, re.I):
+        return {"LPDDR4X 4GB": 5.3, "LPDDR5X 12GB": 4.2}
+    return {}
+
+
+def _sigma_forecast_signal(state, now, fetcher=None):
+    if SIGMA_Q1_KEY in (state.get("seen_fact_keys") or []):
+        return None, {"status": "already_checkpointed"}
+    if not SIGMA_Q1_DATE <= now.date() <= SIGMA_Q1_DATE + dt.timedelta(days=14):
+        return None, {"status": "outside_reviewed_report_window"}
+    # Same-origin reports do not create another fact key. Verify other Apple
+    # watcher state read-only, without claiming a generic old 30% price
+    # acceptance record is this new seven-product forecast.
+    try:
+        other = json.loads(MEMORY_STATE_PATH.read_text(encoding="utf-8"))
+        keys = other.get("seen_fact_keys")
+        if not isinstance(keys, list):
+            raise ValueError("other watcher keys unavailable")
+    except Exception as exc:
+        return None, {"status": "other_state_unverified", "errors": [type(exc).__name__]}
+    if SIGMA_Q1_KEY in keys:
+        return None, {"status": "other_exact_checkpoint"}
+    if any("sigma" in str(k).lower() and re.search(r"q1|1q", str(k), re.I) for k in keys):
+        return None, {"status": "other_sigma_key_requires_reconciliation"}
+    errors = []
+    def read(url):
+        try:
+            return _mlcc_direct_text(url, fetcher)
+        except Exception as exc:
+            errors.append(type(exc).__name__ + ":" + urllib.parse.urlparse(url).hostname)
+            return ""
+    full = read(SIGMA_Q1_URL)
+    values = _sigma_q1_values(full)
+    source, kind = SIGMA_Q1_URL, "publisher_full_article"
+    report_text = full
+    if values is None:
+        errors.append("sigma_full_article_unverified")
+        if not _sigma_index_verified(read(SIGMA_INDEX)):
+            return None, {"status": "publisher_release_unverified", "errors": errors}
+        for url in SIGMA_Q1_REPORTS:
+            body = read(url)
+            values = _sigma_q1_values(body)
+            if values is not None:
+                source, kind, report_text = url, "publisher_index_plus_attributed_report", body
+                break
+        else:
+            return None, {"status": "forecast_numbers_unverified", "errors": errors}
+    if not _sigma_trend_verified(read(SIGMA_TREND_URL)):
+        return None, {"status": "independent_direction_unverified", "errors": errors}
+    prior = _sigma_previous_values(read(SIGMA_Q4_URL))
+    # Only add the 30% customer statement when the same reviewed source
+    # explicitly identifies Samsung and Apple acceptance. It is context,
+    # not another 30% increase or a new agreement.
+    accepted = any(re.search(p, report_text, re.I) for p in (
+        r"Samsung Electronics.{0,160}(?:about|approximately)\s*30\s*%.{0,70}Apple.{0,70}accepted",
+        r"苹果.{0,35}接受三星存储器约\s*30\s*%\s*的提价",
+        r"애플이 삼성전자.{0,70}30\s*%.{0,70}수용",
+    ))
+    return {"values": values, "source": source, "source_kind": kind,
+            "publisher_source": SIGMA_Q1_URL, "published_date": SIGMA_Q1_DATE.isoformat(),
+            "period": "2027Q1", "previous_growth": prior,
+            "previous_source": SIGMA_Q4_URL if prior else None,
+            "independent_source": SIGMA_TREND_URL, "reported_apple_acceptance": accepted,
+            "existing_acceptance_key": "apple_samsung_1q27_dram2.0gb_nand0.33gb_up30_40" in keys}, {
+            "status": "verified_forecast", "errors": errors,
+            "previous_status": "verified" if prior else "unverified",
+            "source_kind": kind}
+
+
+def _sigma_forecast_alert(evidence):
+    values = evidence["values"]
+    prior = evidence["previous_growth"]
+    lines = [
+        "<b>[애플 부품 | 메모리 조달비용 선행경보]</b>",
+        "시그마인텔 12월 27일 발표 · 2027년 1분기 전분기 대비 전망",
+        "",
+        "<b>■ 핵심 판정: D램 상승 / 낸드 하락</b>",
+    ]
+    for product, _ in SIGMA_PRODUCTS:
+        value = values[product]
+        if product in prior:
+            old = prior[product]
+            label = f"{old:+g}% → <b>{value:+g}%</b> ({value-old:+.1f}%p)"
+        else:
+            label = f"<b>{value:+g}%</b>"
+        lines.append(f"{'▲' if value > 0 else '▼'} {product}: {label}")
+    lines.extend([
+        "",
+        "<b>■ 독립 시장 전망 | 트렌드포스 12월 29일</b>",
+        "• 범용 D램 전체 +3~8% / 낸드 전체 -3~8% / 기업용 SSD 보합 전망",
+        "• 모바일 D램은 가격 상승에도 거래량 감소 전망.",
+    ])
+    if evidence["reported_apple_acceptance"]:
+        lines.extend([
+            "",
+            "<b>■ 애플·삼성전자 협상 보도 (재확인)</b>",
+            "애플이 약 30% 인상 요구를 수용했다는 조사기관 인용 보도.",
+            "9월의 기존 30~40% 인상 수용 보도와 별개로 추가 인상된 사실은 미확인.",
+            "계약단가·물량·SK하이닉스 고객의 실제 합의율 미공개.",
+        ])
+    lines.extend([
+        "",
+        "<b>■ 쉽게 해석하면</b>",
+        "서버 D램·HBM 중심 생산 배분이 모바일 D램 공급을 제한합니다.",
+        "반대로 스마트폰·PC 재고 소진과 신규 구매 감소는 낸드 가격을 압박합니다.",
+        "애플의 메모리 원가 부담은 제품 구성·판가·구매량·다른 부품 협상에 영향을 줄 수 있으나 확정은 아닙니다.",
+        "",
+        "<b>■ 다음 확인</b>",
+        "2027년 1분기 실제 계약가격·발주량·재고, 애플의 사양·구매량 변화, 국내 부품사 단가 협상.",
+        "가격 상승과 출하 감소가 동시에 발생하면 매출 개선폭은 작아질 수 있습니다.",
+        "표시 수치는 조사기관 전망이며 실제 계약가격 확정치가 아닙니다.",
+        "",
+        "<b>■ 출처</b>",
+        f'<a href="{SIGMA_Q1_URL}">시그마인텔 발행 자료</a>',
+        f'<a href="{html.escape(evidence["source"], quote=True)}">{"공식 본문 확인" if evidence["source_kind"] == "publisher_full_article" else "기관 인용 보도 (공식 상세 본문 미확인)"}</a>',
+        f'<a href="{SIGMA_TREND_URL}">트렌드포스 독립 전망</a>',
+    ])
+    if prior:
+        lines.append(f'<a href="{SIGMA_Q4_URL}">시그마인텔 전분기 전망</a>')
+    return "\n".join(lines)
+
+
 def _quarter_windows(day: dt.date):
     current = dt.date(day.year, ((day.month - 1) // 3) * 3 + 1, 1)
     end = current - dt.timedelta(days=1)
@@ -1044,6 +1248,7 @@ def main() -> None:
     items, errors = _collect_news(now)
     mlcc, mlcc_health = _mlcc_report_signal(state, now)
     micron, micron_health = _micron_contract_signal(state, now)
+    sigma, sigma_health = _sigma_forecast_signal(state, now)
 
     alerts: list[str] = []
     if mlcc and MLCC_REFUSAL_KEY not in fact_keys:
@@ -1052,6 +1257,9 @@ def main() -> None:
     if micron and MICRON_APPLE_KEY not in fact_keys:
         alerts.append(_micron_contract_alert(micron, fx))
         fact_keys.add(MICRON_APPLE_KEY)
+    if sigma and SIGMA_Q1_KEY not in fact_keys:
+        alerts.append(_sigma_forecast_alert(sigma))
+        fact_keys.add(SIGMA_Q1_KEY)
     initial_pending = not bool(state.get("initial_alert_sent"))
     if initial_pending and not fx_error and len(errors) < len(QUERIES):
         alerts.append(_initial_alert(fx, memory))
@@ -1119,6 +1327,7 @@ def main() -> None:
         "news_queries_successful": len(QUERIES) - len(errors),
         "mlcc_report_health": mlcc_health,
         "micron_apple_contract_health": micron_health,
+        "sigma_q1_forecast_health": sigma_health,
         "last_scan_items": len(items),
         "last_signal_count": len(fresh_signals),
         "last_alert": (
@@ -1140,6 +1349,9 @@ def main() -> None:
     if micron and MICRON_APPLE_KEY in fact_keys:
         pending["micron_apple_20261216_contract"] = {**micron, "fact_key": MICRON_APPLE_KEY,
                                                    "observed_kst": now.isoformat(timespec="seconds")}
+    if sigma and SIGMA_Q1_KEY in fact_keys:
+        pending["sigma_2027q1_forecast"] = {**sigma, "fact_key": SIGMA_Q1_KEY,
+                                            "observed_kst": now.isoformat(timespec="seconds")}
     if alerts:
         text = "\n\n".join(alerts)
         FRAGMENT_PATH.write_text(text + "\n", encoding="utf-8")
@@ -1167,6 +1379,7 @@ def main() -> None:
         f"- fx_latest_error: {fx.get('latest_error', 'none')}\n"
         f"- mlcc_report_health: {json.dumps(mlcc_health, ensure_ascii=False)}\n"
         f"- micron_apple_contract_health: {json.dumps(micron_health, ensure_ascii=False)}\n"
+        f"- sigma_q1_forecast_health: {json.dumps(sigma_health, ensure_ascii=False)}\n"
         f"- errors: {len(errors)}\n",
         encoding="utf-8",
     )

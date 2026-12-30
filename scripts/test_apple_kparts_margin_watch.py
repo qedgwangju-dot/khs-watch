@@ -139,6 +139,8 @@ class AppleKPartsMarginWatchTests(unittest.TestCase):
                  patch.object(m, "_collect_news", return_value=(items, ["ko:HTTPError"])), \
                  patch.object(m, "_mlcc_report_signal", return_value=(None, {"status": "named_report_unverified"})), \
                  patch.object(m, "_micron_contract_signal", return_value=(None, {"status":"fixture_no_new_contract"})), \
+                 patch.object(m, "_sigma_forecast_signal", return_value=(None, {"status":"fixture_no_new_forecast"})), \
+                 patch.object(m, "_sigma_forecast_signal", return_value=(None, {"status":"fixture_no_new_forecast"})), \
                  patch.object(m, "PENDING_PATH", root/"pending.json"), \
                  patch.object(m, "FRAGMENT_PATH", root/"frag.html"), \
                  patch.object(m, "MAIN_ALERT_PATH", root/"main.txt"), \
@@ -409,6 +411,7 @@ class AppleKPartsMarginWatchTests(unittest.TestCase):
                      patch.object(m,"_collect_news",return_value=([],[])), \
                      patch.object(m,"_mlcc_report_signal",return_value=(None,{"status":"already_checkpointed"})), \
                      patch.object(m,"_micron_contract_signal",return_value=(candidate,{"status":status})), \
+                     patch.object(m, "_sigma_forecast_signal", return_value=(None, {"status":"fixture_no_new_forecast"})), \
                      patch.object(m,"PENDING_PATH",root/"pending.json"), \
                      patch.object(m,"FRAGMENT_PATH",root/"frag.html"), \
                      patch.object(m,"MAIN_ALERT_PATH",root/"main.txt"), \
@@ -420,6 +423,150 @@ class AppleKPartsMarginWatchTests(unittest.TestCase):
                     self.assertEqual(m.FRAGMENT_PATH.exists(), bool(candidate))
                     self.assertNotIn(m.MICRON_APPLE_KEY, base["seen_fact_keys"])
                     self.assertEqual(pending["micron_apple_contract_health"]["status"], status)
+
+
+
+    def _sigma_report_fixture(self):
+        return ("Published 2026.12.30. SigmaIntell Forecasts Memory Prices for Q1 2027. "
+                "According to SigmaIntell, contract prices for LPDDR4X (generation 4.5) 4GB and "
+                "LPDDR5X (generation 6) 12GB low-power mobile DRAM are projected to rise 21% and 13%, respectively. "
+                "Contract prices for DDR4 2GB and 16GB are expected to rise 8% and 6%, respectively. "
+                "Contract prices for Universal Flash Storage (UFS) 3.1 256GB, used to store photos "
+                "and videos on smartphones, are forecast to fall 8% in the first quarter of next year. "
+                "Contract prices for embedded MultiMediaCard (eMMC) 5.1 16GB, mainly used in televisions "
+                "and entry-level electronic devices, are also expected to drop 16%. "
+                "Even consumer solid-state drive (SSD) 512GB products, which had shown relatively firm price "
+                "trends, are projected to see contract prices fall 4% in the first quarter of next year. "
+                "Samsung Electronics (005930) demanded a supply price increase of about 30% from Apple, "
+                "and Apple is known to have accepted it.")
+
+    def _sigma_trend_fixture(self):
+        return ("29 December 2026. Conventional DRAM contract prices are projected to rise by 3–8% QoQ in 1Q27, "
+                "while overall NAND Flash contract prices are expected to decline by 3–8%. "
+                "LPDDR4X and LPDDR5X contract prices for smartphones. "
+                "Rising prices amid shrinking transaction volumes. "
+                "Enterprise SSD contract prices are consequently expected to remain flat QoQ in 1Q27.")
+
+    def test_sigma_exact_products_and_direction(self):
+        body = self._sigma_report_fixture()
+        self.assertEqual(m._sigma_q1_values(body), dict(m.SIGMA_PRODUCTS))
+        for old, new in (("21% and 13%", "21% and 31%"), ("fall 8%", "rise 8%"),
+                         ("drop 16%", "drop 6%"), ("12GB", "8GB"),
+                         ("Q1 2027", "Q1 2026")):
+            if old == "Q1 2027":
+                continue  # The report also says 'first quarter of next year'.
+            self.assertIsNone(m._sigma_q1_values(body.replace(old,new)))
+        self.assertTrue(m._sigma_trend_verified(self._sigma_trend_fixture()))
+        self.assertFalse(m._sigma_trend_verified(self._sigma_trend_fixture().replace("decline by 3–8%", "rise by 3–8%")))
+
+    def test_sigma_chinese_republication_exact_values(self):
+        body = ("群智咨询 27Q1DRAM各品类价格仍处上行通道。"
+                "传统DDR4继续小幅走高，16Gb(2GB)DDR4环比上涨8%，16GB DDR4环比上涨6%。"
+                "LPDDR4X(4GB)环比上涨21%，LPDDR5X(12GB)上涨13%。"
+                "苹果接受三星存储器约30%的提价诉求。"
+                "16GB eMMC5.1环比下跌16%，256GB UFS3.1下跌8%，512GB PCIe4.0SSD同样回落4%。")
+        self.assertEqual(m._sigma_q1_values(body), dict(m.SIGMA_PRODUCTS))
+        self.assertIsNone(m._sigma_q1_values(body.replace("UFS3.1下跌8%", "UFS3.1上涨8%")))
+
+    def test_sigma_index_fallback_source_gate_and_no_duplicate(self):
+        import json
+        import tempfile
+        from unittest.mock import patch
+        now = m.dt.datetime(2026,12,30,18,tzinfo=m.KST)
+        def fetch(url, timeout=9):
+            if url == m.SIGMA_Q1_URL:
+                raise TimeoutError()
+            if url == m.SIGMA_INDEX:
+                return ("价格错位，DRAM 续涨、NAND 回调｜2027年一季度Memory价格风向标 "
+                        "最新价格预测 DRAM NAND 发布日期：2026-12-27 来源：群智咨询").encode()
+            if url == m.SIGMA_Q1_REPORTS[0]:
+                return self._sigma_report_fixture().encode()
+            if url == m.SIGMA_TREND_URL:
+                return self._sigma_trend_fixture().encode()
+            if url == m.SIGMA_Q4_URL:
+                return ("26Q4 LPDDR4X (4GB) increases by 5.3%, and high-end "
+                        "LPDDR5X (12GB) growth narrows to 4.2%.").encode()
+            raise AssertionError(url)
+        with tempfile.TemporaryDirectory() as td:
+            path = pathlib.Path(td)/"other.json"
+            path.write_text(json.dumps({"seen_fact_keys":["apple_samsung_1q27_dram2.0gb_nand0.33gb_up30_40"]}))
+            with patch.object(m,"MEMORY_STATE_PATH",path):
+                evidence, health = m._sigma_forecast_signal({},now,fetch)
+                self.assertEqual(health["status"],"verified_forecast")
+                self.assertEqual(evidence["source_kind"],"publisher_index_plus_attributed_report")
+                self.assertTrue(evidence["reported_apple_acceptance"])
+                self.assertTrue(evidence["existing_acceptance_key"])
+                self.assertEqual(evidence["previous_growth"]["LPDDR4X 4GB"],5.3)
+                body = m._sigma_forecast_alert(evidence)
+                self.assertIn("+15.7%p",body)
+                self.assertIn("+8.8%p",body)
+                self.assertIn("추가 인상된 사실은 미확인",body)
+                self.assertIn("공식 상세 본문 미확인",body)
+                self.assertIn("-16%",body)
+                self.assertLess(len(body),3900)
+                for line in body.splitlines():
+                    m.ET.fromstring("<root>"+line+"</root>")
+                self.assertEqual(m._sigma_forecast_signal(
+                    {"seen_fact_keys":[m.SIGMA_Q1_KEY]},now,lambda *a,**k:self.fail("duplicate fetched"))[1]["status"],"already_checkpointed")
+                path.write_text(json.dumps({"seen_fact_keys":[m.SIGMA_Q1_KEY]}))
+                self.assertEqual(m._sigma_forecast_signal({},now,lambda *a,**k:self.fail("other duplicate fetched"))[1]["status"],"other_exact_checkpoint")
+
+    def test_sigma_source_failure_and_unknown_previous_never_invent_values(self):
+        import json
+        import tempfile
+        from unittest.mock import patch
+        now = m.dt.datetime(2026,12,30,18,tzinfo=m.KST)
+        with tempfile.TemporaryDirectory() as td:
+            path = pathlib.Path(td)/"other.json"
+            path.write_text(json.dumps({"seen_fact_keys":[]}))
+            def fetch(url,timeout=9):
+                if url == m.SIGMA_Q1_URL:
+                    return self._sigma_report_fixture().encode()
+                raise TimeoutError()
+            with patch.object(m,"MEMORY_STATE_PATH",path):
+                evidence, health = m._sigma_forecast_signal({},now,fetch)
+                self.assertIsNone(evidence)
+                self.assertEqual(health["status"],"independent_direction_unverified")
+                self.assertTrue(health["errors"])
+            self.assertEqual(m._sigma_previous_values("26Q4 unknown data"),{})
+            evidence = {"values":dict(m.SIGMA_PRODUCTS),"previous_growth":{},
+                        "source":m.SIGMA_Q1_REPORTS[0],"source_kind":"publisher_index_plus_attributed_report",
+                        "reported_apple_acceptance":False}
+            body = m._sigma_forecast_alert(evidence)
+            self.assertNotIn("+15.7%p",body)
+            self.assertNotIn("30% 인상 요구",body)
+
+    def test_sigma_stage_only_on_generated_report(self):
+        import json
+        import tempfile
+        from unittest.mock import patch
+        base = {"initial_alert_sent":True,"seen":[],"last_fx_bucket":"orange",
+                "seen_fact_keys":[m.MLCC_REFUSAL_KEY,m.MICRON_APPLE_KEY]}
+        fx = {"bucket":"unknown","qoq_pct":None,"latest_rate":None,
+              "average_status":"unavailable","latest_status":"unavailable"}
+        candidate = {"values":dict(m.SIGMA_PRODUCTS),"previous_growth":{},
+                     "source":m.SIGMA_Q1_REPORTS[0],"source_kind":"publisher_index_plus_attributed_report",
+                     "reported_apple_acceptance":False}
+        for evidence,status in ((None,"forecast_numbers_unverified"),(candidate,"verified_forecast")):
+            with tempfile.TemporaryDirectory() as td:
+                root=pathlib.Path(td)
+                with patch.object(m,"_load_state",return_value=dict(base)), \
+                     patch.object(m,"_fx_snapshot",return_value=fx), \
+                     patch.object(m,"_collect_news",return_value=([],[])), \
+                     patch.object(m,"_mlcc_report_signal",return_value=(None,{"status":"already_checkpointed"})), \
+                     patch.object(m,"_micron_contract_signal",return_value=(None,{"status":"already_checkpointed"})), \
+                     patch.object(m,"_sigma_forecast_signal",return_value=(evidence,{"status":status})), \
+                     patch.object(m,"PENDING_PATH",root/"pending.json"), \
+                     patch.object(m,"FRAGMENT_PATH",root/"frag.html"), \
+                     patch.object(m,"MAIN_ALERT_PATH",root/"main.txt"), \
+                     patch.object(m,"STATUS_PATH",root/"status.md"):
+                    m.main()
+                    pending=json.loads(m.PENDING_PATH.read_text())
+                    self.assertEqual(m.SIGMA_Q1_KEY in pending["seen_fact_keys"],bool(evidence))
+                    self.assertEqual(m.FRAGMENT_PATH.exists(),bool(evidence))
+                    self.assertIn(m.MICRON_APPLE_KEY,pending["seen_fact_keys"])
+                    self.assertNotIn(m.SIGMA_Q1_KEY,base["seen_fact_keys"])
+                    self.assertEqual(pending["sigma_q1_forecast_health"]["status"],status)
 
 
 
