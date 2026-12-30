@@ -14,12 +14,14 @@ from urllib.parse import urlsplit
 try:
     import khs_china_robot_export_control as china
     import khs_robot_research_impact as research
+    import khs_transformer_supply_risk as transformer
     import khs_ndaa_ai_policy as congress
     import khs_supply_policy_milestones as milestones
     from khs_article_detail import ArticleHTMLParser, extract_article_detail, news_article_json_ld
 except ImportError:
     from scripts import khs_china_robot_export_control as china
     from scripts import khs_robot_research_impact as research
+    from scripts import khs_transformer_supply_risk as transformer
     from scripts import khs_ndaa_ai_policy as congress
     from scripts import khs_supply_policy_milestones as milestones
     from scripts.khs_article_detail import ArticleHTMLParser, extract_article_detail, news_article_json_ld
@@ -393,7 +395,9 @@ def _set_impact_facts(item, facts):
     item["supply_impact_facts"] = sorted(facts)
     digest = hashlib.sha256("|".join(sorted(facts)).encode()).hexdigest()[:24]
     item["supply_event"] = "supply:impact:" + digest
-    if item.get("robot_research"):
+    if item.get("transformer_supply_analysis"):
+        transformer.describe(item, facts)
+    elif item.get("robot_research"):
         research.describe(item, facts)
         item["supply_impact_evidence_sha256"] = {k: item["supply_impact_evidence_sha256"][k] for k in facts}
     else:
@@ -699,6 +703,8 @@ def collect(now, fetch, already_seen, *, feeds=FEEDS, failure=None):
     articles_read = 0
     matched = 0
     pending = milestones.sources(today, us_day, already_seen)
+    recovery = transformer.recovery(now)
+    pending.update(recovery)
     if research.recovery_due(now, lambda key: already_seen(impact_fact_key(key))):
         pending.update((*research.MIRRORS, research.INTERVIEW, china.OFFICIAL_URL))
     def due(day, key):
@@ -721,6 +727,7 @@ def collect(now, fetch, already_seen, *, feeds=FEEDS, failure=None):
         pending.update(bills)
     articles = {GALLIUM, EU_NEWS, AMR_NEWS, ROBOT_NEWS, CAR_NEWS, ESS_NEWS} | milestones.ARTICLES
     articles.update((*research.MIRRORS, research.INTERVIEW))
+    articles.update(recovery)
 
     def read(url):
         if url in (EU, ESS, milestones.GRID_PDF):
@@ -828,6 +835,12 @@ def collect(now, fetch, already_seen, *, feeds=FEEDS, failure=None):
                                             or milestones.priority(candidates[url][1])))
         selected = selected[:10]
         reviews = [(url, "조선일보", news[url]) for url in research.MIRRORS if url in news]
+        for url, source in recovery.items():
+            if url in news:
+                title, body, stamp = news[url]
+                item = transformer.extract(_event, url, source, title, body, stamp, now, already_seen)
+                if item:
+                    add(_set_impact_facts(item, item["supply_impact_facts"]))
         review_needed = (milestones.BVLOS_RIN not in published
                          and not already_seen("supply:" + milestones.BVLOS_KEY))
         for url, task in [(url, pool.submit(read, url)) for url in selected]:
@@ -854,7 +867,17 @@ def collect(now, fetch, already_seen, *, feeds=FEEDS, failure=None):
                     reviews.append((url, source, (title, body, stamp)))
                 if urlsplit(url).hostname == "www.chosun.com":
                     continue  # This feed is scoped to supplier exposure, not general headlines.
-                item = _followup(url, source, title, body, stamp, now)
+                item = transformer.extract(_event, url, source, title, body, stamp, now, already_seen)
+                if item:
+                    item = _set_impact_facts(item, item["supply_impact_facts"])
+                elif transformer.candidate(title):
+                    # Do not reintroduce a delivered exposure scenario through
+                    # the older generic risk key. Actual dated actions still pass.
+                    item = _followup(url, source, title, body, stamp, now)
+                    if item and item.get("supply_analysis"):
+                        item = None
+                else:
+                    item = _followup(url, source, title, body, stamp, now)
                 if not item:
                     item = supply_impact(url, source, title, body, stamp, now, already_seen)
                 if item:

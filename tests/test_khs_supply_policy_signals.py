@@ -77,6 +77,127 @@ def simulate(seen=(), docs=DOCS, articles=ARTICLES):
 
 
 class SupplyPolicyTests(unittest.TestCase):
+    TRANSFORMER_TITLE = "中 변압기 보복 카드 분석, 데이터센터 공급망 영향"
+    TRANSFORMER_BODY = "\n".join((
+        "SCMP에 따르면 한 전문가는 중국이 변압기를 새로운 대응 카드로 활용할 수 있다고 분석했다.",
+        "중국전력기업연합회는 중국의 전 세계 변압기 생산 능력의 약 60%를 언급했다.",
+        "미국은 변압기 수요의 약 72%를 수입에 의존하고 있다.",
+        "중국의 미국 변압기 시장 점유율은 약 4%라고 보도했다.",
+        "올해 1~7월 중국의 변압기 수출액은 전년 동기 대비 31.9% 증가했다.",
+        "올해 1~2월 대미 수출은 182% 늘었다.",
+    ))
+    TRANSFORMER_TIME = dt.datetime(2026, 12, 30, 15, 16, tzinfo=s.KST)
+
+    def transformer_item(self, body=None, seen=(), **changes):
+        params = dict(event=s._event, url=next(iter(s.transformer.RECOVERY)), source="연합뉴스",
+                      title=self.TRANSFORMER_TITLE, body=body or self.TRANSFORMER_BODY,
+                      published=self.TRANSFORMER_TIME, now=self.TRANSFORMER_TIME + dt.timedelta(hours=1),
+                      already_seen=seen.__contains__)
+        item = s.transformer.extract(**(params | changes))
+        return s._set_impact_facts(item, item["supply_impact_facts"]) if item else None
+
+    def test_transformer_analysis_retains_denominators_not_a_prohibition(self):
+        item = self.transformer_item()
+        self.assertEqual(len(item["supply_impact_facts"]), 6)
+        self.assertFalse(item["official_direct_verified"])
+        self.assertEqual(watch.alert_confirmation_status(RULE, [item])[0], "후속 분석")
+        details = " ".join(item["supply_profile"]["details"])
+        for word in ("60%", "72%", "4%", "31.9%", "182%", "중국산 비중이 아닙니다", "2026년 1~7월", "2026년 1~2월"):
+            self.assertIn(word, details)
+        self.assertIn("시행일은 이 보도로 확인되지", str(item["supply_profile"]["timeline"]))
+
+    def test_transformer_rss_discovery_is_not_exact_url_only(self):
+        url = "https://www.yna.co.kr/view/new-transformer-supply-risk"
+        raw = f"<rss><channel><item><title>{self.TRANSFORMER_TITLE}</title><link>{url}</link></item></channel></rss>"
+        self.assertIn(url, dict(s._candidates("https://www.yna.co.kr/rss/international.xml", raw)))
+        self.assertFalse(s.transformer.recovery(self.TRANSFORMER_TIME + dt.timedelta(days=4)))
+
+    def test_transformer_reprints_and_subset_do_not_create_another_alert(self):
+        first = self.transformer_item()
+        second = self.transformer_item(url="https://n.news.naver.com/article/138/0002253791",
+                                       source="디지털데일리", title="중국 변압기 공급망 보복 가능성")
+        self.assertEqual(first["supply_event"], second["supply_event"])
+        reversed_subject = self.TRANSFORMER_BODY.replace(
+            "미국은 변압기 수요의 약 72%를 수입에 의존하고 있다.",
+            "변압기 수요의 72%가량을 수입에 의존하는 미국이 공급 부족에 직면했다.")
+        self.assertEqual(first["supply_event"], self.transformer_item(reversed_subject)["supply_event"])
+        seen = {s.impact_fact_key(key) for key in first["supply_impact_facts"]}
+        self.assertIsNone(self.transformer_item(seen=seen))
+        subset = "\n".join(self.TRANSFORMER_BODY.splitlines()[:3])
+        self.assertIsNone(self.transformer_item(subset, seen=seen))
+        self.assertEqual(len(s.merge_impact_reports({"a": first, "b": second, "c": self.transformer_item(subset)})), 1)
+        fresh = self.transformer_item(self.TRANSFORMER_BODY.replace("72%", "73%"), seen=seen)
+        self.assertEqual(fresh["supply_impact_facts"], [s.transformer.PREFIX + "imports:73"])
+        self.assertEqual(len(fresh["supply_profile"]["details"]), 1)
+
+    def test_transformer_missing_scope_negation_and_stale_article_are_rejected(self):
+        self.assertIsNone(self.transformer_item("중국 변압기 규제가 주가에 영향을 준다는 분석이다."))
+        self.assertIsNone(self.transformer_item(self.TRANSFORMER_BODY.replace("72%", "172%")))
+        self.assertIsNone(self.transformer_item(self.TRANSFORMER_BODY.replace("미국은 변압기 수요의 약 72%를 수입에 의존하고 있다.", "미국은 태양광 수요의 72%를 수입에 의존한다.")))
+        self.assertIsNone(self.transformer_item(self.TRANSFORMER_BODY + " 당국은 보도를 부인했다."))
+        self.assertIsNone(self.transformer_item(now=self.TRANSFORMER_TIME + dt.timedelta(hours=49)))
+        self.assertIsNone(self.transformer_item(now=self.TRANSFORMER_TIME - dt.timedelta(seconds=1)))
+        self.assertIsNone(self.transformer_item(title="변압기 업체 직원 보복 해고 논란"))
+        self.assertIsNone(self.transformer_item(self.TRANSFORMER_BODY.replace("미국은 변압기 수요", "한국은 변압기 수요")))
+
+    def test_transformer_future_rss_collection_reprints_and_actual_action(self):
+        now = self.TRANSFORMER_TIME.replace(year=2027, month=1, day=3)
+        url = "https://www.yna.co.kr/view/future-risk-report"
+        feed = "https://www.yna.co.kr/rss/international.xml"
+        raw = f"<rss><channel><item><title>{self.TRANSFORMER_TITLE}</title><link>{url}</link></item></channel></rss>"
+        def fetch(address, timeout):
+            if address == feed:
+                return raw
+            if address == url:
+                return "article"
+            raise TimeoutError("offline unrelated source")
+        with patch.object(s.milestones, "sources", return_value=set()), \
+                patch.object(s, "_article", return_value=(self.TRANSFORMER_TITLE, self.TRANSFORMER_BODY, now)):
+            first = s.collect(now, fetch, lambda _: False, feeds={feed: s.FEEDS[feed]})
+            self.assertEqual(len(first), 1)
+            seen = {s.impact_fact_key(key) for key in first[0]["supply_impact_facts"]}
+            again = s.collect(now, fetch, seen.__contains__, feeds={feed: s.FEEDS[feed]})
+            self.assertEqual(again, [])
+        action = s._followup(url, "연합뉴스", "중국, 변압기 수출 통제 시행",
+                             "중국 상무부는 2027년 1월 3일부터 변압기 수출 통제를 시행했다.", now, now)
+        self.assertIsNotNone(action)
+        self.assertFalse(action.get("supply_analysis"))
+
+    def test_transformer_full_guard_html_and_receipt_gated_dedupe(self):
+        item = self.transformer_item()
+        body = watch.render_alert_bundle([{"rule": RULE, "items": [item]}], self.TRANSFORMER_TIME)
+        lane = MagicMock(name="lane")
+        lane.name = "trusted_policy_news"
+        with patch.object(guard, "read_pair", return_value=(item["title"], body)), \
+                patch.object(guard, "write_pair") as write, patch.object(guard, "delete_lane") as delete:
+            guard.guard_lane(lane)
+            delete.assert_not_called()
+            _, title, rendered = write.call_args.args
+        self.assertEqual(formatter.validate_final_policy_message(title, rendered), [])
+        messages = formatter.prepare_telegram_messages(title, rendered)
+        self.assertEqual(len(messages), 1)
+        self.assertIn('href="' + item["link"] + '"', messages[0])
+        self.assertIn("72%", messages[0])
+        self.assertIn("4%", messages[0])
+        self.assertIn("신규 규제 확정 아님", messages[0])
+        event = {"key": RULE.key, "title": item["title"], "items": [item], "status": "후속 분석",
+                 "fingerprint": watch.story_event_fingerprint(RULE, [item])}
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td)
+            tp, ap, sp = p / "title", p / "alerts", p / "state"
+            tp.write_text(item["title"], encoding="utf8")
+            ap.write_text(json.dumps([event]), encoding="utf8")
+            receipt = {"status": "confirmed", "confirmed_at_kst": self.TRANSFORMER_TIME.isoformat(),
+                       "message_ids": [{"route": "policy", "message_id": 999}],
+                       "sent_titles": [{"route": "policy", "title": item["title"]}]}
+            with patch.multiple(finalizer, TRUSTED_TITLE_PATH=tp, TRUSTED_ALERTS_PATH=ap, TRUSTED_STATE_PATH=sp):
+                finalizer.finalize_confirmed_outbound_alert({**receipt, "status": "failed"})
+                self.assertFalse(sp.exists())
+                finalizer.finalize_confirmed_outbound_alert(receipt)
+            seen = json.loads(sp.read_text(encoding="utf8"))["seen"]
+            self.assertEqual(len(seen), 7)
+            self.assertIsNone(self.transformer_item(already_seen=lambda key: watch.semantic_fingerprint(key) in seen))
+
     def test_newsis_rivalry_title_discovery_without_a_fake_action(self):
         feed = "https://www.newsis.com/RSS/international.xml"
         rss = f"<rss><channel><item><title>{IMPACT_TITLE}</title><link>{IMPACT_URL}</link></item></channel></rss>"
