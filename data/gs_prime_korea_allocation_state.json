@@ -1,5 +1,5 @@
 {
-  "last_checked_at": "2026-12-30T15:00:39+09:00",
+  "last_checked_at": "2026-12-31T00:26:23+09:00",
   "last_candidates": 5,
   "last_fetched": 0,
   "last_parsed": 0,
@@ -30,9 +30,10 @@
     "gsprime-source-error:2026-12-27",
     "gsprime-source-error:2026-12-28",
     "gsprime-source-error:2026-12-29",
-    "gsprime-source-error:2026-12-30"
+    "gsprime-source-error:2026-12-30",
+    "gsprime-source-error:2026-12-31"
   ],
   "last_decision": "해당 지표의 새로운 공개 수치 없음",
   "discovery_revision": 3,
-  "consecutive_source_failures": 42
+  "consecutive_source_failures": 43
 }
