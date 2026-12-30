@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-VERSION = 232
+VERSION = 233
 OIL_PRICE = r"(?<![가-힣])(?:국제|고|저)?유가(?!족|증권|공|물)"
 ENERGY_SUBJECT = (
     rf"원유|비축유|{OIL_PRICE}|브렌트|천연가스|운임|호르무즈|홍해|중동|이란|후티|이스라엘|우크라이나|러시아|구리|리튬|"
@@ -8290,6 +8290,10 @@ def annual_recap_noise_reason(title: str, body: str) -> str:
     # New issuer deals and policy changes must not be rejected by background rankings.
     if re.search(r"신규\s*계약|계약\s*체결|수주|인수\s*결정|공급\s*중단|규제\s*(?:변경|시행)|금리\s*(?:인상|인하)", title):
         return ""
+    if (re.search(r"상승률|수익률", title) and re.search(r"1위|순위", title)
+            and re.search(r"G20|주요국|주요\s*20개국|국가별", title + " " + body[:1000])
+            and re.search(r"전년\s*말\s*대비|한\s*해를|증권시장\s*결산", body[:1200])):
+        return "annual_index_performance_ranking_without_new_catalyst"
     if (re.search(r"(?:올해|연간|한\s*해).{0,20}수익률.{0,10}(?:1위|순위)|연간\s*수익률\s*결산", title)
             and re.search(r"주요\s*투자\s*자산|투자지표|자산별\s*수익률", body[:1800])):
         return "annual_asset_performance_ranking_without_new_catalyst"
@@ -8311,6 +8315,14 @@ def background_business_recap_reason(title: str, body: str, published: str) -> s
     except ValueError:
         return ""
     rows = source_sentences(source[:2500])
+    if (re.search(r"승인\s*취소|허가\s*취소", title)
+            and re.search(r"법적\s*대응|반발|부당", title)
+            and re.search(r"입장문|예고|신청하기로|검토할\s*방침", source[:1800])
+            and not any(re.search(r"소송을?\s*제기했|소장.{0,15}제출했|신청서를\s*접수했|집행정지.{0,15}신청했|"
+                                  r"집행정지.{0,20}(?:인용했|기각했)|주식처분\s*명령을\s*내렸", row)
+                        and not re.search(r"지난|앞서|예정|예고|계획", row) for row in rows)
+            and not re.search(r"제\s*\d+차\s*(?:전체)?회의.{0,100}의결", source[:1800])):
+        return "unexecuted_legal_reaction_without_new_decision"
     fresh_action = any(
         re.search(r"오늘|이날|이번|(?<!\d)" + str(publication.day) + r"일", row)
         and re.search(r"(?:계약|협약).{0,15}체결|공시했|발표했|공개했|의결했|확정했|"
