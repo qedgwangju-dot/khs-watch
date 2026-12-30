@@ -1,6 +1,6 @@
 {
   "watch_version": 4,
-  "updated_at_kst": "2026-12-31T01:37:00+09:00",
+  "updated_at_kst": "2026-12-31T06:34:38+09:00",
   "seen_event_keys": [
     "foreign3d_neg:2026-09-18:final",
     "fx_daily_down_stage1:2026-10-16",
@@ -96,15 +96,15 @@
     "fx_1350_down:2026-12-30"
   ],
   "snapshot": {
-    "checked_at_kst": "2026-12-31T01:37:00+09:00",
+    "checked_at_kst": "2026-12-31T06:34:38+09:00",
     "watch_version": 4,
     "usdkrw": {
       "date": "2026-12-30",
-      "value": 1335.5,
+      "value": 1336.2,
       "prev_date": "2026-12-29",
       "prev_value": 1330.3,
-      "change_krw": 5.2,
-      "change_pct": 0.3909,
+      "change_krw": 5.9,
+      "change_pct": 0.4435,
       "source": "https://api.stock.naver.com/marketindex/exchange/FX_USDKRW/prices?page=1&pageSize=5",
       "ecos_official": {
         "date": "2026-12-30",
@@ -120,15 +120,15 @@
       "naver_prev_value": 1333.0,
       "comparison_valid": true,
       "comparison_basis": "서울외환시장 15:30 USD/KRW 종가",
-      "seoul_close_source": "https://ksureapi.einfomax.co.kr/v2/datafeed/ksure/fxview?id=20261229153157417",
-      "seoul_close_title": "*[외환] 원/달러 환율 5.5원 내린 1,330.3원(15:30 기준가)"
+      "seoul_close_source": "https://ksureapi.einfomax.co.kr/v2/datafeed/ksure/fxview?id=20261229153820078",
+      "seoul_close_title": "외국환시세(12월29일·15:30 기준가)"
     },
     "ust10": {
-      "date": "2026-12-28",
-      "value": 5.04,
-      "prev_date": "2026-12-24",
+      "date": "2026-12-29",
+      "value": 5.07,
+      "prev_date": "2026-12-28",
       "prev_value": 5.04,
-      "change_bp": 0.0,
+      "change_bp": 3.0,
       "source": "https://fred.stlouisfed.org/series/DGS10"
     },
     "policy_spread": {
@@ -399,103 +399,19 @@
   },
   "ls_date_backfill_health": {
     "KOSPI": {
-      "status": "과거값 확인 완료",
-      "missing_dates": [
-        "2026-12-30"
-      ],
-      "last_attempt_at": "2026-12-31T01:37:14+09:00",
-      "validator_revision": 2,
-      "response_market": {
-        "mname": "종       합",
-        "mcode": "001KGG01",
-        "ex_upcode": "001"
-      },
-      "raw_row_count": 24,
-      "scale_to_eok": 1.0,
-      "anchor_dates": [
-        "2026-11-26",
-        "2026-11-27",
-        "2026-11-30",
-        "2026-12-01",
-        "2026-12-02",
-        "2026-12-03",
-        "2026-12-04",
-        "2026-12-07",
-        "2026-12-08",
-        "2026-12-09",
-        "2026-12-10",
-        "2026-12-11",
-        "2026-12-14",
-        "2026-12-15",
-        "2026-12-16",
-        "2026-12-17",
-        "2026-12-18",
-        "2026-12-21",
-        "2026-12-22",
-        "2026-12-23",
-        "2026-12-24",
-        "2026-12-28",
-        "2026-12-29"
-      ],
-      "exchange_index": "K001",
-      "recovered_dates": [
-        "2026-12-30"
-      ],
-      "rows": 24,
-      "remaining_dates": []
+      "status": "최근 완료 거래일 이력 충분",
+      "missing_dates": []
     },
     "KOSDAQ": {
-      "status": "과거값 확인 완료",
-      "missing_dates": [
-        "2026-12-30"
-      ],
-      "last_attempt_at": "2026-12-31T01:37:14+09:00",
-      "validator_revision": 2,
-      "response_market": {
-        "mname": "코스닥 종합",
-        "mcode": "301QGG01",
-        "ex_upcode": "301"
-      },
-      "raw_row_count": 24,
-      "scale_to_eok": 1.0,
-      "anchor_dates": [
-        "2026-11-26",
-        "2026-11-27",
-        "2026-11-30",
-        "2026-12-01",
-        "2026-12-02",
-        "2026-12-03",
-        "2026-12-04",
-        "2026-12-07",
-        "2026-12-08",
-        "2026-12-09",
-        "2026-12-10",
-        "2026-12-11",
-        "2026-12-14",
-        "2026-12-15",
-        "2026-12-16",
-        "2026-12-17",
-        "2026-12-18",
-        "2026-12-21",
-        "2026-12-22",
-        "2026-12-23",
-        "2026-12-24",
-        "2026-12-28",
-        "2026-12-29"
-      ],
-      "exchange_index": "K301",
-      "recovered_dates": [
-        "2026-12-30"
-      ],
-      "rows": 24,
-      "remaining_dates": []
+      "status": "최근 완료 거래일 이력 충분",
+      "missing_dates": []
     }
   },
   "flow_recovery_queue": {},
   "execution_health": {
-    "previous_check_kst": "2026-12-31T00:25:54+09:00",
-    "checked_at_kst": "2026-12-31T01:37:14+09:00",
-    "gap_minutes": 71.3,
+    "previous_check_kst": "2026-12-31T01:37:00+09:00",
+    "checked_at_kst": "2026-12-31T06:34:55+09:00",
+    "gap_minutes": 297.9,
     "status": "예약 공백 감지 · 일자별 확정자료 복원 재시도"
   },
   "normal_png_pending": {},
@@ -638,7 +554,7 @@
   },
   "fx_close_recovery_health": {
     "status": "checked",
-    "checked_at_kst": "2026-12-31T01:37:20+09:00",
+    "checked_at_kst": "2026-12-31T06:34:55+09:00",
     "verified_pairs": [
       [
         "2026-12-29",
