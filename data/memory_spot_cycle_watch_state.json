@@ -2611,11 +2611,35 @@
       "source": "Stocktwits",
       "published_kst": "2026-12-22T16:36:31+09:00",
       "first_seen_kst": "2026-12-31T09:20:25+09:00"
+    },
+    "c27929872e452069d5cc5efb": {
+      "title": "Specialty DRAM Price Dec. 2026 Dec 31, 2026 | PDF Consumer end demand remained weak at year-end, and buyers stayed conservative in their procurement. However, with supplier inventories low and no immediate pressure to cut prices, mainstream products...",
+      "source": "TrendForce Research",
+      "published_kst": "2026-12-31T09:00:00+09:00",
+      "first_seen_kst": "2026-12-31T12:36:12+09:00"
+    },
+    "6a0c590c3e9075999ad37e10": {
+      "title": "NAND Flash Wafer Contract Price Dec. 2026 Dec 31, 2026 | PDF NAND Flash wafer contract prices fell at a faster pace in late 2026, with declines across all product lines. Suppliers offered steep price concessions to clear inventory and meet performance targets,...",
+      "source": "TrendForce Research",
+      "published_kst": "2026-12-31T09:00:00+09:00",
+      "first_seen_kst": "2026-12-31T12:36:12+09:00"
+    },
+    "4de1a22f3145f18a69d25355": {
+      "title": "NAND Flash Contract Price Dec. 2026 Dec 31, 2026 | PDF Contract prices for niche NAND Flash diverged further in late 2026. Low-density SLC fell on capacity expansion by Chinese suppliers and weak consumer demand, while high-density SLC kept rising on high...",
+      "source": "TrendForce Research",
+      "published_kst": "2026-12-31T09:00:00+09:00",
+      "first_seen_kst": "2026-12-31T12:36:12+09:00"
+    },
+    "79957e35035a3771084fb079": {
+      "title": "SK하이닉스, ASML서 9조원대 DUV 장비 확보…AI 메모리 생산능력 확대 - 뉴스로드",
+      "source": "뉴스로드",
+      "published_kst": "2026-12-31T08:40:31+09:00",
+      "first_seen_kst": "2026-12-31T12:36:12+09:00"
     }
   },
-  "updated_at_kst": "2026-12-31T09:20:25+09:00",
-  "last_scan_count": 29,
-  "last_new_count": 0,
+  "updated_at_kst": "2026-12-31T12:36:12+09:00",
+  "last_scan_count": 32,
+  "last_new_count": 3,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -2675,28 +2699,31 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-31T07:52:13+09:00",
+  "last_successful_delivery_kst": "2026-12-31T12:36:40+09:00",
   "telegram_message_ids": [
-    854
+    855,
+    856
   ],
-  "telegram_message_id": 854,
+  "telegram_message_id": 856,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      854
+      855,
+      856
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-31T07:52:13+09:00",
-    "alert_signature": "f067de71ea23492a840c462c280f4484ece867cb986f81931cf279f5b902bdf4",
+    "confirmed_at_kst": "2026-12-31T12:36:40+09:00",
+    "alert_signature": "60477289aba5f39687821cbf65a1f79ffaf25a1c690335259f34de7f8bfd9f8d",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      854
+      855,
+      856
     ],
-    "photo_count": 1
+    "photo_count": 2
   },
   "trendforce_4q26_revision_track_version": 1,
   "trendforce_4q26_revision": {
@@ -2937,7 +2964,7 @@
     "history_source_url": "https://www.digitimes.com/news/a20260331PD221/china-mobile-phone-recycling-chip-shortage.html",
     "government_consumer_policy_url": "https://www.ndrc.gov.cn/xxgk/zcfb/tz/202512/t20251230_1402851.html",
     "source_rank": 2,
-    "as_of": "2026-10-19"
+    "as_of": "2026-12-31"
   },
   "russia_memory_import_track_version": 1,
   "russia_memory_import": {
@@ -3913,10 +3940,10 @@
     "jpm_2027_grade": "two_dated_attributed_reports_and_user_chart_bank_original_unverified"
   },
   "last_scan_coverage": {
-    "started_at_kst": "2026-12-31T09:15:37+09:00",
+    "started_at_kst": "2026-12-31T12:31:23+09:00",
     "rss_error_count": 0,
-    "run_id": "52867873800",
-    "finished_at_kst": "2026-12-31T09:20:43+09:00",
+    "run_id": "52893505425",
+    "finished_at_kst": "2026-12-31T12:36:44+09:00",
     "complete": false,
     "source_held": true
   },
