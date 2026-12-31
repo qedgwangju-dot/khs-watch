@@ -1,6 +1,6 @@
 {
   "watch_version": 4,
-  "updated_at_kst": "2026-12-31T15:00:44+09:00",
+  "updated_at_kst": "2026-12-31T18:07:31+09:00",
   "seen_event_keys": [
     "foreign3d_neg:2026-09-18:final",
     "fx_daily_down_stage1:2026-10-16",
@@ -96,15 +96,15 @@
     "fx_1350_down:2026-12-31"
   ],
   "snapshot": {
-    "checked_at_kst": "2026-12-31T15:00:44+09:00",
+    "checked_at_kst": "2026-12-31T18:07:31+09:00",
     "watch_version": 4,
     "usdkrw": {
       "date": "2026-12-31",
-      "value": 1325.9,
+      "value": 1330.6,
       "prev_date": "2026-12-30",
       "prev_value": 1333.0,
-      "change_krw": -7.1,
-      "change_pct": -0.5326,
+      "change_krw": -2.4,
+      "change_pct": -0.18,
       "source": "https://api.stock.naver.com/marketindex/exchange/FX_USDKRW/prices?page=1&pageSize=5",
       "ecos_official": {
         "date": "2026-12-31",
@@ -409,20 +409,14 @@
   },
   "flow_recovery_queue": {},
   "execution_health": {
-    "previous_check_kst": "2026-12-31T11:58:31+09:00",
-    "checked_at_kst": "2026-12-31T15:00:56+09:00",
-    "gap_minutes": 182.4,
+    "previous_check_kst": "2026-12-31T15:00:44+09:00",
+    "checked_at_kst": "2026-12-31T18:07:42+09:00",
+    "gap_minutes": 187.0,
     "status": "예약 공백 감지 · 일자별 확정자료 복원 재시도"
   },
   "normal_png_pending": {},
   "fx_close_recovery_queue": {},
   "fx_close_recovery_history": {
-    "2026-12-15": {
-      "date": "2026-12-15",
-      "value": 1344.4,
-      "source": "https://ksureapi.einfomax.co.kr/v2/datafeed/ksure/fxview?id=20261215153043441",
-      "basis": "서울외환시장 15:30 USD/KRW 종가"
-    },
     "2026-12-16": {
       "date": "2026-12-16",
       "value": 1350.0,
@@ -488,14 +482,15 @@
       "value": 1333.0,
       "source": "https://ksureapi.einfomax.co.kr/v2/datafeed/ksure/fxview?id=20261230153059386",
       "basis": "서울외환시장 15:30 USD/KRW 종가"
+    },
+    "2026-12-31": {
+      "date": "2026-12-31",
+      "value": 1325.9,
+      "source": "https://ksureapi.einfomax.co.kr/v2/datafeed/ksure/fxview?id=20261231153209888",
+      "basis": "서울외환시장 15:30 USD/KRW 종가"
     }
   },
   "fx_close_recovery_pairs": {
-    "2026-12-15": {
-      "current_value": 1344.4,
-      "previous_date": "2026-12-14",
-      "previous_value": 1322.3
-    },
     "2026-12-16": {
       "current_value": 1350.0,
       "previous_date": "2026-12-15",
@@ -550,12 +545,21 @@
       "current_value": 1333.0,
       "previous_date": "2026-12-29",
       "previous_value": 1330.3
+    },
+    "2026-12-31": {
+      "current_value": 1325.9,
+      "previous_date": "2026-12-30",
+      "previous_value": 1333.0
     }
   },
   "fx_close_recovery_health": {
     "status": "checked",
-    "checked_at_kst": "2026-12-31T15:00:56+09:00",
+    "checked_at_kst": "2026-12-31T18:07:42+09:00",
     "verified_pairs": [
+      [
+        "2026-12-30",
+        "2026-12-31"
+      ],
       [
         "2026-12-29",
         "2026-12-30"
@@ -567,14 +571,16 @@
       [
         "2026-12-25",
         "2026-12-28"
-      ],
-      [
-        "2026-12-24",
-        "2026-12-25"
       ]
     ],
     "errors": [],
-    "latest_close_date": "2026-12-30"
+    "latest_close_date": "2026-12-31",
+    "verified_archive_fallback": [
+      {
+        "date": "2026-12-30",
+        "lookup_error": "RuntimeError"
+      }
+    ]
   },
   "delivery_health": {
     "normal": "normal_skip_no_signal",
