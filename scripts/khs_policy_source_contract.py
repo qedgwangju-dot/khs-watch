@@ -6,6 +6,7 @@ oversized documents remain pending; they never fall back to category templates.
 from __future__ import annotations
 
 import argparse
+import copy
 import datetime as dt
 import hashlib
 import html
@@ -40,6 +41,36 @@ LANES = (
     ("khs_fcc_acam_correction", "khs_fcc_acam_correction_title", "policy"),
     ("khs_ai_force_policy", "khs_ai_force_policy_title", "ai_force"),
 )
+
+
+def merge_persisted_state(base: dict, pending: dict) -> dict:
+    """Merge record keys, never concatenate independent delivery snapshots."""
+    result = copy.deepcopy(base)
+    for section, records in pending.items():
+        if not isinstance(records, dict):
+            result[section] = copy.deepcopy(records)
+            continue
+        existing = result.setdefault(section, {})
+        if not isinstance(existing, dict):
+            raise ValueError("invalid_policy_source_state_section:" + section)
+        for key, record in records.items():
+            prior = existing.get(key)
+            if section == "sent" and prior:
+                # The first acknowledged delivery remains the original receipt.
+                continue
+            if section == "partial" and prior:
+                same_bundle = prior.get("receipt", {}).get("digest") == record.get("receipt", {}).get("digest")
+                if same_bundle and prior.get("status") == "complete" and record.get("status") != "complete":
+                    continue
+                if same_bundle and record.get("status") == "complete" and prior.get("status") != "complete":
+                    existing[key] = copy.deepcopy(record)
+                    continue
+                if prior.get("recorded_at_utc", "") > record.get("recorded_at_utc", ""):
+                    continue
+            existing[key] = copy.deepcopy(record)
+    return result
+
+
 ACTION = re.compile(
     r"\b(?:shall|must|prohibit\w*|restrict\w*|permit\w*|exempt\w*|suspend\w*|"
     r"extend\w*|adopt\w*|approv\w*|requir\w*|propos\w*|amend\w*|rescind\w*|"

@@ -1342,7 +1342,11 @@ jobs:
                       base = {}
               else:
                   base = {}
-              merged = merge(base, pending)
+              if pending_path.name == "khs_policy_source_contract_state.json":
+                  from scripts.khs_policy_source_contract import merge_persisted_state
+                  merged = merge_persisted_state(base, pending)
+              else:
+                  merged = merge(base, pending)
               target.parent.mkdir(parents=True, exist_ok=True)
               target.write_text(
                   json.dumps(merged, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
