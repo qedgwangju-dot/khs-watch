@@ -209,6 +209,8 @@ class PolicyDocumentFactsTests(unittest.TestCase):
         workflow = (facts.ROOT / ".github/workflows/khs-policy-watch.yml").read_text(encoding="utf-8")
         watch_condition = workflow.split("\n  watch:\n", 1)[1].split("runs-on:", 1)[0]
         self.assertIn("github.event_name != 'pull_request'", watch_condition)
+        contract_step = workflow.split("- name: Verify policy Telegram delivery contract", 1)[1].split("- name:", 1)[0]
+        self.assertIn("KHS_POLICY_DEC31_CORRECTIONS: 'false'", contract_step)
 
 
 if __name__ == "__main__":
