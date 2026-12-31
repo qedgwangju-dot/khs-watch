@@ -69,8 +69,8 @@
       "comparable_75pct_refresh_public": false
     }
   },
-  "updated_at_kst": "2026-12-31T16:27:45+09:00",
-  "last_scan_count": 2,
+  "updated_at_kst": "2027-01-01T00:50:39+09:00",
+  "last_scan_count": 3,
   "semi_300mm_track_version": 2,
   "sumco_wafer_squeeze": {
     "sent_fact_keys": [
@@ -132,7 +132,7 @@
     "issuer_index_checked": true
   },
   "last_eligible_count": 0,
-  "last_held_count": 0,
+  "last_held_count": 1,
   "seen_fingerprints": [
     "0019cdab9a0331a8004d480e",
     "03a4163d4639262168316107",
@@ -248,6 +248,7 @@
     "82b9b5242dc33c12f0d9a188",
     "846034484cc2e5ff3727fde9",
     "846bbd882e0e9a816620df55",
+    "86ce989d5b8b89686e8aead8",
     "89979554038b49f3775d62b2",
     "89e73411422b9d710eee6410",
     "8a4a6ce19f6855ac50fd3c6e",
@@ -350,7 +351,14 @@
   "delivered_event_keys": [
     "taiwan|diversification|TSMC|arizona"
   ],
-  "last_held": [],
+  "last_held": [
+    {
+      "event_key": "taiwan|diversification|TSMC|arizona",
+      "source": "East Asia Forum",
+      "reason": "출처 신뢰도 부족",
+      "published_kst": "2026-12-31T20:00:00+09:00"
+    }
+  ],
   "last_successful_delivery_kst": "2026-11-25T21:46:58+09:00",
   "telegram_message_ids": [
     565
