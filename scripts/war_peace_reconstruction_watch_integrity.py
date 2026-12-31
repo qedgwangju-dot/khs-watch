@@ -68,6 +68,15 @@ for _i, _query in enumerate(watch.QUERIES):
 # Small, independent publisher feeds for current Ukraine and Baltic/NATO
 # events. These are separate discovery scopes, not replacements or equivalent
 # coverage for any blocked Google News query.
+# Keep independent local reporting useful even while search providers are blocked.
+# These are candidate filters only; the existing relevance, event-stage,
+# publication-time and delivery gates still decide what can be sent.
+_UKRAINE_FEED_ACTOR = r'\b(?:zelensk\w*|ukrain\w*|kyiv|russia\w*|putin|kremlin|odes[as]a|kharkiv|kherson|zaporizhzhia|donetsk|donbas|crimea|lviv|sumy)\b'
+_UKRAINE_FEED_EVENT = r'\b(?:peace|cease[- ]?fire|truce|negotiat\w*|diplomac\w*|talks?|front[- ]?lines?|halt\s+fighting|stop\s+fighting|attacks?|strik\w*|shell\w*|bombard\w*|missiles?|drones?|air\s+defen[cs]e|invasion|occupation|offensive|counteroffensive|military|sanctions?|reconstruction|rebuilding|power\s+outage\w*|energy\s+infrastructure|prisoner\s+exchange)\b'
+_UKRAINE_FEED_RELEVANT = (
+    _UKRAINE_FEED_ACTOR + r'.{0,160}' + _UKRAINE_FEED_EVENT + '|'
+    + _UKRAINE_FEED_EVENT + r'.{0,160}' + _UKRAINE_FEED_ACTOR
+)
 _DIRECT_PUBLISHER_FEEDS = {
     'direct-ukraine-president-rss': (
         'https://www.president.gov.ua/en/rss/news/all.rss', 'President of Ukraine',
@@ -78,22 +87,17 @@ _DIRECT_PUBLISHER_FEEDS = {
     # website. Do not change the identity or route of a denied provider.
     'direct-pravda-english-rss': (
         'https://www.pravda.com.ua/eng/rss/view_news/', 'Ukrainska Pravda',
-        r'\b(?:zelensk\w*|ukrain\w*|kyiv|russia\w*|putin|kremlin)\b'
-        r'.{0,160}\b(?:peace|cease[- ]?fire|truce|negotiat\w*|diplomac\w*|'
-        r'talks?|front[- ]?lines?|halt\s+fighting|stop\s+fighting)\b|'
-        r'\b(?:peace|cease[- ]?fire|truce|negotiat\w*|diplomac\w*|talks?|'
-        r'front[- ]?lines?)\b.{0,160}\b(?:zelensk\w*|ukrain\w*|kyiv|russia\w*|putin|kremlin)\b'),
+        _UKRAINE_FEED_RELEVANT),
     'direct-kyiv-independent-rss': (
         'https://kyivindependent.com/news-archive/rss/', 'The Kyiv Independent',
-        r'\b(?:zelensk\w*|ukrain\w*|kyiv|russia\w*|putin|kremlin)\b'
-        r'.{0,160}\b(?:peace|cease[- ]?fire|truce|negotiat\w*|diplomac\w*|'
-        r'talks?|front[- ]?lines?|halt\s+fighting|stop\s+fighting)\b|'
-        r'\b(?:peace|cease[- ]?fire|truce|negotiat\w*|diplomac\w*|talks?|'
-        r'front[- ]?lines?)\b.{0,160}\b(?:zelensk\w*|ukrain\w*|kyiv|russia\w*|putin|kremlin)\b'),
+        _UKRAINE_FEED_RELEVANT),
     'direct-aljazeera-rss': (
         'https://www.aljazeera.com/xml/rss/all.xml', 'Al Jazeera',
         r'\b(?:zelensk\w*|ukrain\w*|kyiv|russia\w*|putin|kremlin|iran\w*|hormuz|'
-        r'israel\w*|gaza|houthi\w*)\b'),
+        r'israel\w*|gaza|houthi\w*|palestin\w*|west\s+bank|leban\w*|beirut|'
+        r'hezbollah|hizbollah|yemen\w*|red\s+sea|bab[- ]el[- ]mandeb|'
+        r'tehran|iraq\w*|syria\w*|saudi\w*|qatar\w*|oman\w*|'
+        r'kuwait\w*|bahrain\w*|united\s+arab\s+emirates|uae)\b'),
     'direct-err-news-rss': (
         'https://news.err.ee/rss', 'ERR News',
         r'\b(?:russia\w*|ukrain\w*|nato|poland|polish|finland|finnish|'

@@ -518,6 +518,35 @@ class TwoColorTests(unittest.TestCase):
         for query in ('direct-pravda-english-rss', 'direct-kyiv-independent-rss', 'direct-aljazeera-rss'):
             self.assertIn(query, priority)
 
+    def test_direct_publishers_do_not_drop_existing_conflict_regions_or_current_actions(self):
+        from xml.sax.saxutils import escape
+        cases = (
+            ('direct-pravda-english-rss', 'Russian drone attacks damage energy infrastructure in Kyiv', 'Kyiv museum opens new exhibition'),
+            ('direct-kyiv-independent-rss', 'Missile strikes reported in Kharkiv', 'Ukraine wins international chess tournament'),
+            ('direct-aljazeera-rss', 'Lebanon reports ceasefire violations', 'Champions League football results'),
+            ('direct-aljazeera-rss', 'Yemen warns of renewed Red Sea shipping restrictions', 'Champions League football results'),
+            ('direct-aljazeera-rss', 'Qatar calls for renewed peace negotiations', 'Champions League football results'),
+        )
+        for query, relevant, unrelated in cases:
+            with self.subTest(query=query, title=relevant):
+                url, source, _ = stage._DIRECT_PUBLISHER_FEEDS[query]
+                host = '/'.join(url.split('/', 3)[:3])
+                def item(title, suffix):
+                    return ('<item><title>' + escape(title) + '</title><link>'
+                            + host + '/' + suffix + '</link>'
+                            + '<pubDate>Thu, 31 Dec 2026 11:00:00 GMT</pubDate></item>')
+                raw = ('<rss version="2.0"><channel><title>' + escape(source)
+                       + '</title>' + item(relevant, 'relevant') + item(unrelated, 'unrelated')
+                       + '</channel></rss>').encode()
+                with patch.object(self.watch, 'req', return_value=raw) as request:
+                    rows, error = self.watch.google_news(query)
+                request.assert_called_once_with(url)
+                self.assertIsNone(error)
+                self.assertEqual([row['title_original'] for row in rows], [relevant])
+                self.assertEqual(rows[0]['link'], host + '/relevant')
+                self.assertFalse(rows[0]['body_verified'])
+        self.assertEqual(self.watch.STATE.read_bytes(), self.state_before)
+
     def test_nov30_mediator_response_distinct_and_preserves_confirmed_delivery(self):
         from email.utils import format_datetime
         at = dt.datetime(2026, 11, 30, 8, 9, tzinfo=self.watch.KST)
