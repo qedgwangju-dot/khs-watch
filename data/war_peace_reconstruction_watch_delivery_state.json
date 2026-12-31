@@ -410,6 +410,39 @@
       "chunk_count": 1,
       "confirmed_at_kst": "2026-12-31T12:30:11+09:00",
       "state_applied_at_kst": "2026-12-31T12:30:14+09:00"
+    },
+    "52955912180:1:76e29bdfdbe0cde70afbe73d8244fd2b001483f9c99de50dd65f1a1ef6e8f1e8": {
+      "status": "intent",
+      "bot_username": "khs887900887900_bot",
+      "article_ids": [
+        "a8d69033265dba705d23",
+        "cd4ff5f5a66a0269bf1f",
+        "ffeb3fbfc96a0e3bc982",
+        "cdb3b8468b6ea3a76930"
+      ],
+      "source_urls": [
+        "https://kyivindependent.com/russian-attacks-kill-at-least-2-injure-37-across-ukraine-as-us-monitored-new-years-ceasefire-begins/",
+        "https://news.google.com/rss/articles/CBMiW0FVX3lxTFA1X3hWNDR1OVJSMDgtNXMxWk9kcDVQTkZGX3NmcFVXV2pqUUwwN01SaHZabnBwTnpNdl9MNFFMR1UybXFSbVZOUzE1ZmNxNjBndk5weWFlcjVnNTTSAWBBVV95cUxOMDV0dlhlT3o3ckFzdF8zRmMyTFUwbWNJdE5PbGZGQ3dUeWk1c0NKeThGNEZYRUJxcG11d0V5Vjdwd3NKTVhNejZIUXR6NG5QbWFmYzA1YUJTZTRoeHpsak8?oc=5",
+        "https://news.google.com/rss/articles/CBMiW0FVX3lxTFBtSWZ4bTFJOGRnbm1fSnlPc1E1MVE3SVRyU2t6VTM0LWN2UlhubzJITExXaFg1NGZkWVowaUN0RDVpekd6VHF3dFBGdmVRWEo1d0tXV3JDQlhEeTTSAWBBVV95cUxQQm9NdXpucDFIWEV6WFRBeUcyQlNLZ1ZHMkhiSnU1TWxqUkVXaE9xRTFQYUZZTEdIR1FlOHNiVDBnRDFidm5lQlVQT1k0VHdwTHdPSmZWd2ZxdWxzY3Q5SGU?oc=5",
+        "https://news.google.com/rss/articles/CBMibEFVX3lxTE1GanhFVl9zR1V4elhXYmszRzBjLU8tRk1wVzgzUkNCWGRsMFNWSnhvVk1DWERBLVdMUGkwaHU5X2dlb29vbWhTbE1VRm9XSzNmVkp5NllQTnpYc2ZfWTlHSEVaTUwtU19ENW1GSA?oc=5"
+      ],
+      "aliases": {},
+      "kind": "war_situation_alert_partial",
+      "source_coverage_complete": false,
+      "incident": null,
+      "ops_warning_at": null,
+      "ops_state": null,
+      "alert_sha256": "76e29bdfdbe0cde70afbe73d8244fd2b001483f9c99de50dd65f1a1ef6e8f1e8",
+      "pending_sha256": "a484d93453a5dc79d41dfd9763d43973a3b9c742211d6178f28f73e944178918",
+      "evidence_sha256": "3a08cce2d7b942bc4b67b9b1cd260075a674f5671ed3358b71a08ba27f41d332",
+      "chunks": [],
+      "message_ids": [],
+      "target_chat_verified": false,
+      "created_at_kst": "2026-12-31T20:29:40+09:00",
+      "run_id": "52955912180",
+      "run_attempt": "1",
+      "code_sha": "b57023a6f7fb17a3d2a4683400c512f770b6a375",
+      "chunk_count": 1
     }
   }
 }
