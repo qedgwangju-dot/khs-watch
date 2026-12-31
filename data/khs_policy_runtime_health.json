@@ -4,16 +4,7 @@
   "westinghouse_equity_single_owner": "khs-us-investment-telegram-watch.yml",
   "policy_equity_governance_alert_present": false,
   "nuclear_policy_alert_file_present": false,
-  "delivery_confirmation_present": true,
-  "message_ids": [
-    {
-      "route": "policy",
-      "message_id": 839
-    },
-    {
-      "route": "policy",
-      "message_id": 840
-    }
-  ],
-  "validated_at": "2026-12-31T07:42:36.614346+00:00"
+  "delivery_confirmation_present": false,
+  "message_ids": [],
+  "validated_at": "2026-12-31T07:45:55.632039+00:00"
 }
