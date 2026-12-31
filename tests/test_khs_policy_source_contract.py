@@ -156,6 +156,29 @@ class SourceContractTests(unittest.TestCase):
         right = c.build_contract({"link": URL}, self.root, changed, lambda x: x)
         self.assertFalse(c.same_event(left, right))
 
+    def test_publisher_timestamp_does_not_make_a_new_policy_event(self):
+        def with_stamp(stamp):
+            def fetch_stamped(url, folder):
+                doc = document(url)
+                doc["published"] = stamp
+                doc["blocks"].append(("", stamp[:10].replace("-", "/") + " 来源：发布机构"))
+                return doc
+            return fetch_stamped
+        a = c.build_contract({"link": URL}, self.root, with_stamp("2026-12-30T12:00:00Z"), lambda x: x)
+        b = c.build_contract({"link": "https://example.gov/reprint"}, self.root,
+                             with_stamp("2027-01-01T10:00:00Z"), lambda x: x)
+        self.assertTrue(c.same_event(a, b))
+        self.assertNotEqual(a["sections"]["timeline"], b["sections"]["timeline"])
+
+    def test_changed_effective_date_remains_material(self):
+        a = self.contract()
+        def changed(url, folder):
+            doc = document(url)
+            doc["blocks"].append(("Dates", "2027년 2월 1일부터 새 규정을 시행합니다."))
+            return doc
+        b = c.build_contract({"link": URL}, self.root, changed, lambda x: x)
+        self.assertFalse(c.same_event(a, b))
+
     def test_cross_lane_reprint_sends_once(self):
         report = self.prepare(other_lane=True)
         self.assertEqual(len(report["lanes"]), 1)
