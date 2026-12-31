@@ -733,6 +733,10 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && env.KHS_FCC_ACAM_CORRECTION == 'true'
         run: python scripts/khs_fcc_acam_correction.py
 
+      - name: Capture late manual supplements for the same source contract
+        if: always()
+        run: python scripts/khs_policy_source_contract.py --capture-supplements
+
       - name: Apply Telegram delivery quality guard
         if: always()
         run: python scripts/khs_telegram_delivery_guard.py

@@ -216,6 +216,30 @@ class SourceContractTests(unittest.TestCase):
     def test_tracking_parameters_do_not_create_new_identity(self):
         self.assertEqual(c.canonical_url(URL + "?utm_source=a"), c.canonical_url(URL + "?utm_source=b"))
 
+    def test_real_reference_parameter_and_http_are_preserved(self):
+        self.assertEqual(c.canonical_url("http://example.gov/doc?ref=123&utm_source=x"), "http://example.gov/doc?ref=123")
+
+    def test_late_manual_supplement_is_captured_without_replacing_other_candidates(self):
+        self.prepare()
+        before = c.read_json(self.root / "out/khs_policy_source_candidates.json", {})
+        (self.root / "out/khs_fcc_acam_correction_alert.md").write_text(
+            "1. 보충 정책\n- 출처: [원문](https://www.fcc.gov/new-notice)", encoding="utf-8")
+        c.capture(self.root, supplements_only=True)
+        after = c.read_json(self.root / "out/khs_policy_source_candidates.json", {})
+        self.assertEqual(after["khs_policy_watch"], before["khs_policy_watch"])
+        self.assertEqual(after["khs_fcc_acam_correction"]["items"][0]["link"], "https://www.fcc.gov/new-notice")
+
+    def test_currency_annotation_preserves_original_amount_and_condition(self):
+        from scripts.khs_policy_telegram_formatter import _convert_text
+        fact = "미 정부는 2만2000달러 이상의 전력망 장비 조달에 조건을 적용합니다."
+        changed, codes = _convert_text(fact, {"USD": {"value": 1400}})
+        self.assertEqual(codes, {"USD"})
+        self.assertIn("약", changed)
+        lane = {"contracts": [{"pairs": [{"korean": fact}], "url": URL}]}
+        c.require_final_fields(lane, [changed + "\n" + URL])
+        with self.assertRaisesRegex(RuntimeError, "field_lost"):
+            c.require_final_fields(lane, [changed.replace("이상", "미만") + "\n" + URL])
+
     def test_private_source_rejected(self):
         for url in ("http://127.0.0.1/", "http://10.1.2.3/", "file:///tmp/source"):
             with self.assertRaises(ValueError):

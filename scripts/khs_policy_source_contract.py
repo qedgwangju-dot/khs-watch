@@ -134,8 +134,8 @@ def canonical_url(url: str) -> str:
     if private:
         raise ValueError("non_public_source_url")
     query = [(k, v) for k, v in parse_qsl(parsed.query, keep_blank_values=True)
-             if not k.lower().startswith("utm_") and k.lower() not in {"oc", "guccounter", "ref"}]
-    return urlunsplit(("https", parsed.netloc.lower(), parsed.path.rstrip("/"), urlencode(sorted(query)), ""))
+             if not k.lower().startswith("utm_") and k.lower() not in {"oc", "guccounter"}]
+    return urlunsplit((parsed.scheme, parsed.netloc.lower(), parsed.path.rstrip("/"), urlencode(sorted(query)), ""))
 
 
 class PolicyHTML(HTMLParser):
@@ -557,10 +557,12 @@ def render_contract(contract: dict, index: int) -> str:
     return "\n".join(lines)
 
 
-def capture(root: Path) -> None:
+def capture(root: Path, *, supplements_only=False) -> None:
     out = root / "out"
-    snapshot = {}
+    snapshot = read_json(out / "khs_policy_source_candidates.json", {}) if supplements_only else {}
     for name, title_name, route in LANES:
+        if supplements_only and name not in {"khs_fcc_satellite_agenda", "khs_fcc_acam_correction"}:
+            continue
         alerts = read_json(out / (name + "_alerts.json"), [])
         body_file = out / (name + "_alert.md")
         body = body_file.read_text(encoding="utf-8") if body_file.exists() else ""
@@ -571,8 +573,9 @@ def capture(root: Path) -> None:
                 if urls:
                     alerts.append({"link": urls[0], "title": block.splitlines()[0]})
         snapshot[name] = {"items": alerts, "title_name": title_name, "route": route}
-    extra = read_json(out / "khs_trusted_source_candidates.json", [])
-    snapshot["khs_trusted_policy_news"]["items"].extend(extra)
+    if not supplements_only:
+        extra = read_json(out / "khs_trusted_source_candidates.json", [])
+        snapshot["khs_trusted_policy_news"]["items"].extend(extra)
     write_json(out / "khs_policy_source_candidates.json", snapshot)
 
 
@@ -617,7 +620,8 @@ def run(root: Path = ROOT, *, fetch=fetch_document, translator=translate, budget
                     if spec:
                         # Existing verified profiles still carry per-run raw-source evidence.
                         records = item.get("document_fact_evidence") or []
-                        if not verified_spec(item) or not records or not all(current_record(r) for r in records if r.get("sha256")):
+                        successful_records = [r for r in records if r.get("sha256")]
+                        if not verified_spec(item) or not successful_records or not all(current_record(r) for r in successful_records):
                             item = verify_live(spec)
                             if not item:
                                 raise ValueError("verified_profile_evidence_missing")
@@ -796,8 +800,11 @@ def confirm(root: Path, lane: dict, receipt: dict, parts: list[str], route: str)
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--capture", action="store_true")
+    parser.add_argument("--capture-supplements", action="store_true")
     options = parser.parse_args()
     if options.capture:
         capture(ROOT)
+    elif options.capture_supplements:
+        capture(ROOT, supplements_only=True)
     else:
         run()
