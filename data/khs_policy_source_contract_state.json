@@ -313,7 +313,7 @@
   "pending": {
     "104849bc3a0aa5510150faa734488ede2c0a6f125ae001f684ad857de4cab817": {
       "candidate": {
-        "age_hours": 20.131458064999997,
+        "age_hours": 20.465296765555557,
         "body_verified": true,
         "fingerprint": "db615647e9cf6223",
         "impacts": [
@@ -363,7 +363,7 @@
     },
     "1c505f96ad933e6f64d29bc674429e791235a163695267bac3ab6d9d73e8815d": {
       "candidate": {
-        "age_hours": 59.131458065000004,
+        "age_hours": 59.46529676555556,
         "counter": "FCC 문서라도 회의 공지, 데이터 수집, 보고 양식 정비는 고충격 재료가 아닐 수 있습니다.",
         "decision_answer": "시간표, 수급",
         "decision_classification": "시간표, 수급",
@@ -427,7 +427,7 @@
     },
     "50d2cdedde492f835be6eddf662ffdeb70eb1ab94d583f71bcfe629eab1167b3": {
       "candidate": {
-        "age_hours": 36.438402509444444,
+        "age_hours": 36.772241210000004,
         "body_verified": true,
         "counter": "FCC 문서라도 회의 공지, 데이터 수집, 보고 양식 정비는 고충격 재료가 아닐 수 있습니다.",
         "decision_answer": "시간표, 수급",
@@ -639,7 +639,7 @@
     },
     "a24ac1b0bc27d1b367c2a12a6d7718003975b6c684622786e6c53b5a3f7094a2": {
       "candidate": {
-        "age_hours": 59.131458065000004,
+        "age_hours": 59.46529676555556,
         "counter": "FCC 문서라도 회의 공지, 데이터 수집, 보고 양식 정비는 고충격 재료가 아닐 수 있습니다.",
         "decision_answer": "시간표, 수급",
         "decision_classification": "시간표, 수급",
@@ -695,7 +695,7 @@
     },
     "a8d7fde1f7572f910b979c0834c79034df03c6cef5ab077659df99786716a29a": {
       "candidate": {
-        "age_hours": 44.131458065000004,
+        "age_hours": 44.46529676555556,
         "counter": "인사 발표만으로 예산·법안·규제 시행이 확정된 것은 아닙니다.",
         "decision_answer": "시간표",
         "decision_classification": "시간표",
@@ -822,6 +822,27 @@
       "lane": "khs_policy_watch",
       "reason": "translation_numeric_fidelity",
       "status": "delivered"
+    },
+    "b652aedbe63f5c79b03a74297497dcf4833300c3ce3dc9f57e56b8ad7f0f41df": {
+      "candidate": {
+        "fingerprint": "2123c85d931402516977e68a",
+        "items": [
+          {
+            "description": "Iran warns it is ready for return to war as Trump said to mull resuming strikes Reuters",
+            "link": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxQaU9LTlZxU2dmdEZLRnZBTWJ2RlgwZ1R4YllhUzV5NjRVN0tiTVZucGc5NXhtNVpkRjhOay1TOGt2S0d2MmVrdnR4ZHBtU3Iwa1F4MFN4TGY0dEdVWVdSV0I0Snh6UWxFR3c0Z1c3QzQ2R3BuYVMyWjYwN05BQlRjaE1DWE93SzQwUE42NnFFWE41ZlFtNzhUTTR3X3lJbkN6ZGx5NG9zUm4?oc=5",
+            "priority": 1,
+            "published_kst": "2026-12-31T19:42:30+09:00",
+            "source": "Reuters",
+            "title": "Iran warns it is ready for return to war as Trump said to mull resuming strikes - Reuters"
+          }
+        ],
+        "key": "trump_direct_policy_remarks_watch",
+        "status": "공식 확인 전",
+        "title": "트럼프 대통령 직접 발언, 시장 영향 정책 신호"
+      },
+      "lane": "khs_trusted_policy_news",
+      "reason": "fresh_source_unavailable",
+      "status": "pending"
     },
     "b6661ed3adb571f9cfbe04c544f5231cb3ba4e73b9b5392a3a9d60de8bc3a616": {
       "candidate": {
