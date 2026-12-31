@@ -38,6 +38,40 @@ def profile(spec):
 
 
 class PolicyDocumentFactsTests(unittest.TestCase):
+    def test_recovered_fact_sheet_and_order_share_one_policy_key(self):
+        first = facts.RECOVERED_SPECS[0]
+        main = facts.matching_spec({"link": first["url"]})
+        duplicate = facts.matching_spec({"link": first["supplements"][0]["url"]})
+        self.assertIs(main, duplicate)
+        self.assertEqual(facts.fingerprint(main), facts.fingerprint(duplicate))
+        self.assertNotIn(first, facts.SPECS)
+
+    def test_material_span_rejects_new_exception_even_if_old_markers_survive(self):
+        import hashlib
+        value = "Scope: all transfers prohibited. Exception: licensed aid only. End."
+        span = facts.normalize(value).split("end.")[0]
+        spec = {"key": "test", "assertions": ["all transfers prohibited", "licensed aid only"],
+                "material_spans": [{"start": "Scope:", "end": "End.", "sha256": hashlib.sha256(span.encode()).hexdigest()}]}
+        self.assertEqual(facts.source_errors(spec, [value]), [])
+        changed = value.replace("End.", "New exception: all commercial transfers. End.")
+        self.assertIn("source_0:material_conditions_changed", facts.source_errors(spec, [changed]))
+
+    def test_thermal_paper_rate_must_match_company_not_just_appear_somewhere(self):
+        spec = {"key": "test", "assertions": ["1.85", "26.74"],
+                "company_rates": [["Koehler Paper SE; Koehler Kehl GmbH", "1.85"], ["PCM", "26.74"]]}
+        good = "Koehler Paper SE; Koehler Kehl GmbH .... 1.85 PCM .... 26.74"
+        wrong = "Koehler Paper SE; Koehler Kehl GmbH .... 26.74 PCM .... 1.85"
+        self.assertEqual(facts.source_errors(spec, [good]), [])
+        self.assertEqual(len(facts.source_errors(spec, [wrong])), 2)
+
+    def test_recovered_briefs_keep_scope_exception_and_stage_limitations(self):
+        somalia, thermal = facts.RECOVERED_SPECS
+        body = str(somalia)
+        for value in ("해외 지점", "인도적 지원", "상업활동", "자동으로 면제", "이전에 맺은 계약", "발효시각·유예기간"):
+            self.assertIn(value, body)
+        for value in ("1.85%", "26.74%", "8.38%", "0.50%", "6.27%", "35일", "90일", "17:00", "최종결과", "독일산"):
+            self.assertIn(value, str(thermal))
+
     def test_all_six_documents_have_distinct_event_identity(self):
         self.assertEqual(len(facts.SPECS), 6)
         profiles = [profile(spec) for spec in facts.SPECS]

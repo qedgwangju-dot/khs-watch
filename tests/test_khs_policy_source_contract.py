@@ -90,6 +90,65 @@ class SourceContractTests(unittest.TestCase):
         self.assertEqual(c.numbers("December 30,2026"), {"12", "30", "2026"})
         self.assertEqual(c.numbers("$1,200.50 and 20,000 units"), {"1,200.50", "20,000"})
 
+    def test_modal_may_is_not_a_fifth_month_or_missing_number(self):
+        self.assertEqual(c.numbers("The Secretary may issue licenses. May the agency act?"), set())
+        self.assertEqual(c.numbers("May 6, 2027; in May 2028 the agency may act."), {"5", "6", "2027", "2028"})
+        self.assertEqual(c.validate_translation("The Secretary may issue licenses.", "장관은 허가를 발급할 수 있습니다."),
+                         "장관은 허가를 발급할 수 있습니다.")
+        with self.assertRaisesRegex(ValueError, "translation_numeric_fidelity"):
+            c.validate_translation("The tariff is 15% from May 6, 2027.", "2027년 5월 6일부터 30% 관세입니다.")
+
+    def test_remittance_prohibition_is_a_financial_policy(self):
+        doc = document("https://www.whitehouse.gov/fact-sheets/transfer-order")
+        doc["title"] = "Ending Money Transfers to Somalia"
+        doc["blocks"] = [("", "The Order prohibits direct or indirect remittances to Somalia from or through the United States."),
+                         ("", "Humanitarian assistance requires Treasury authorization.")]
+        self.assertIn("remittances", c.material_blocks(doc)["core"][0])
+
+    def test_reviewed_identity_tracks_original_not_korean_copyediting(self):
+        from scripts.khs_policy_document_facts import RECOVERED_SPECS
+        spec = copy.deepcopy(RECOVERED_SPECS[0])
+        before = c.profile_source_units(spec, [spec["core"]])
+        self.assertEqual(before, c.profile_source_units(spec, ["같은 사실을 더 읽기 쉽게 정리한 문장입니다."]))
+        spec["material_spans"][0]["sha256"] = "changed-original-conditions"
+        self.assertNotEqual(before, c.profile_source_units(spec, [spec["core"]]))
+
+    def test_http_200_access_screen_uses_public_govinfo_copy(self):
+        url = "https://www.federalregister.gov/documents/2026/12/30/2026-26501/thermal-paper-from-germany"
+        title = "Thermal Paper From Germany: Preliminary Results of Antidumping Duty Administrative Review"
+        raws = [b"<title>Request Access</title><h1>Request Access</h1><p>Your request was flagged. Complete the CAPTCHA.</p>",
+                ("<title>Federal Register Volume 91</title><pre>" + title + "\n\nAGENCY: Department of Commerce.\n\n"
+                 "The Department of Commerce announces preliminary antidumping duty administrative review results for thermal paper from Germany.\n\n"
+                 "Koehler Paper SE: 1.85 percent. The final result will govern deposits.</pre>").encode()]
+        def fresh(address, folder, index):
+            raw = raws[index]
+            path = folder / f"source-{index}.raw"
+            path.write_bytes(raw)
+            return raw.decode(), {"url": address, "status": 200, "raw_path": str(path),
+                                  "final_url": "https://unblock.federalregister.gov/" if index == 0 else address}
+        with patch.object(c, "fetch_evidence", side_effect=fresh) as retrieve:
+            doc = c.fetch_single_document(url, self.root)
+        self.assertEqual(retrieve.call_count, 2)
+        self.assertEqual(doc["title"], title)
+        self.assertEqual(doc["evidence"][0]["parse_error"], "blocked_source_page")
+        self.assertIn("www.govinfo.gov", doc["url"])
+        self.assertEqual(doc["canonical_url"], url)
+
+    def test_reviewed_exclusion_is_bound_to_fresh_content_not_url_forever(self):
+        doc = document("https://www.whitehouse.gov/briefings-statements/public-event")
+        decision = {"url": doc["url"], "reason": "reviewed_non_market_event", "explanation": "행사 소개",
+                    "content_digest": c.digest([c.normalize(doc["title"]), *[c.normalize(v) for _, v in doc["blocks"]]])}
+        c.write_json(self.root / "out/khs_policy_source_candidates.json", {"khs_policy_watch": {"items": [{"link": doc["url"]}]}})
+        with patch.object(c, "REVIEWED_EXCLUSIONS", [decision]):
+            result = c.run(self.root, fetch=lambda *args: doc, translator=lambda x: x)
+            self.assertEqual(len(result["excluded"]), 1)
+            self.assertEqual(result["withheld"], [])
+            self.assertEqual(result["lanes"], {})
+            state = c.read_json(self.root / c.STATE, {})
+            self.assertEqual(next(iter(state["pending"].values()))["status"], "excluded")
+            doc["blocks"].append(("", "New tariff rate of 10% applies from January 1, 2027."))
+            self.assertIsNone(c.reviewed_exclusion(doc))
+
     def test_foreign_amount_is_not_rescaled_by_translation(self):
         import io
         from urllib.parse import parse_qs, urlsplit

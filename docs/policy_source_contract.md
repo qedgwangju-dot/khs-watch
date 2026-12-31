@@ -38,6 +38,18 @@ change.
 - Source failure, translation failure, unsupported long documents, missing
   annexes and budget deferral remain recorded as pending, not sent or no news.
 - Corrupt history and missing/modified preflight manifests block sending.
+- HTTP 200 access-request pages are not documents. The collector records the
+  rejected response and may read the separately published official GovInfo copy.
+- Date normalization only treats month names as numbers in numeric dates;
+  the permission verb `may` is never converted to May (5).
+- Reviewed recovery profiles in `khs_policy_recovered_document_facts.json`
+  reuse the same original-source and delivery validators. Material-section
+  hashes and company/rate pairs must match a freshly fetched original. A changed
+  condition is held for review, not silently summarized with an old profile.
+- Reviewed non-market exclusions are separate from retrieval/translation
+  failures. They apply only when both URL and freshly parsed content match;
+  changed content is re-evaluated. Recovery profiles with material hashes use
+  the original policy content, not Korean copyediting, as delivery identity.
 
 ## Operational Evidence
 
