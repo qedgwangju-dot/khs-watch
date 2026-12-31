@@ -2635,11 +2635,17 @@
       "source": "뉴스로드",
       "published_kst": "2026-12-31T08:40:31+09:00",
       "first_seen_kst": "2026-12-31T12:36:12+09:00"
+    },
+    "b449c17d672af01f6be6a0d2": {
+      "title": "D램·낸드 가격 상승 공식 '흔들'···삼성전자·SK하이닉스 내년 실적은 - 시사저널e",
+      "source": "시사저널e",
+      "published_kst": "2026-12-31T10:32:28+09:00",
+      "first_seen_kst": "2026-12-31T15:42:25+09:00"
     }
   },
-  "updated_at_kst": "2026-12-31T12:36:12+09:00",
-  "last_scan_count": 32,
-  "last_new_count": 3,
+  "updated_at_kst": "2026-12-31T15:42:25+09:00",
+  "last_scan_count": 34,
+  "last_new_count": 1,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -2699,29 +2705,29 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-31T12:36:40+09:00",
+  "last_successful_delivery_kst": "2026-12-31T15:42:53+09:00",
   "telegram_message_ids": [
-    855,
-    856
+    857,
+    858
   ],
-  "telegram_message_id": 856,
+  "telegram_message_id": 858,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      855,
-      856
+      857,
+      858
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-31T12:36:40+09:00",
-    "alert_signature": "60477289aba5f39687821cbf65a1f79ffaf25a1c690335259f34de7f8bfd9f8d",
+    "confirmed_at_kst": "2026-12-31T15:42:53+09:00",
+    "alert_signature": "0473868984e1fdc6d3b78c1e55baa2fd35edd5848e63ac7cb9aa5feab20b9f43",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      855,
-      856
+      857,
+      858
     ],
     "photo_count": 2
   },
@@ -3940,10 +3946,10 @@
     "jpm_2027_grade": "two_dated_attributed_reports_and_user_chart_bank_original_unverified"
   },
   "last_scan_coverage": {
-    "started_at_kst": "2026-12-31T12:31:23+09:00",
+    "started_at_kst": "2026-12-31T15:37:26+09:00",
     "rss_error_count": 0,
-    "run_id": "52893505425",
-    "finished_at_kst": "2026-12-31T12:36:44+09:00",
+    "run_id": "52916365314",
+    "finished_at_kst": "2026-12-31T15:42:56+09:00",
     "complete": false,
     "source_held": true
   },
