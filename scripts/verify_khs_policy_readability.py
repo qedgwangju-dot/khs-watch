@@ -309,7 +309,7 @@ class ReadabilityTests(unittest.TestCase):
         self.assertIn("prepare_telegram_messages", workflow)
         self.assertIn("deliver_policy_parts", workflow)
         self.assertIn("out/khs_telegram_delivery_partial.json", workflow)
-        self.assertIn("state_paths=(data/khs_telegram_delivery_seen.json)", workflow)
+        self.assertIn("state_paths=(data/khs_telegram_delivery_seen.json data/khs_policy_source_contract_state.json)", workflow)
         self.assertNotRegex(workflow, r"gh api.*?/enable")
         self.assertNotRegex(workflow, r"gh workflow run.*telegram_dry_run=false")
         self.assertIn("verify_khs_policy_readability.py --write-previews", workflow)

@@ -107,7 +107,7 @@ class FccAcamExtensionTests(unittest.TestCase):
         self.assertIn("Only one manual policy supplement may be requested per run", workflow)
         self.assertIn("env.KHS_FCC_ACAM_CORRECTION != 'true' && hashFiles('out/khs_telegram_delivery_confirmed.json')", workflow)
         self.assertIn('[ "$KHS_FCC_ACAM_CORRECTION" = "true" ]', workflow)
-        self.assertIn('state_paths=(data/khs_telegram_delivery_seen.json)', workflow)
+        self.assertIn('state_paths=(data/khs_telegram_delivery_seen.json data/khs_policy_source_contract_state.json)', workflow)
 
 
 if __name__ == "__main__":
