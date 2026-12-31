@@ -24,6 +24,7 @@
     "2993e7c006c121b3e4856e32",
     "29c7afc4378154f73efc5051",
     "29d49ba6dae8687e86b1a564",
+    "2ae0be9df55ba1b3e7e5d545",
     "2b55b59670850d8219c603ff",
     "2b6299b73b599430938b56cf",
     "2fa5c8b18f72a900e5f933b4",
@@ -170,14 +171,15 @@
   "market_latest": {
     "미국": "2027-01"
   },
-  "last_scan_items": 2,
+  "last_scan_items": 3,
   "last_signal_count": 0,
   "last_alert": {
     "at_kst": "2026-10-18T15:15:07+09:00",
     "kind": "correction"
   },
-  "updated_at_kst": "2026-12-31T12:58:52+09:00",
+  "updated_at_kst": "2026-12-31T20:50:59+09:00",
   "errors": [
+    "검색: HTTPError",
     "2026-10-19 preorder improvement original publisher texts unavailable"
   ],
   "market_sku_latest": {},

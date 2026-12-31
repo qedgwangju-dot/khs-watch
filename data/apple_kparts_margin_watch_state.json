@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at_kst": "2026-12-31T12:59:00+09:00",
+  "updated_at_kst": "2026-12-31T20:51:04+09:00",
   "initial_alert_sent": true,
   "baseline_at_kst": "2026-09-27T17:05:00+09:00",
   "baseline": {
@@ -198,6 +198,7 @@
     "b9d3e2f22960d6016fbc7ca2",
     "bac44f57c9ffa75904871a3b",
     "baf5f065649ab887e7d4c4aa",
+    "bbcfb8400b03140b1a6638e2",
     "bbd8114733e3a15829b6d105",
     "bc2f79adcc5395d58a59f726",
     "bd283ea6bc9fbc4b7fce0371",
@@ -295,7 +296,7 @@
     "current_avg": 1336.35,
     "change_krw": -80.89
   },
-  "last_scan_items": 4,
+  "last_scan_items": 2,
   "last_signal_count": 0,
   "last_alert": {
     "at_kst": "2026-12-30T18:50:32+09:00",
@@ -306,10 +307,13 @@
     "semco|apple|mlcc|2026-11-29|price-cut-refusal-reported",
     "sigmaintell|memory|2027q1|2026-12-27|price-divergence"
   ],
-  "news_source_status": "complete",
-  "news_source_errors": [],
+  "news_source_status": "partial",
+  "news_source_errors": [
+    "ko:HTTPError",
+    "en:HTTPError"
+  ],
   "news_queries_attempted": 10,
-  "news_queries_successful": 10,
+  "news_queries_successful": 8,
   "mlcc_report_health": {
     "status": "already_checkpointed"
   },
