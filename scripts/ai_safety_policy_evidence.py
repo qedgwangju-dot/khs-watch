@@ -205,7 +205,10 @@ document("anthropic_security_priority_20261230","2026-12-30","Business Today(아
  ("https://www.businesstoday.in/technology/story/having-a-lead-is-pointless-if-models-can-be-stolen-anthropic-ceo-calls-for-ai-security-overhaul-576517-2026-12-31",
   "https://www.reuters.com/business/media-telecom/anthropic-saw-unsuccessful-hacking-attempts-around-same-time-google-ai-breach-2026-12-30/",
   "https://new.streetinsider.com/Reuters/Exclusive-Anthropic%2Bsaw%2Bunsuccessful%2Bhacking%2Battempts%2Baround%2Bsame%2Btime%2Bas%2BGoogle%2BAI%2Bbreach%2C%2Bperson%2Bsays/27526946.html",
-  "https://x.com/darioamodei/status/2138418069097906601"),
+  "https://x.com/darioamodei/status/2138418069097906601",
+  "https://www.channelnewsasia.com/business/exclusive-anthropic-saw-unsuccessful-hacking-attempts-around-same-time-google-ai-breach-person-says-6743631",
+  "https://www.thestatesman.com/technology/anthropic-ceo-dario-amodei-prioritises-ai-security-over-model-development-amid-cyberattack-concerns-1503680609.html",
+  "https://aa.com.tr/en/world/anthropic-to-ramp-up-cybersecurity-investments-even-at-cost-of-slower-ai-development/4176488"),
  ("December 30, 2026","security its top priority in the new year","reallocating some of our best capabilities staff","even further in January","avoided being compromised","a lot of luck","democracies must stay ahead of autocracies","IP and models can simply be stolen","even if it slows down model development","Race to the Top on security","amount of available AI R&D compute","security milestones or standards"),
  ("핵심 변화: 12/30 미국 현지 CEO 발언(한국 12/31). 2027년 보안 최우선, 최근 수개월간 핵심 AI 성능 개발 인력 재배치, 1월부터 우선순위 추가 확대.",
   "공격 대응: 앤트로픽은 이번 공격에서 침해를 피했다고 설명했으나 운에 좌우될 수 있음을 인정. 로이터 소식통은 코드·고객/직원 데이터·모델·가중치 피해 징후 없음으로 설명. 구글 공격과 동일 공격자 여부 미확인.",
@@ -234,17 +237,28 @@ def collect_anthropic_priority(doc,get):
     def has(url,markers):
         t=norm(bodies.get(url,""))
         return len(t)>100 and all(norm(x) in t for x in markers)
-    full=has(urls[0],doc["markers"])
     direct=has(urls[3],doc["markers"]) or has(urls[3],("Dec 30, 2026",)+tuple(doc["markers"][1:]))
+    # Both the dated, full quoted statement and a separately reported account
+    # of the attempted intrusion are required. A Reuters republication is
+    # the same editorial source, never an additional independent report.
+    quote_url=next((u for u in (urls[0],urls[5]) if has(u,doc["markers"])),None)
+    aa_markers=("31 December 2026","Dario Amodei","Wednesday","security its top priority in the new year","reassigned","starting in January","avoided being compromised","luck","democracies","intellectual property","even if it slows down model development","coordinated increases","legislation","computing resources","specific security milestones")
+    paraphrase_url=urls[6] if has(urls[6],aa_markers) else None
     reuters_markers=("Dec 30","Anthropic","source code","employee data","model weights","reallocating","January","security milestones or standards","could not establish whether the same actor")
-    independent=next((u for u in urls[1:3] if has(u,reuters_markers)),None)
-    if not (full or direct) or not independent:
-        return doc,None,[err for _,_,err in rows if err]+["CEO 전문 또는 독립 로이터 본문 교차 확인 부족"]
-    url=urls[3] if direct else urls[0]
-    refs=[(url,"아모데이 원문" if direct else "Business Today 인용 전문"),(independent,"로이터 본문"+(" (동일 기사 재게시)" if independent!=urls[1] else ""))]
+    independent=next((u for u in (urls[1],urls[2],urls[4]) if has(u,reuters_markers)),None)
+    if not (direct or quote_url or paraphrase_url) or not independent:
+        return doc,None,[err for _,_,err in rows if err]+["CEO 발언 본문 또는 독립 로이터 본문 교차 확인 부족"]
+    url=urls[3] if direct else (quote_url or paraphrase_url)
+    source_labels={urls[3]:"다리오 아모데이(X)",urls[0]:"Business Today(발언 전문)",urls[5]:"The Statesman(발언 전문)",urls[6]:"Anadolu Agency(발언 보도)"}
+    source_label=source_labels[url]
+    refs=[(url,source_label),(independent,"로이터 본문"+(" (CNA 동일 기사 재게시)" if independent==urls[4] else " (동일 기사 재게시)" if independent!=urls[1] else ""))]
     errors=[]
-    if not direct:errors.append("CEO X 직접 원문 조회 제한; 동일 발언 전문 및 독립 로이터 확인")
-    if independent!=urls[1]:errors.append("로이터 원주소 조회 제한; 동일 로이터 기사 재게시 본문 확인")
+    if not direct:
+        errors.append("CEO X 직접 원문 검증 제한; "+source_label+" 및 독립 로이터 본문 확인")
+    if not direct and not quote_url:
+        errors.append("발언 전문 미확인; Anadolu의 상세 보도와 로이터 대조")
+    if independent!=urls[1]:
+        errors.append("로이터 원주소 검증 제한; 동일 로이터 기사 재게시 본문 확인")
     facts=list(doc["facts"])
     panels=list(doc["panels"])
     essay=has(ANTHROPIC_ESSAY,ANTHROPIC_ESSAY_MARKERS)
@@ -257,7 +271,7 @@ def collect_anthropic_priority(doc,get):
     if not road:errors.append("12/18 보안 로드맵 재조회/본문 확인 제한")
     refs.extend(((ANTHROPIC_ESSAY,essay_note),(ANTHROPIC_ROADMAP,road_note)))
     facts.extend((
-        "기존 실행("+essay_note+"): 차세대 모델 사전학습 2026년 11월 → 2027년 1월, 최소 6주 연기. 보안·정렬 강화 목적의 선제 조치로 이번 침해가 원인이 아님. 1월 목표 미달 시 추가 연기 가능, 소규모 연구는 지속.",
+        "기존 실행("+essay_note+"): 차세대 모델 사전학습 2026년 11월 → 2027년 1월, 최소 6주 연기. 보안·정렬 강화 목적의 선제 조치로 이번 공격 시도가 원인이 아님. 1월 목표 미달 시 추가 연기 가능, 소규모 연구는 지속.",
         "인력·보안("+essay_note+"): 성능팀 등 수십 명 이동, 추가 100명 초과 이동 추진(보안·정렬·모니터링·안전장치 포함). 내부 보안 문제 18,000건 초과 발견·수정(회사 설명), 신규 모델의 최초 14일간 차세대 성능 연구 활용 제한 시험.",
         "보안 목표("+road_note+"): 2027년 7월 1일, 보안 요구항목 60% 이상 완전/거의 완전 충족 및 80% 이상 대체로 충족이 달성 기준. 동일 항목의 서로 다른 충족 수준, 합산 금지. 실제 달성률·외부 감사 미공개.",
         "보안 범위: 인증·접근권한, 비밀정보 관리, 인프라·공급망·애플리케이션·사내 시스템, 탐지·대응, 물리적 시설·데이터센터 및 하드웨어/플랫폼 보호. 모델 가중치 암호화 등 목표이며 전체 적용 완료 아님.",
@@ -270,7 +284,7 @@ def collect_anthropic_priority(doc,get):
         panel("2027년 후속 확인 일정",[("1월 1일","자동화된 공격 조사 목표"),("1월 15일","AI 개발 속도 정책안/설명 목표"),("7월 1일","보안 강화 목표")],"",road_note+"; 각각 회사 목표, 시행·달성 확인 전.","timeline")
     ))
     if not direct:refs.append((urls[3],"CEO X 원문 링크(직접 조회 제한)"))
-    return dict(doc,source="Dario Amodei" if direct else doc["source"],issuer=direct,facts=tuple(facts),panels=tuple(panels),verified_links=tuple(refs)),url,errors
+    return dict(doc,source=source_label,issuer=direct,facts=tuple(facts),panels=tuple(panels),verified_links=tuple(refs)),url,errors
 
 ROADMAP_ENTRY=re.compile(r"\b(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2}),\s+(20\d{2})\s*:\s*",re.I)
 def anthropic_roadmap_updates(today,get=fetch_text):
@@ -830,6 +844,24 @@ def selftest():
     assert au==am["urls"][0] and not av["issuer"] and len(av["facts"])>len(am["facts"]) and ae
     assert any(p["rows"]==[("완전·거의 완전 충족",60),("대체로 충족",80)] for p in av["panels"])
     assert collect_one(am,lambda u:main_text if u==am["urls"][0] else "unrelated")[1] is None
+    # Real alternative paths inspected 12/31: Statesman full statement + CNA Reuters body.
+    def am_cna_fixture(u):
+        if u==am["urls"][5]:return main_text
+        if u==am["urls"][4]:return rt
+        if u==ANTHROPIC_ESSAY:return " ".join(ANTHROPIC_ESSAY_MARKERS)
+        if u==ANTHROPIC_ROADMAP:return " ".join(ANTHROPIC_ROADMAP_MARKERS)
+        raise OSError("synthetic primary unavailable")
+    fallback,source_url,fallback_errors=collect_one(am,am_cna_fixture)
+    assert source_url==am["urls"][5] and fallback["source"].startswith("The Statesman") and not fallback["issuer"]
+    assert any(link==am["urls"][4] and "CNA" in label for link,label in fallback["verified_links"])
+    assert fallback_errors and already(am,{},[{"key":am["key"],"url":am["urls"][4]}])
+    assert collect_one(am,lambda u:main_text if u==am["urls"][5] else "unrelated")[1] is None
+    assert collect_one(am,lambda u:rt if u==am["urls"][4] else "unrelated")[1] is None
+    assert collect_one(am,lambda u:main_text if u==am["urls"][5] else "Dec 30 Anthropic headline")[1] is None
+    # Secondary detailed reporting has its own markers rather than pretending to be a verbatim quote.
+    aa_fixture="31 December 2026 Dario Amodei Wednesday security its top priority in the new year reassigned starting in January avoided being compromised luck democracies intellectual property even if it slows down model development coordinated increases legislation computing resources specific security milestones"
+    av2,au2,ae2=collect_one(am,lambda u:aa_fixture if u==am["urls"][6] else rt if u==am["urls"][4] else "unrelated")
+    assert au2==am["urls"][6] and av2["source"].startswith("Anadolu") and any("발언 전문 미확인" in x for x in ae2)
     assert already(am,{},[{"key":am["key"],"url":am["urls"][3]}])
     hist="Frontier Safety Roadmap Updates October 19, 2026: Moonshot R&D projects. Completed prototype. December 15, 2026: Moving toward eyes on everything. Completed security subgoal. December 18, 2026: Policy proposal on embedded third-party evaluators. Published principles. "
     old_goals=" Our goals as of December 18th, 2026 Security Target: July 1, 2027 See more on our updates page."
