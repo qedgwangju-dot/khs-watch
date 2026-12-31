@@ -205,6 +205,11 @@ class PolicyDocumentFactsTests(unittest.TestCase):
         self.assertNotIn("广告", text)
         self.assertNotIn("bad()", text)
 
+    def test_pull_request_cannot_start_live_watch(self):
+        workflow = (facts.ROOT / ".github/workflows/khs-policy-watch.yml").read_text(encoding="utf-8")
+        watch_condition = workflow.split("\n  watch:\n", 1)[1].split("runs-on:", 1)[0]
+        self.assertIn("github.event_name != 'pull_request'", watch_condition)
+
 
 if __name__ == "__main__":
     unittest.main()
