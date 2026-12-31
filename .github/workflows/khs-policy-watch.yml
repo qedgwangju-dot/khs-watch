@@ -627,6 +627,9 @@ jobs:
           PYTHONPATH=. python tests/test_polysilicon_policy_guard.py
 
       - name: Verify policy Telegram delivery contract
+        env:
+          # Fixture tests must not inherit an operator's live correction request.
+          KHS_POLICY_DEC31_CORRECTIONS: 'false'
         run: |
           PYTHONPATH=scripts:. python -m unittest tests.test_khs_policy_fact_coverage tests.test_khs_policy_document_facts -v
           python scripts/verify_khs_policy_delivery_contract.py
