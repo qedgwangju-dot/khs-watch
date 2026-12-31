@@ -569,6 +569,18 @@ def main():
         if p.exists():p.unlink()
     old=load_state()
     checked=dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+    # Reconcile only this report’s confirmed image delivery before comparison.
+    try:
+        from send_top15_buildout_images import restore_local_reference
+        old=restore_local_reference(old)
+    except Exception as exc:
+        if not old.get("projects"):raise
+        reason=f"PNG 전송 이력 확인 실패 ({type(exc).__name__})"
+        pending={**old,"last_check_status":"image_delivery_unconfirmed","image_delivery_error":reason,"last_checked_at_utc":checked}
+        PENDING.write_text(json.dumps(pending,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+        STATUS.write_text("# 미국 주요 AI 데이터센터 건설 현황 감시\n\n- "+reason+" · 기존 비교 기준 보존\n",encoding="utf-8")
+        print("::warning::epoch_top15_delivery_reference_unconfirmed=true")
+        return 0
     try:
         a=fetch(DC_URL); b=fetch(TL_URL); ps,digest=snapshot(a.text,b.text)
         if len(ps)!=len(TRACKED_NAMES):raise RuntimeError(f"Epoch tracked projects missing: {len(ps)}/{len(TRACKED_NAMES)}")

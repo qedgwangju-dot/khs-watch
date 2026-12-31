@@ -16,6 +16,8 @@ on:
       - "scripts/guard_us_time_to_power_metrics_source.py"
       - "scripts/us_data_center_cancellation_risk_watch.py"
       - "scripts/us_ai_data_center_buildout_watch.py"
+      - "scripts/render_top15_buildout_image.py"
+      - "scripts/send_top15_buildout_images.py"
       - "scripts/spacexai_neocloud_watch.py"
       - "scripts/nebius_dataone_bloom_watch.py"
       - "scripts/ai_dc_800v_power_architecture_watch.py"
@@ -74,6 +76,12 @@ jobs:
           fi
           python -m py_compile scripts/epoch_ai_dc_execution_watch.py scripts/render_epoch_ai_dc_execution_image.py scripts/send_epoch_ai_dc_execution_images.py
           python scripts/send_epoch_ai_dc_execution_images.py
+
+      - name: Validate Epoch fixed 15-site data charts and image delivery (no Telegram)
+        timeout-minutes: 5
+        run: |
+          python -m py_compile scripts/us_ai_data_center_buildout_watch.py scripts/render_top15_buildout_image.py scripts/send_top15_buildout_images.py
+          python scripts/send_top15_buildout_images.py
 
       - name: AIDC and data-center market code-push regression (no Telegram)
         run: |
@@ -721,6 +729,18 @@ jobs:
             sudo apt-get install -y --no-install-recommends fonts-noto-cjk
           fi
 
+      - name: Prepare fixed 15-site image dependencies only when its report exists
+        if: ${{ hashFiles('out/us_ai_data_center_buildout_alert.txt') != '' }}
+        timeout-minutes: 3
+        continue-on-error: true
+        run: |
+          test -s out/us_ai_data_center_buildout_alert.txt || exit 0
+          python -c 'import PIL' || python -m pip install --disable-pip-version-check Pillow
+          if [ ! -r /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc ] || [ ! -r /usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc ]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+          fi
+
       - name: Send Telegram only on meaningful changes
         id: data_center_telegram_delivery
         env:
@@ -756,9 +776,34 @@ jobs:
           ]
           sent = 0
           epoch_delivery_held = False
+          epoch_top15_delivery_held = False
 
           for p in files:
               if not p.exists() or not p.read_text(encoding="utf-8").strip():
+                  continue
+
+              if p.name == "us_ai_data_center_buildout_alert.txt":
+                  # Only the requested fixed 15-project report switches to charts.
+                  # The existing aggregate Epoch branch and all other routes stay unchanged.
+                  import sys
+                  sys.path.insert(0, str(pathlib.Path("scripts").resolve()))
+                  try:
+                      from send_top15_buildout_images import send_buildout
+                      sent += send_buildout(p, default_token, default_chat)
+                  except Exception as exc:
+                      pending_path = pathlib.Path("out/us_ai_data_center_buildout_pending_state.json")
+                      confirmed_path = pathlib.Path("data/us_ai_data_center_buildout_state.json")
+                      held = json.loads(confirmed_path.read_text(encoding="utf-8"))
+                      held["last_check_status"] = "image_delivery_unconfirmed"
+                      held["image_delivery_error"] = f"Top15 image dispatch preparation failed ({type(exc).__name__})"
+                      pending_path.write_text(json.dumps(held, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                      with pathlib.Path("out/us_ai_data_center_buildout_status.md").open("a", encoding="utf-8") as fd:
+                          fd.write("\n- 15개 프로젝트 이미지 송출 보류: 준비 단계 오류\n")
+                      print("::warning::Epoch top15 image dispatch preparation failed; prior state held.")
+                  finally:
+                      sys.path.pop(0)
+                  top15_result = json.loads(pathlib.Path("out/us_ai_data_center_buildout_pending_state.json").read_text(encoding="utf-8"))
+                  epoch_top15_delivery_held = top15_result.get("last_check_status") == "image_delivery_unconfirmed"
                   continue
 
               if p.name == "epoch_ai_dc_execution_alert.txt":
@@ -931,20 +976,6 @@ jobs:
                       token, chat = credit_token, credit_chat
                       payload["chat_id"] = credit_chat
                       route_label = "global-rates-credit"
-              elif p.name == "us_ai_data_center_buildout_alert.txt":
-                  payload["parse_mode"] = "HTML"
-                  payload["link_preview_options"] = {"is_disabled": True}
-                  payload["reply_markup"] = {
-                      "inline_keyboard": [
-                          [
-                              {"text": "📊 Epoch AI 데이터", "url": "https://epoch.ai/data/ai-data-centers"},
-                              {"text": "🛰 건설 타임라인", "url": "https://epoch.ai/data/ai-data-centers/directory"},
-                          ],
-                          [
-                              {"text": "📐 Epoch 방법론", "url": "https://epoch.ai/data/data-centers-documentation/methodology"}
-                          ],
-                      ]
-                  }
               elif p.name == "spacexai_neocloud_alert.txt":
                   payload["parse_mode"] = "HTML"
                   payload["link_preview_options"] = {"is_disabled": True}
@@ -1146,6 +1177,8 @@ jobs:
           if not sent:
               if epoch_delivery_held:
                   print("Epoch image delivery unconfirmed; no Telegram sent, prior report reference held.")
+              elif epoch_top15_delivery_held:
+                  print("Epoch top15 image delivery unconfirmed; prior report reference held.")
               else:
                   print("No meaningful change; Telegram silent.")
           PY
@@ -1287,6 +1320,7 @@ jobs:
             out/us_ai_data_center_buildout_status.md
             out/us_ai_data_center_buildout_alert.txt
             out/us_ai_data_center_buildout_pending_state.json
+            out/epoch_top15_images/*.png
             out/spacexai_neocloud_status.md
             out/spacexai_neocloud_alert.txt
             out/spacexai_neocloud_pending_state.json
