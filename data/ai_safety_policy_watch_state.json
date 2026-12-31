@@ -1,24 +1,21 @@
 {
   "initialized": true,
   "last_collection": {
-    "all_sources_verified": false,
+    "all_sources_verified": true,
     "cyber_rolling60_sources": {
       "kev": "cached_current_window",
       "nvd": "cached_current_window"
     },
     "deferred_events": 0,
     "delivery_held_events": 0,
-    "errors": [
-      "Google News 실패: 네이버클라우드 S2W 샌즈랩 LG CNS 사이버보안 AI 계약 실증 / HTTPError: HTTP Error 429: Too Many Requests",
-      "Google News 실패: \"OpenAI\" \"cybersecurity\" (revenue disclosed OR contract / HTTPError: HTTP Error 429: Too Many Requests"
-    ],
-    "google_news_queries_failed": 2,
+    "errors": [],
+    "google_news_queries_failed": 0,
     "google_news_queries_requested": 181,
-    "google_news_queries_succeeded": 179,
-    "google_news_rate_limit_429": 2,
-    "material_items": 31,
-    "new_articles": 0,
-    "new_events": 0,
+    "google_news_queries_succeeded": 181,
+    "google_news_rate_limit_429": 0,
+    "material_items": 32,
+    "new_articles": 1,
+    "new_events": 1,
     "nvd_closed_months_observed": [
       "2026-01",
       "2026-10",
@@ -81,7 +78,7 @@
     "raw_items": 373,
     "sif_new_stages": 0,
     "sif_source_status": "feed_retrieved",
-    "source_access_limited": true,
+    "source_access_limited": false,
     "si_portal_health": "정상",
     "si_portal_known_links": 2,
     "si_portal_pending_candidates": 0,
@@ -808,11 +805,11 @@
     "digest": "5f9bfa5118c4d2f0814c64eea4cb33b3e2af12cf63ba0eb919836c86322336e6",
     "name": "2026-08-10.md",
     "title": "샌드박스 생성 556,389건 · 생성 실패율 12.0% · 행동 차단 4,220,436건 · 네트워크 이벤트 27,077,441건",
-    "updated_at": "2026-12-31T12:00:54.205139+00:00",
+    "updated_at": "2026-12-31T12:19:51.280442+00:00",
     "url": "https://github.com/NVIDIA/OpenShell/blob/main/telemetry/2026-08-10.md"
   },
   "quantum_cryptanalysis_watch": {
-    "as_of_kst": "2026-12-31T21:00:54+09:00",
+    "as_of_kst": "2026-12-31T21:19:51+09:00",
     "coverage_limited": false,
     "eu": {
       "fund_target_eur": 50000000000,
@@ -1543,6 +1540,15 @@
       "source": "BNB Chain",
       "title": "BNB Chain Next Steps in Post-Quantum Security",
       "url": "https://www.bnbchain.org/en/blog/bnb-chains-next-steps-in-post-quantum-security"
+    },
+    "6a7c18c60dd01b964c6c90d6": {
+      "category": "BlueField 증분 장착·DPU 수익화",
+      "entity": "OpenAI",
+      "first_seen_at": "2026-12-31T12:19:51.280442+00:00",
+      "published_at": "2026-12-31T12:00:33+00:00",
+      "source": "OpenAI Developer Community",
+      "title": "Beyond Cognitive Organization: From AI Intention to Controlled External Agency - OpenAI Developer Community",
+      "url": "https://news.google.com/rss/articles/CBMitwFBVV95cUxPbklKZUxZYVZaMnhZVVJ6ZlV3MXFnMTVtMC1pdE1NWlJTYVBrbUJ1akN1Q0dHLW43WDNZMDR4WWhXU3NQVlRYQWNkSVRxV3ZrZUFCcjBFMUZNYm92VjlyRXpYcGhVc2YtcHJIcUxLQkdJcEdIMnRvekJsLUZvZVBvTDV2MWY3SGwycUZobDdoamJXckluV216azBKV08wX0YwdTJhbFlVOW5nbGRYbWllRHVZNjdYdmM?oc=5"
     },
     "6be3953b0593da8ece4b8c56": {
       "category": "오픈AI 브록먼 경영개편·보안사업 성장 단계",
@@ -2884,11 +2890,11 @@
       "status": "The Information 2026-10-13 reported early talks; unconfirmed"
     }
   },
-  "updated_at_kst": "2026-12-31T21:00:54+09:00",
+  "updated_at_kst": "2026-12-31T21:19:51+09:00",
   "si_portal": {
     "initialized": true,
     "version": 1,
-    "last_success_at": "2026-12-31T12:03:23.628092+00:00",
+    "last_success_at": "2026-12-31T12:21:30.973888+00:00",
     "known_links": {
       "https://www.si.gov/initiatives/education": "White House Task Force SI Education Bringing SI literacy and training to K-12 students and the teachers who guide them. Explore →",
       "https://www.si.gov/initiatives/presidential-challenge": "Presidential SI Challenge"
