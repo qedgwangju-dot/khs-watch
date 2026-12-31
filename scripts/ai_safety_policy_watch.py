@@ -3236,6 +3236,12 @@ CYBER_MARKET_QUERIES = (
     '("security patch" OR "AI security") ("service outage" OR "rollback" OR "patch deployment failure") (confirmed OR investigation OR audit)',
 )
 NEWS_QUERIES.extend(CYBER_MARKET_QUERIES)
+# Frontier-lab security investment and compute gates: actual milestones, not raw incidents.
+NEWS_QUERIES.extend((
+    '("Anthropic" OR "Dario Amodei") (security OR cybersecurity) (pretraining OR "security budget" OR "security staff" OR "training delay" OR "security milestones")',
+    '(Anthropic OR OpenAI OR Google OR "frontier AI") ("AI research compute" OR "AI R&D compute" OR "computing power") ("security standards" OR "security milestones") (bill OR legislation OR regulation)',
+    '(앤트로픽 OR 아모데이 OR AI연구소) (보안 OR 사이버보안) (사전학습 OR 학습재개 OR 보안투자 OR 인력재배치 OR 컴퓨팅 OR 입법)',
+))
 # Targeted additional discovery. Direct-body recovery below remains separate
 # from RSS headline evidence and does not relax the existing source gates.
 NEWS_QUERIES.extend((
@@ -3313,6 +3319,25 @@ def cyber_market_stage(item: dict) -> tuple[str,str] | None:
     if any(x in t for x in ("rumor","rumour","could","may ","might","plans to","expected","forecast","estimate","outlook","negotiat","no evidence","not confirmed","not signed","denies","소문","전망","추정","예정","협의","검토")):
         return None
     sig=hashlib.sha256(re.sub(r"[^a-z0-9가-힣]","",t).encode()).hexdigest()[:12]
+    # Later, concrete changes only. Dec 30 CEO statement has its own direct
+    # evidence recovery key; do not replay it as a second headline event.
+    if date>="2027-01-01" and any(x in t for x in ("security","cybersecurity","보안")):
+        if ("anthropic" in t or "amodei" in t or "앤트로픽" in t or "아모데이" in t) and not any(x in t for x in ("previously","last november","last december","기존 발언","재조명","재보도","하지 않","not resume","no resumption")):
+            for name,terms in (
+                ("training_resumed",("resumes pretraining","restarts pretraining","resumes frontier training","사전학습 재개","사전학습을 재개")),
+                ("training_delayed",("extends pretraining pause","extends training delay","delays pretraining again","사전학습 추가 연기","학습 추가 연기")),
+                ("security_budget",("discloses security budget","publishes security budget","보안 예산 공개","보안 투자액 공개")),
+                ("security_staff",("discloses security staffing","publishes security headcount","보안 인력 규모 공개","보안 인력 재배치 완료")),
+            ):
+                if any(x in t for x in terms):
+                    return "cyber_market","frontier_anthropic_"+name+"_"+date
+        if any(x in t for x in ("ai research","ai r&d","frontier ai","ai 연구","인공지능")) and any(x in t for x in ("compute","computing power","컴퓨팅","연산 자원")) and any(x in t for x in ("security standards","security milestones","보안 기준","보안 목표")):
+            for name,terms in (
+                ("bill_introduced",("introduce bill","introduces bill","bill introduced","법안 발의")),
+                ("bill_passed",("congress passes","bill passes congress","의회 통과")),
+                ("bill_effective",("signed into law","law takes effect","법률 발효")),
+            ):
+                if any(x in t for x in terms):return "cyber_market","frontier_compute_"+name+"_"+date
     # Existing OpenAI-specific milestones remain under the existing classifier.
     if ("anthropic" in t or "google" in t) and any(x in t for x in ("cyber defense","cybersecurity","security patch","cyber defence")):
         for name,terms in (
@@ -3509,6 +3534,9 @@ def rolling_report_lines(rolling):
 def cyber_market_details(stage: tuple[str,str], monthly: dict | None) -> list[str]:
     k=stage[1]
     months=(monthly or {}).get("months",{})
+    if k.startswith("frontier_"):
+        return ["• 확인 단계: 보안 강화에 따른 학습 일정·인력/예산 공개 또는 컴퓨팅 관련 법안의 구체적 절차 변화 보도. 원문 본문·발효 여부 별도 확인.",
+                "• 기존 12/30 앤트로픽 CEO의 정책 지지와 실제 집행·학습 재개·법안 발의/통과/발효를 분리. 추가 GPU 구매·공급 계약·매출 확정 아님."]
     if k=="semianalysis_20261130":
         lines=[
             "• <b>외부 전망</b>: 2027년 프런티어 AI 사이버방어 매출 500억달러 이상(약 66.24조원, 11/30 1,324.8원/달러). 확정 매출·ARR 아님.",

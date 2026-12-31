@@ -200,7 +200,114 @@ document("fsc_financial_roadmap_20261228","2026-12-28","비즈워치","금융권
  (panel("간담회 진행 단계",[("12/20 보도","12/23 개최 예정"),("12/28","간담회 실제 개최 보도"),("2027년 1월","협의체 출범 예정"),("후속","로드맵·가이드라인 확정 확인")],"","기존 예정 보도와 이번 개최 보도 비교; 예산·수주·전환 완료 아님.","timeline"),
   panel("금융권 전환 5단계",[("1","전환 준비"),("2","현황 파악"),("3","핵심 시스템 우선 전환"),("4","전면 확대"),("5","전환 완료")],"","계획 절차이며 실제 진척률은 미공개.","timeline"),
   panel("디지털자산 전환 계획",[("2027년 2분기","지갑 보안 자율규제"),("2027년 하반기","상장 심사에 보안 반영"),("2027년 4분기","통신·본인인증 우선 전환"),("2028~2030년","나머지 전산시스템 확대")],"","발표된 목표 단계; 규제 발효·실제 완료와 구분.","timeline")),False),
+
+document("anthropic_security_priority_20261230","2026-12-30","Business Today(아모데이 발언 인용)","앤트로픽 2027년 보안 최우선·AI 연구용 컴퓨팅 보안기준 연계 입법 지지",
+ ("https://www.businesstoday.in/technology/story/having-a-lead-is-pointless-if-models-can-be-stolen-anthropic-ceo-calls-for-ai-security-overhaul-576517-2026-12-31",
+  "https://www.reuters.com/business/media-telecom/anthropic-saw-unsuccessful-hacking-attempts-around-same-time-google-ai-breach-2026-12-30/",
+  "https://new.streetinsider.com/Reuters/Exclusive-Anthropic%2Bsaw%2Bunsuccessful%2Bhacking%2Battempts%2Baround%2Bsame%2Btime%2Bas%2BGoogle%2BAI%2Bbreach%2C%2Bperson%2Bsays/27526946.html",
+  "https://x.com/darioamodei/status/2138418069097906601"),
+ ("December 30, 2026","security its top priority in the new year","reallocating some of our best capabilities staff","even further in January","avoided being compromised","a lot of luck","democracies must stay ahead of autocracies","IP and models can simply be stolen","even if it slows down model development","Race to the Top on security","amount of available AI R&D compute","security milestones or standards"),
+ ("핵심 변화: 12/30 미국 현지 CEO 발언(한국 12/31). 2027년 보안 최우선, 최근 수개월간 핵심 AI 성능 개발 인력 재배치, 1월부터 우선순위 추가 확대.",
+  "공격 대응: 앤트로픽은 이번 공격에서 침해를 피했다고 설명했으나 운에 좌우될 수 있음을 인정. 로이터 소식통은 코드·고객/직원 데이터·모델·가중치 피해 징후 없음으로 설명. 구글 공격과 동일 공격자 여부 미확인.",
+  "정책 입장: 민주주의 국가의 기술 우위가 모델·지식재산권 탈취로 무의미해질 수 있다고 지적. 모델 개발이 느려져도 보안 투자 확대와 업계 공동 대응을 지지.",
+  "입법: AI 연구개발용 컴퓨팅 규모를 명확한 보안 목표·기준 충족과 연계하는 입법을 지지. 구체적 법안·상한·의무·시행일 미확정.",
+  "투자 영향: 인증·접근 통제·모델 보호·보안관제·공급망 검증·데이터센터 물리 보안 수요 가능성. 학습 일정 지연과 개발 비용 상승 위험. 추가 예산·계약·GPU 구매 감액 미공개."),
+ (panel("새로운 보안 우선순위",[("최근 수개월","개발 인력 일부 재배치"),("12/30 CEO 발언","2027년 보안 최우선"),("2027년 1월","보안 우선순위 추가 강화 계획")],"","CEO 발표 기준; 구체 인원·예산·구매 변화는 이번 발언에서 미공개.","timeline"),),False),
 )
+
+ANTHROPIC_ESSAY="https://darioamodei.com/post/we-must-pace-the-frontier-part-2"
+ANTHROPIC_ROADMAP="https://www.anthropic.com/responsible-scaling-policy/roadmap"
+ANTHROPIC_ROADMAP_BASE_DATE=dt.date(2026,12,30)
+ANTHROPIC_ESSAY_MARKERS=("November 2026","at least six weeks","from November to January","dozens of technical employees","over 100 more","over 18,000 security issues","first 14 days","not due to any safety or security incidents")
+ANTHROPIC_ROADMAP_MARKERS=("December 18th, 2026","Security Target: July 1, 2027","Leveling up across the board","at least 60% of invariants","at least 80% of invariants","Policy Target: January 15, 2027","Fully automated attack investigations","December 15, 2026","completed the security subgoal")
+
+def collect_anthropic_priority(doc,get):
+    # Two independent publishers, or the CEO's original plus independent reporting.
+    # A syndicated Reuters copy is an access fallback, not another independent source.
+    urls=doc["urls"]
+    def checked(url):
+        try:return url,get(url),None
+        except Exception as exc:return url,"",canonical(url)[0]+":"+type(exc).__name__
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        rows=list(pool.map(checked,(*urls,ANTHROPIC_ESSAY,ANTHROPIC_ROADMAP)))
+    bodies={url:body for url,body,_ in rows}
+    def has(url,markers):
+        t=norm(bodies.get(url,""))
+        return len(t)>100 and all(norm(x) in t for x in markers)
+    full=has(urls[0],doc["markers"])
+    direct=has(urls[3],doc["markers"]) or has(urls[3],("Dec 30, 2026",)+tuple(doc["markers"][1:]))
+    reuters_markers=("Dec 30","Anthropic","source code","employee data","model weights","reallocating","January","security milestones or standards","could not establish whether the same actor")
+    independent=next((u for u in urls[1:3] if has(u,reuters_markers)),None)
+    if not (full or direct) or not independent:
+        return doc,None,[err for _,_,err in rows if err]+["CEO 전문 또는 독립 로이터 본문 교차 확인 부족"]
+    url=urls[3] if direct else urls[0]
+    refs=[(url,"아모데이 원문" if direct else "Business Today 인용 전문"),(independent,"로이터 본문"+(" (동일 기사 재게시)" if independent!=urls[1] else ""))]
+    errors=[]
+    if not direct:errors.append("CEO X 직접 원문 조회 제한; 동일 발언 전문 및 독립 로이터 확인")
+    if independent!=urls[1]:errors.append("로이터 원주소 조회 제한; 동일 로이터 기사 재게시 본문 확인")
+    facts=list(doc["facts"])
+    panels=list(doc["panels"])
+    essay=has(ANTHROPIC_ESSAY,ANTHROPIC_ESSAY_MARKERS)
+    road=has(ANTHROPIC_ROADMAP,ANTHROPIC_ROADMAP_MARKERS)
+    # These dated background facts were directly verified in the Dec 31 manual review.
+    # A failed repeat fetch is reported as limited, not represented as a live confirmation.
+    essay_note="11월 CEO 기고문 본문 확인" if essay else "11월 CEO 기고문 12/31 수동 확인값·이번 자동조회 제한"
+    road_note="12/18 기준 회사 로드맵 본문 확인" if road else "12/18 기준 회사 로드맵 12/31 수동 확인값·이번 자동조회 제한"
+    if not essay:errors.append("11월 기고문 재조회/본문 확인 제한")
+    if not road:errors.append("12/18 보안 로드맵 재조회/본문 확인 제한")
+    refs.extend(((ANTHROPIC_ESSAY,essay_note),(ANTHROPIC_ROADMAP,road_note)))
+    facts.extend((
+        "기존 실행("+essay_note+"): 차세대 모델 사전학습 2026년 11월 → 2027년 1월, 최소 6주 연기. 보안·정렬 강화 목적의 선제 조치로 이번 침해가 원인이 아님. 1월 목표 미달 시 추가 연기 가능, 소규모 연구는 지속.",
+        "인력·보안("+essay_note+"): 성능팀 등 수십 명 이동, 추가 100명 초과 이동 추진(보안·정렬·모니터링·안전장치 포함). 내부 보안 문제 18,000건 초과 발견·수정(회사 설명), 신규 모델의 최초 14일간 차세대 성능 연구 활용 제한 시험.",
+        "보안 목표("+road_note+"): 2027년 7월 1일, 보안 요구항목 60% 이상 완전/거의 완전 충족 및 80% 이상 대체로 충족이 달성 기준. 동일 항목의 서로 다른 충족 수준, 합산 금지. 실제 달성률·외부 감사 미공개.",
+        "보안 범위: 인증·접근권한, 비밀정보 관리, 인프라·공급망·애플리케이션·사내 시스템, 탐지·대응, 물리적 시설·데이터센터 및 하드웨어/플랫폼 보호. 모델 가중치 암호화 등 목표이며 전체 적용 완료 아님.",
+        "다음 관문("+road_note+"): 12/15 내부 모니터링 보안 하위 목표 달성 발표(정렬은 부분 달성). 2027년 1/1 자동화된 공격 조사 목표, 1/15 AI 개발 속도 정책 제안 또는 미발표 설명, 7/1 보안 강화 목표. 목표일 경과만으로 완료 판정 금지."
+    ))
+    panels.extend((
+        panel("차세대 모델 사전학습 일정",[("2026년 11월","기존 시작 계획"),("2027년 1월","최소 6주 연기"),("추가 조건","보안·정렬 미달 시 추가 연기 가능")],"",essay_note+"; 전체 연구 중단 아님.","timeline"),
+        panel("내부 실행·기존 발표",[("수십 명","이미 인력 재배치"),("100명 초과","추가 이동 추진"),("18,000건 초과","내부 보안 문제 발견·수정"),("14일","신규 모델 성능 연구 활용 제한 시험")],"",essay_note+"; 서로 다른 단위 및 실행/계획 구분.","timeline"),
+        panel("2027년 7월 1일 보안 달성 기준",[("완전·거의 완전 충족",60),("대체로 충족",80)],"%",road_note+"; 최소 충족 기준 두 가지, 실제 달성률 아님. 합산 금지.","subset"),
+        panel("2027년 후속 확인 일정",[("1월 1일","자동화된 공격 조사 목표"),("1월 15일","AI 개발 속도 정책안/설명 목표"),("7월 1일","보안 강화 목표")],"",road_note+"; 각각 회사 목표, 시행·달성 확인 전.","timeline")
+    ))
+    if not direct:refs.append((urls[3],"CEO X 원문 링크(직접 조회 제한)"))
+    return dict(doc,source="Dario Amodei" if direct else doc["source"],issuer=direct,facts=tuple(facts),panels=tuple(panels),verified_links=tuple(refs)),url,errors
+
+ROADMAP_ENTRY=re.compile(r"\b(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2}),\s+(20\d{2})\s*:\s*",re.I)
+def anthropic_roadmap_updates(today,get=fetch_text):
+    """Read dated official update history, not the mutable goals or calendar alone.
+    Stable keys are independent of render/URL jitter. No state acknowledgement here.
+    """
+    try:
+        body=get(ANTHROPIC_ROADMAP)
+        if not all(norm(x) in norm(body) for x in ("Frontier Safety Roadmap","Updates","Our goals as of")):
+            raise ValueError("roadmap anchors missing")
+        section=re.split(r"\bUpdates\b",body,flags=re.I)[-1]
+        section=re.split(r"\bOur goals as of\b",section,maxsplit=1,flags=re.I)[0]
+        matches=list(ROADMAP_ENTRY.finditer(section))
+        if len(matches)<3:raise ValueError("dated update history not established")
+        docs=[]
+        for i,m in enumerate(matches):
+            day=dt.datetime.strptime(" ".join(m.groups()),"%B %d %Y").date()
+            if not ANTHROPIC_ROADMAP_BASE_DATE<day<=today:continue
+            line=section[m.end():matches[i+1].start() if i+1<len(matches) else len(section)].strip()
+            line=re.sub(r"\s+\d+[.)]?\s*$","",line)
+            heading=line.split(". ",1)[0][:180]
+            h=heading.casefold()
+            topics=(("leveling up across the board","보안 강화 목표"),("fully automated attack investigations","자동 공격 조사"),("eyes on everything","내부 모니터링"),("policy framework for targeting the pace","AI 개발 속도 정책"),("embedded third-party evaluators","독립 평가자"),("moonshot r&d","보안 연구개발"))
+            topic=next((label for phrase,label in topics if phrase in h),None)
+            if not topic:continue
+            low=line.casefold()
+            if not any(t in low for t in ("completed","achieved","published","released","target date","extended","delayed","revised","removed","retired","not met","did not meet","partially","new goal","will not")):continue
+            # No invented achievement rate, completed status or legal obligations.
+            # Keep the dated original change text in the report; use a neutral Korean stage label.
+            key="anthropic_roadmap_"+day.isoformat().replace("-","")+"_"+hashlib.sha256(norm(heading).encode()).hexdigest()[:12]
+            facts=("회사 공식 업데이트: "+day.isoformat()+" · "+topic+" 관련 변경 공지. 목표·일정·실제 달성 범위는 발표 문구로 판정.",
+                   "원문 변경 내용: "+line,
+                   "일정이 지났다는 사실만으로 목표 달성·법률 시행·외부 공급계약을 확정하지 않음.")
+            docs.append(dict(document(key,day.isoformat(),"Anthropic","앤트로픽 "+topic+" 공식 후속 업데이트",(ANTHROPIC_ROADMAP,),("Frontier Safety Roadmap",),facts,(panel("공식 업데이트 시점",[(day.isoformat(),topic+" 변경 공지")],"","원문 기준; 실제 완료 범위는 상세 내용 확인.","timeline"),)),match_url=False))
+        return docs,"retrieved_dated_update_history",[]
+    except Exception as exc:
+        return [],"source_access_or_parse_failed",["앤트로픽 공식 보안 로드맵 조회 제한: "+type(exc).__name__]
 
 def collect_fsc_roadmap(doc,get):
     """One meeting, not one event per article. Check two distinct publishers.
@@ -273,6 +380,8 @@ def valid_body(doc,body,url=None):
     return len(t)>100 and any(all(norm(s) in t for s in group) for group in (markers,)+tuple(doc.get("alternate_markers",())))
 
 def collect_one(doc,get=fetch_text):
+    if doc["key"].endswith("anthropic_security_priority_20261230"):
+        return collect_anthropic_priority(doc,get)
     if doc["key"].endswith("fsc_financial_roadmap_20261228"):
         return collect_fsc_roadmap(doc,get)
     errors=[]
@@ -318,7 +427,17 @@ def enrich():
     for doc in eligible[remaining:]:health[doc["key"]]="deferred_no_checkpoint"
     with ThreadPoolExecutor(max_workers=5) as pool:
         observed=list(pool.map(collect_one,eligible[:remaining]))
-    lines=[];panels=[];added=[];errors=[]
+    roadmap_docs,roadmap_health,roadmap_errors=anthropic_roadmap_updates(today)
+    health["anthropic_frontier_security_roadmap"]=roadmap_health
+    capacity=max(0,remaining-len(observed))
+    for rd in roadmap_docs:
+        if already(rd,{},held):health[rd["key"]]="journal_blocked_no_blind_replay"
+        elif already(rd,prior,records):health[rd["key"]]="prior_or_current_batch_record_no_replay"
+        elif capacity<=0:health[rd["key"]]="deferred_no_checkpoint"
+        else:
+            observed.append((rd,ANTHROPIC_ROADMAP,[]))
+            capacity-=1
+    lines=[];panels=[];added=[];errors=list(roadmap_errors)
     for doc,url,failures in observed:
         key=doc["key"]
         if failures:print("ai_policy_source_attempts="+key+" "+";".join(failures))
@@ -697,6 +816,37 @@ def selftest():
     assert qsec_stage(official("금융권 PQC 공동 테스트베드 구축 완료"))==("qsec_kr","financial_testbed_ready_2027-01-15")
     assert qsec_stage(official("금융권 PQC 전환 협의체 출범 예정")) is None
     assert qsec_stage(official("금융권 PQC 공동 테스트베드 구축 추진")) is None
+    am=next(d for d in DOCS if d["key"].endswith("anthropic_security_priority_20261230"))
+    main_text=" ".join(am["markers"])+" body "*40
+    rt="Dec 30 Anthropic source code employee data model weights reallocating January security milestones or standards could not establish whether the same actor "+" body "*40
+    def am_fixture(u):
+        if u==am["urls"][0]:return main_text
+        if u==am["urls"][2]:return rt
+        if u==ANTHROPIC_ESSAY:return " ".join(ANTHROPIC_ESSAY_MARKERS)
+        if u==ANTHROPIC_ROADMAP:return " ".join(ANTHROPIC_ROADMAP_MARKERS)
+        raise OSError("synthetic unavailable")
+    av,au,ae=collect_one(am,am_fixture)
+    assert au==am["urls"][0] and not av["issuer"] and len(av["facts"])>len(am["facts"]) and ae
+    assert any(p["rows"]==[("완전·거의 완전 충족",60),("대체로 충족",80)] for p in av["panels"])
+    assert collect_one(am,lambda u:main_text if u==am["urls"][0] else "unrelated")[1] is None
+    assert already(am,{},[{"key":am["key"],"url":am["urls"][3]}])
+    hist="Frontier Safety Roadmap Updates October 19, 2026: Moonshot R&D projects. Completed prototype. December 15, 2026: Moving toward eyes on everything. Completed security subgoal. December 18, 2026: Policy proposal on embedded third-party evaluators. Published principles. "
+    old_goals=" Our goals as of December 18th, 2026 Security Target: July 1, 2027"
+    future=" January 15, 2027: Policy framework for targeting the pace of AI development. We published a policy proposal. "
+    rd,rh,re_err=anthropic_roadmap_updates(dt.date(2027,1,15),lambda _:hist+future+old_goals)
+    assert len(rd)==1 and rd[0]["match_url"] is False and not re_err
+    assert not anthropic_roadmap_updates(dt.date(2027,1,15),lambda _:hist+old_goals)[0]
+    assert anthropic_roadmap_updates(dt.date(2027,1,15),lambda _:"blocked")[1]=="source_access_or_parse_failed"
+    assert not anthropic_roadmap_updates(dt.date(2027,1,1),lambda _:hist+future+old_goals)[0]
+    assert already(rd[0],{},[{"key":rd[0]["key"],"url":ANTHROPIC_ROADMAP}])
+    from scripts.ai_safety_policy_watch import cyber_market_stage
+    def future_news(t,date="2027-01-16"):
+        return {"title":t,"published_at":date+"T00:00:00+00:00","source":"Reuters","publisher_url":"https://www.reuters.com","url":"https://news.google.com/rss/articles/example"}
+    assert cyber_market_stage(future_news("Anthropic resumes pretraining after security review"))==("cyber_market","frontier_anthropic_training_resumed_2027-01-16")
+    assert cyber_market_stage(future_news("Anthropic extends pretraining pause over security"))==("cyber_market","frontier_anthropic_training_delayed_2027-01-16")
+    assert cyber_market_stage(future_news("Anthropic plans to resume pretraining after security review")) is None
+    assert cyber_market_stage(future_news("Anthropic resumes pretraining after security review","2026-12-30")) is None
+    assert cyber_market_stage(future_news("US lawmakers introduce bill tying AI research compute to security standards"))==("cyber_market","frontier_compute_bill_introduced_2027-01-16")
     assert len(explicit_pairs("신고 1,300건 → 22,300건"))==1
     assert not explicit_pairs("약 1,300건 → 22,300건 초과")
     assert not explicit_pairs("5개 → 30억원")
