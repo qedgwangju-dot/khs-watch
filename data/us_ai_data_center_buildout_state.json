@@ -3,7 +3,7 @@
   "version": 5,
   "dataset_updated": "Dec 30, 2026",
   "source_hash": "7de0e78d44237bcf00aa0a540782c484a7471ddd35a71aef6dc21ba4090fc140",
-  "snapshot_hash": "3fa65a4edfb01d4919f2ae9cf1b93471635b73ba80ec2e56e549c30125ce9df6",
+  "snapshot_hash": "658454f8cfbce50a4e69433f15072ac56505c5c3f86911c0eed8db3fcc66d72e",
   "projects": [
     {
       "name": "Microsoft Fairwater Wisconsin",
@@ -201,15 +201,15 @@
         },
         "investors": {}
       },
-      "current_mw": 0.0,
+      "current_mw": 448.0,
       "planned_mw": 1133.0,
-      "progress": 0.0,
+      "progress": 39.5,
       "completion_date": "2027-11-15",
       "completion": "2027.4Q",
-      "stage": "시운전·내부설비",
+      "stage": "부분 가동·가동 확대",
       "risk": false,
-      "source_status": "Buildings 1â3 look externally complete, with the air-cooled chillers fully installed, and surrounding yard work cleared. The many cars and trucks parked beside the buildings suggest commissioning is still underway, so weâre not counting any buildings operational yet. Buildings 4-6 shells appear complete, and Building 7 is nearly 90% roofed. This is based on high-resolution satellite imagery from this date.",
-      "mw_quality": "미래 계획 IT전력·현재 추정 0MW",
+      "source_status": "Buildings 1-3 are operational. Based on the visible progress in the October satellite image, and the expected completion date reported by [local news](https://corridorbusiness.com/scope-of-qts-data-project-in-cedar-rapids-continuing-to-grow/): âA QTS spokesperson said in July [2025] that the first phase of the project was expected to be completed in late 2026.\"",
+      "mw_quality": "현재 추정 IT전력·부분 가동/건설 병행",
       "energy_site": "Alliant Energy 계통전력 · 전용 발전원·원별 구성은 공개 확인 불가",
       "energy_future": "QTS는 청정전력 확대를 목표로 하지만 Cedar Rapids 전용 원별 계약은 미확인",
       "energy_quality": "Alliant·QTS 공식, 원별 미공개",
@@ -455,9 +455,14 @@
       "company_issues": []
     }
   ],
-  "last_changes": [],
+  "last_changes": [
+    "QTS Cedar Rapids (IA) 현재 추정 IT전력 ↑ 증가 +448MW (기존 0MW·증감률 미산출) · 0→448MW (Epoch 추정·실제 공급 증가 아님)",
+    "QTS Cedar Rapids (IA) Epoch 추정 IT전력 비율 ↑ 증가 +39.5%p · 0.0%→39.5%",
+    "QTS Cedar Rapids (IA) 공정 진전 시운전·내부설비→부분 가동·가동 확대",
+    "QTS Cedar Rapids (IA) MW 품질 미래 계획 IT전력·현재 추정 0MW→현재 추정 IT전력·부분 가동/건설 병행"
+  ],
   "source_errors": [],
-  "updated_at_utc": "2026-12-30T22:42:23+00:00",
+  "updated_at_utc": "2026-12-31T02:07:08+00:00",
   "dataset_dates": {
     "metadata": "Dec 30, 2026",
     "timeline": "Dec 30, 2026"
@@ -659,15 +664,15 @@
         },
         "investors": {}
       },
-      "current_mw": 0.0,
+      "current_mw": 448.0,
       "planned_mw": 1133.0,
-      "progress": 0.0,
+      "progress": 39.5,
       "completion_date": "2027-11-15",
       "completion": "2027.4Q",
-      "stage": "시운전·내부설비",
+      "stage": "부분 가동·가동 확대",
       "risk": false,
-      "source_status": "Buildings 1â3 look externally complete, with the air-cooled chillers fully installed, and surrounding yard work cleared. The many cars and trucks parked beside the buildings suggest commissioning is still underway, so weâre not counting any buildings operational yet. Buildings 4-6 shells appear complete, and Building 7 is nearly 90% roofed. This is based on high-resolution satellite imagery from this date.",
-      "mw_quality": "미래 계획 IT전력·현재 추정 0MW",
+      "source_status": "Buildings 1-3 are operational. Based on the visible progress in the October satellite image, and the expected completion date reported by [local news](https://corridorbusiness.com/scope-of-qts-data-project-in-cedar-rapids-continuing-to-grow/): âA QTS spokesperson said in July [2025] that the first phase of the project was expected to be completed in late 2026.\"",
+      "mw_quality": "현재 추정 IT전력·부분 가동/건설 병행",
       "energy_site": "Alliant Energy 계통전력 · 전용 발전원·원별 구성은 공개 확인 불가",
       "energy_future": "QTS는 청정전력 확대를 목표로 하지만 Cedar Rapids 전용 원별 계약은 미확인",
       "energy_quality": "Alliant·QTS 공식, 원별 미공개",
@@ -914,9 +919,11 @@
     }
   ],
   "last_reported_changes": [
-    "xAI Colossus 2 (TN) AI 장비 소유주 목록 변경: 추가 SpaceXSI / 제외 xAI · xAI → SpaceXSI (Epoch 자료 변경일 기준; 신규 계약·해지·전력 증감 확정 아님)",
-    "xAI Colossus 2 (TN) 이용 기업 목록 변경: 추가 SpaceXSI / 제외 xAI · Anthropic·Cursor·xAI·Reflection → Anthropic·Cursor·SpaceXSI·Reflection (Epoch 자료 변경일 기준; 신규 계약·해지·전력 증감 확정 아님)"
+    "QTS Cedar Rapids (IA) 현재 추정 IT전력 ↑ 증가 +448MW (기존 0MW·증감률 미산출) · 0→448MW (Epoch 추정·실제 공급 증가 아님)",
+    "QTS Cedar Rapids (IA) Epoch 추정 IT전력 비율 ↑ 증가 +39.5%p · 0.0%→39.5%",
+    "QTS Cedar Rapids (IA) 공정 진전 시운전·내부설비→부분 가동·가동 확대",
+    "QTS Cedar Rapids (IA) MW 품질 미래 계획 IT전력·현재 추정 0MW→현재 추정 IT전력·부분 가동/건설 병행"
   ],
-  "last_check_status": "no_meaningful_change",
-  "last_checked_at_utc": "2026-12-30T22:42:23+00:00"
+  "last_check_status": "new_change",
+  "last_checked_at_utc": "2026-12-31T02:07:08+00:00"
 }
