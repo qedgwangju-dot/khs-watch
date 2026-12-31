@@ -668,6 +668,13 @@ def main() -> int:
     whitehouse_count = 0
     seen: set[str] = set()
     for item in alerts:
+        if item.get("document_fact_key"):
+            ensure_explained(item)
+            key = str(item["fingerprint"])
+            if key not in seen:
+                general_alerts.append(item)
+                seen.add(key)
+            continue
         if is_whitehouse(item):
             whitehouse_count += 1
         item["sectors"] = direct_sectors(item)

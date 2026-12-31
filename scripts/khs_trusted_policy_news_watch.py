@@ -4413,6 +4413,7 @@ def alert_item_groups(rule: StoryRule, items: list[dict]) -> list[list[dict]]:
         "trump_direct_policy_remarks_watch",
         "global_extreme_heat_mortality_watch",
         "iran_hormuz_military_escalation",
+        "china_mofcom_export_controls_tariffs",
     }:
         return [[item] for item in items]
     if rule.key in {
@@ -7302,6 +7303,12 @@ def main() -> int:
         if rule.key.startswith("_disabled_"):
             continue
         items = collect_rule_items(rule, now)
+        try:
+            from khs_policy_document_facts import matching_spec, generic_reason
+        except ImportError:
+            from scripts.khs_policy_document_facts import matching_spec, generic_reason
+        # The official-policy lane owns these corrections, including media reprints.
+        items = [item for item in items if matching_spec(item) is None]
         if rule.key == "us_fcc_800mhz_uas_cellular_authorization":
             items = [item for item in items if semantic_policy_event_key(item) != "us-fcc-800mhz-uas-cellular-preview"]
         if rule.key == "trump_direct_policy_remarks_watch":
@@ -7312,6 +7319,9 @@ def main() -> int:
         for alert_items in alert_item_groups(rule, items):
             alert_items = unseen_items_for_rule(rule, alert_items, seen)
             if not alert_items:
+                continue
+            if generic_reason(story_display_title(rule, alert_items), compact_core(rule, alert_items)):
+                print(f"trusted_policy_quarantined=generic_explanation rule={rule.key}")
                 continue
             fp = story_event_fingerprint(rule, alert_items)
             if fp in seen:

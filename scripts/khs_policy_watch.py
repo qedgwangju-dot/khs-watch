@@ -22,6 +22,11 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 try:
+    import khs_policy_document_facts as document_facts
+except ImportError:
+    from scripts import khs_policy_document_facts as document_facts
+
+try:
     from khs_policy_alert_explainer import ensure_explained, explanation_lines, is_state_smr_moc_policy
     from khs_article_detail import extract_article_detail
     from khs_source_fetch import fetch_text as shared_fetch_text, record_source_failure
@@ -2040,6 +2045,9 @@ def collect_sec_filings(now: dt.datetime) -> tuple[list[dict], list[str]]:
 
 
 def classify_item(item: dict) -> dict | None:
+    fact_spec = document_facts.matching_spec(item)
+    if fact_spec:
+        return document_facts.verify_live(fact_spec)
     release_title = str(item.get("original_title") or item.get("title") or "")
     if (item.get("source") == "Federal Register presidential documents"
             and re.search(r"determination on eligibility of .+ to receive defense (?:articles|services)", release_title, re.I)
@@ -2559,7 +2567,17 @@ def main() -> int:
     now = now_kst()
     seen = load_seen()
     seen_map = seen.setdefault("seen", {})
+    requested = os.getenv("KHS_POLICY_DEC31_CORRECTIONS", "false").lower() == "true"
+    corrected = document_facts.collect_unseen(seen_map, now, requested=requested)
+    if requested:
+        # Same lane, pending ledger and receipt finalizer as scheduled delivery.
+        write_outputs(corrected, ["- Requested source-verified corrections"], now)
+        write_pending_seen(corrected, now)
+        print(f"policy_requested_corrections={len(corrected)} expected_unseen="
+              f"{sum(document_facts.fingerprint(s) not in seen_map for s in document_facts.SPECS)}")
+        return 0
     candidates, source_notes = collect_candidates(now)
+    candidates = corrected + candidates
     grid_key = hashlib.sha256(f"policy-event-v1|{GRID_SCALED_EVENT_KEY}".encode("utf-8")).hexdigest()[:16]
     if grid_key not in seen_map and not any(x.get("fingerprint") == grid_key for x in candidates):
         grid_event, grid_note = collect_grid_scaled_official(now)

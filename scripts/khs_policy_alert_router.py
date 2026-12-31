@@ -546,6 +546,9 @@ def display_source(source: object) -> str:
 
 
 def enrich_missing_context(alert: dict) -> dict:
+    if alert.get("document_fact_key"):
+        ensure_explained(alert)
+        return alert
     if is_fcc_resilient_networks_policy(alert):
         alert = dict(alert)
         alert["importance"] = "중"
@@ -818,6 +821,9 @@ def fcc_upper_c_band_auction115_detail_lines(alert: dict) -> list[str]:
 
 
 def apply_router_overrides(alert: dict) -> None:
+    if alert.get("document_fact_key"):
+        ensure_explained(alert)
+        return
     if alert.get("mofcom_index_verified") and alert.get("body_verified"):
         return  # Keep the verified original headline, without inferring its legal stage.
     if alert.get("policy_event_key") in {
@@ -1066,6 +1072,15 @@ def alert_source_family(alert: dict) -> str:
 
 
 def semantic_alert_key(alert: dict) -> str:
+    if alert.get("document_fact_key"):
+        try:
+            from khs_policy_document_facts import verified_spec
+        except ImportError:
+            from scripts.khs_policy_document_facts import verified_spec
+        spec = verified_spec(alert)
+        if not spec:
+            raise ValueError("Invalid source-bound policy event")
+        return "policy-document|" + spec["key"]
     if alert.get("fcc_sim_fraud_section") and alert.get("document_number"):
         return "fcc-compliance-notice|" + str(alert["document_number"])
     if alert.get("policy_event_key") == "us-section232-robotics-machinery-proclamation-2026-10-28":
@@ -1221,6 +1236,16 @@ def render_policy_report(alerts: list[dict], now: dt.datetime) -> str:
         alert = enrich_missing_context(alert)
         apply_router_overrides(alert)
         title = safe_title(alert)
+        if alert.get("document_fact_key"):
+            try:
+                from khs_policy_document_facts import render_lines
+            except ImportError:
+                from scripts.khs_policy_document_facts import render_lines
+            lines.extend([
+                f"## {idx}. {title}", *render_lines(alert),
+                f"- 출처: [원문]({alert['link']}) · {alert['source']} · 조회 {now:%H:%M KST}", "",
+            ])
+            continue
         lines.extend([
             f"## {idx}. [{alert.get('importance', '중')}·{alert.get('status', '확정')}] {title}",
             *compact_explanation_lines(alert),
@@ -1281,7 +1306,14 @@ def select_sendable_policy_alerts(alerts: list[dict], now: dt.datetime) -> list[
         reason = ""
         original_title = str(alert.get("title") or "").lower()
         source = str(alert.get("source") or "").lower()
-        if source.startswith("white house") and "first lady" in original_title:
+        try:
+            from khs_policy_document_facts import generic_reason
+        except ImportError:
+            from scripts.khs_policy_document_facts import generic_reason
+        generic = generic_reason(title, str(alert.get("policy_plain_summary") or ""))
+        if generic:
+            reason = generic
+        elif source.startswith("white house") and "first lady" in original_title:
             reason = "whitehouse_nonpolicy_event"
         elif is_fcc_upper_c_band_coordinator_notice(alert) and not fcc_upper_c_band_coordinator_body_verified(alert):
             reason = "fcc_upper_c_band_coordinator_body_unverified"
@@ -1321,6 +1353,11 @@ def write_policy_outputs(alerts: list[dict], now: dt.datetime) -> None:
     POLICY_ALERT_PATH.write_text(render_policy_report(alerts, now), encoding="utf-8")
     POLICY_ALERTS_JSON_PATH.write_text(json.dumps(alerts, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     top = alerts[0]
+    if all(alert.get("document_fact_key") for alert in alerts):
+        POLICY_TITLE_PATH.write_text(
+            f"정책 워치: 원문 대조 정정·보완 {len(alerts)}건\n", encoding="utf-8",
+        )
+        return
     POLICY_TITLE_PATH.write_text(
         f"KHS 정책 워치: [{top.get('importance', '중')}] {safe_title(top)[:70]}\n",
         encoding="utf-8",

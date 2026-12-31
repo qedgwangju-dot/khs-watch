@@ -246,6 +246,28 @@ def main() -> int:
     pending_seen = pending.get("seen") if isinstance(pending.get("seen"), dict) else {}
     surviving = surviving_fingerprints()
     confirmed = {key: value for key, value in pending_seen.items() if key in surviving}
+    try:
+        from khs_policy_document_facts import SPECS, fingerprint
+    except ImportError:
+        from scripts.khs_policy_document_facts import SPECS, fingerprint
+    correction_keys = {fingerprint(spec) for spec in SPECS} & set(confirmed)
+    if correction_keys:
+        try:
+            expected_title = POLICY_TITLE_PATH.read_text(encoding="utf-8").strip().removeprefix("KHS ")
+        except OSError:
+            expected_title = ""
+        title_acked = expected_title and any(
+            isinstance(item, dict) and item.get("route") == "policy" and item.get("title") == expected_title
+            for item in delivery.get("sent_titles", [])
+        )
+        message_acked = any(
+            isinstance(item, dict) and item.get("route") == "policy"
+            and type(item.get("message_id")) is int and item["message_id"] > 0
+            for item in delivery.get("message_ids", [])
+        )
+        if not (title_acked and message_acked):
+            confirmed = {key: value for key, value in confirmed.items() if key not in correction_keys}
+            print("policy_document_seen=deferred no_matching_telegram_receipt")
     dropped = sorted(set(pending_seen) - set(confirmed))
     if not confirmed:
         print(

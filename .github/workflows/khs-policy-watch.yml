@@ -3,11 +3,22 @@ name: KHS policy watch
 # live verification trigger: FCC optical transceiver 3.2T/65pct stage tracking
 
 on:
+  pull_request:
+    paths:
+      - ".github/workflows/khs-policy-watch.yml"
+      - "scripts/khs_policy_*.py"
+      - "scripts/khs_telegram_delivery_guard.py"
+      - "scripts/khs_trusted_policy_news_watch.py"
+      - "data/khs_policy_document_facts.json"
+      - "tests/test_khs_policy_*.py"
   push:
     branches: [main]
     paths:
       - ".github/workflows/khs-policy-watch.yml"
       - "scripts/khs_policy_watch.py"
+      - "scripts/khs_policy_document_facts.py"
+      - "data/khs_policy_document_facts.json"
+      - "tests/test_khs_policy_document_facts.py"
       - "scripts/khs_fcc_acam_correction.py"
       - "tests/test_khs_fcc_acam_extension.py"
       - "scripts/khs_state_business_advisory.py"
@@ -67,6 +78,12 @@ on:
     branches: [main]
   workflow_dispatch:
     inputs:
+      policy_dec31_corrections:
+        description: "Send only unseen, freshly verified corrections for the six December 31 policy alerts"
+        required: false
+        default: "false"
+        type: choice
+        options: ["false", "true"]
       telegram_test:
         description: "Send a Telegram test message even when there is no alert"
         required: false
@@ -108,12 +125,31 @@ permissions:
 concurrency:
   # 코드검증(push)과 실제 감시(schedule/workflow_dispatch)가 서로 취소하지 않게 분리한다.
   # 실제 감시끼리는 동일 runtime 그룹을 사용해 중복 송출을 계속 차단한다.
-  group: khs-policy-watch-${{ github.event_name == 'push' && 'validation' || 'runtime' }}
+  group: khs-policy-watch-${{ (github.event_name == 'push' || github.event_name == 'pull_request') && format('validation-{0}', github.ref) || 'runtime' }}
   # Never cancel an in-flight production send/state write. Keep validation
   # pushes replaceable without affecting a live schedule/workflow_run job.
-  cancel-in-progress: ${{ github.event_name == 'push' }}
+  cancel-in-progress: ${{ github.event_name == 'push' || github.event_name == 'pull_request' }}
 
 jobs:
+  source-facts-regressions:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    env:
+      SEND_TELEGRAM: 'false'
+      TELEGRAM_DRY_RUN: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/khs_policy_runtime_patch.py
+      - run: PYTHONPATH=scripts:. python -m unittest tests.test_khs_policy_document_facts tests.test_khs_policy_fact_coverage tests.test_khs_policy_clarity tests.test_khs_supply_policy_signals tests.test_state_business_advisory -v
+
   verify:
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
@@ -176,7 +212,7 @@ jobs:
       - name: Verify China export-control discovery and robot notice
         run: PYTHONPATH=scripts:. python -m unittest tests.test_khs_china_export_controls -v
       - name: Verify policy fact and timeline preservation
-        run: PYTHONPATH=scripts:. python -m unittest tests.test_khs_policy_fact_coverage tests.test_state_business_advisory -v
+        run: PYTHONPATH=scripts:. python -m unittest tests.test_khs_policy_fact_coverage tests.test_state_business_advisory tests.test_khs_policy_document_facts -v
       - name: Verify FCC A-CAM notice and correction
         run: PYTHONPATH=scripts:. python -m unittest tests.test_khs_fcc_acam_extension -v
       - name: Verify DOE Grid SCALED USD/KRW parentheses and rate provenance
@@ -500,7 +536,7 @@ jobs:
 
   watch:
     if: >-
-      github.event_name != 'push' &&
+      github.event_name != 'push' && github.event_name != 'pull_request' &&
       (github.event_name != 'workflow_run' ||
        (github.event.workflow_run.repository.full_name == github.repository &&
         github.event.workflow_run.head_branch == 'main' &&
@@ -531,6 +567,7 @@ jobs:
       TELEGRAM_DRY_RUN: ${{ github.event_name == 'push' && 'true' || github.event.inputs.telegram_dry_run || 'false' }}
       KHS_FCC_DECEMBER_SATELLITE_AGENDA_SUPPLEMENT: ${{ github.event.inputs.fcc_december_satellite_agenda_supplement || 'false' }}
       KHS_FCC_ACAM_CORRECTION: ${{ github.event.inputs.fcc_acam_correction || 'false' }}
+      KHS_POLICY_DEC31_CORRECTIONS: ${{ github.event.inputs.policy_dec31_corrections || 'false' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -591,7 +628,7 @@ jobs:
 
       - name: Verify policy Telegram delivery contract
         run: |
-          PYTHONPATH=scripts:. python -m unittest tests.test_khs_policy_fact_coverage -v
+          PYTHONPATH=scripts:. python -m unittest tests.test_khs_policy_fact_coverage tests.test_khs_policy_document_facts -v
           python scripts/verify_khs_policy_delivery_contract.py
           python scripts/verify_khs_policy_readability.py --write-previews
           python scripts/verify_khs_source_fetch_contract.py
@@ -604,7 +641,7 @@ jobs:
 
       - name: Run trusted policy news watch
         id: trusted_news_watch
-        if: always()
+        if: always() && env.KHS_POLICY_DEC31_CORRECTIONS != 'true'
         timeout-minutes: 8
         continue-on-error: true
         run: |
@@ -614,35 +651,35 @@ jobs:
 
       - name: Run domestic telecom policy watch
         id: domestic_telecom_watch
-        if: always()
+        if: always() && env.KHS_POLICY_DEC31_CORRECTIONS != 'true'
         timeout-minutes: 5
         continue-on-error: true
         run: python scripts/khs_domestic_telecom_policy_watch.py
 
       - name: Run domestic stablecoin policy watch
         id: domestic_stablecoin_watch
-        if: always()
+        if: always() && env.KHS_POLICY_DEC31_CORRECTIONS != 'true'
         timeout-minutes: 6
         continue-on-error: true
         run: python scripts/khs_domestic_stablecoin_policy_watch.py
 
       - name: Run domestic nuclear siting policy watch
         id: domestic_nuclear_siting_watch
-        if: always()
+        if: always() && env.KHS_POLICY_DEC31_CORRECTIONS != 'true'
         timeout-minutes: 4
         continue-on-error: true
         run: python scripts/khs_korea_nuclear_siting_policy_watch.py
 
       - name: Run transformer tariff policy watch
         id: transformer_tariff_watch
-        if: always()
+        if: always() && env.KHS_POLICY_DEC31_CORRECTIONS != 'true'
         timeout-minutes: 4
         continue-on-error: true
         run: python scripts/khs_transformer_tariff_policy_watch.py
 
       - name: Run nuclear AI power watch
         id: nuclear_ai_power_watch
-        if: always()
+        if: always() && env.KHS_POLICY_DEC31_CORRECTIONS != 'true'
         timeout-minutes: 4
         continue-on-error: true
         run: python scripts/khs_nuclear_policy_watch.py
@@ -691,7 +728,7 @@ jobs:
         run: python scripts/khs_telegram_delivery_guard.py
 
       - name: Build source status alert
-        if: always()
+        if: always() && env.KHS_POLICY_DEC31_CORRECTIONS != 'true'
         run: python scripts/khs_policy_source_status_alert.py
 
       - name: Publish step summary
@@ -861,6 +898,11 @@ jobs:
           if os.environ.get("KHS_FCC_ACAM_CORRECTION", "false").lower() == "true":
               lanes = [lane for lane in lanes if lane[1].name == "khs_fcc_acam_correction_alert.md"]
               print("fcc_acam_correction_only=true")
+          if os.environ.get("KHS_POLICY_DEC31_CORRECTIONS", "false").lower() == "true":
+              if os.environ.get("KHS_FCC_ACAM_CORRECTION", "false").lower() == "true" or os.environ.get("KHS_FCC_DECEMBER_SATELLITE_AGENDA_SUPPLEMENT", "false").lower() == "true":
+                  raise RuntimeError("Only one requested correction lane is allowed")
+              lanes = [lane for lane in lanes if lane[1].name == "khs_policy_watch_alert.md"]
+              print("policy_dec31_corrections_only=true")
 
           messages = []
           for title_file, body_file, fallback_title, route in lanes:
@@ -1172,6 +1214,7 @@ jobs:
             out/khs_policy_readability_*.md
             out/khs_policy_readability_*.html
             out/khs_policy_readability_verification.json
+            out/policy_document_evidence/
           if-no-files-found: ignore
           retention-days: 7
 
@@ -1200,6 +1243,8 @@ jobs:
           if [ ! -f out/khs_telegram_delivery_confirmed.json ] || [ "$KHS_FCC_ACAM_CORRECTION" = "true" ]; then
             # Partial and correction-only sends do not acknowledge other news events.
             state_paths=(data/khs_telegram_delivery_seen.json)
+          elif [ "$KHS_POLICY_DEC31_CORRECTIONS" = "true" ]; then
+            state_paths=(data/khs_policy_watch_seen.json data/khs_telegram_delivery_seen.json)
           fi
 
           pending_dir="$RUNNER_TEMP/khs-confirmed-state"
@@ -1288,7 +1333,7 @@ jobs:
           exit 1
 
       - name: Commit silent Hanul observation state
-        if: always() && env.KHS_FCC_ACAM_CORRECTION != 'true' && hashFiles('out/khs_nuclear_policy_alert.md') == ''
+        if: always() && env.KHS_POLICY_DEC31_CORRECTIONS != 'true' && env.KHS_FCC_ACAM_CORRECTION != 'true' && hashFiles('out/khs_nuclear_policy_alert.md') == ''
         run: |
           if git diff --quiet -- data/khs_nuclear_policy_seen.json; then
             echo "Hanul silent state unchanged."
@@ -1368,7 +1413,7 @@ jobs:
           exit 1
 
       - name: Watch CMS Medicare Advantage Star Ratings (existing policy route only)
-        if: always() && env.KHS_FCC_ACAM_CORRECTION != 'true' && env.TELEGRAM_DRY_RUN != 'true' && env.TELEGRAM_TEST != 'true'
+        if: always() && env.KHS_POLICY_DEC31_CORRECTIONS != 'true' && env.KHS_FCC_ACAM_CORRECTION != 'true' && env.TELEGRAM_DRY_RUN != 'true' && env.TELEGRAM_TEST != 'true'
         id: cms_ma_star_watch
         continue-on-error: true
         env:
@@ -1378,7 +1423,7 @@ jobs:
         run: PYTHONPATH=scripts:. python scripts/khs_cms_ma_star_watch.py
 
       - name: Watch S5797 Part B biosimilar legislation (existing policy route only)
-        if: always() && env.KHS_FCC_ACAM_CORRECTION != 'true' && env.TELEGRAM_DRY_RUN != 'true' && env.TELEGRAM_TEST != 'true'
+        if: always() && env.KHS_POLICY_DEC31_CORRECTIONS != 'true' && env.KHS_FCC_ACAM_CORRECTION != 'true' && env.TELEGRAM_DRY_RUN != 'true' && env.TELEGRAM_TEST != 'true'
         id: medicare_biosimilar_bill_watch
         continue-on-error: true
         env:

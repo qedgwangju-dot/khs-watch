@@ -953,6 +953,14 @@ def is_eu_sanctions_export_policy(text: str, item: dict) -> bool:
 
 
 def ensure_explained(item: dict) -> dict:
+    if item.get("document_fact_key"):
+        try:
+            from khs_policy_document_facts import verified_spec
+        except ImportError:
+            from scripts.khs_policy_document_facts import verified_spec
+        if not verified_spec(item):
+            raise ValueError("Invalid source-bound policy explanation")
+        return item
     if (
         item.get("policy_event_key") == "us-fcc-acam-i-support-extension-2026-11-16"
         and item.get("body_verified") and item.get("title_ko")
