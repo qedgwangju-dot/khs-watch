@@ -1,6 +1,6 @@
 {
   "watch_version": 4,
-  "updated_at_kst": "2026-12-31T18:07:31+09:00",
+  "updated_at_kst": "2026-12-31T19:30:21+09:00",
   "seen_event_keys": [
     "foreign3d_neg:2026-09-18:final",
     "fx_daily_down_stage1:2026-10-16",
@@ -96,15 +96,15 @@
     "fx_1350_down:2026-12-31"
   ],
   "snapshot": {
-    "checked_at_kst": "2026-12-31T18:07:31+09:00",
+    "checked_at_kst": "2026-12-31T19:30:21+09:00",
     "watch_version": 4,
     "usdkrw": {
       "date": "2026-12-31",
-      "value": 1330.6,
+      "value": 1332.0,
       "prev_date": "2026-12-30",
       "prev_value": 1333.0,
-      "change_krw": -2.4,
-      "change_pct": -0.18,
+      "change_krw": -1.0,
+      "change_pct": -0.075,
       "source": "https://api.stock.naver.com/marketindex/exchange/FX_USDKRW/prices?page=1&pageSize=5",
       "ecos_official": {
         "date": "2026-12-31",
@@ -153,21 +153,35 @@
     },
     "global_wave_news": [],
     "hyperscaler_capex_news": [],
-    "flow_source_note": "KOSPI·KOSDAQ 장마감 외국인 수급은 네이버 장마감값과 LS증권 OpenAPI t1601 투자자별종합을 교차검증. 네이버 실패 시 LS t1601 대체값 사용, 유의한 불일치 시 수급 임계치 판정 보류. KRX는 공식 원천 재확인 링크로 제공.",
-    "ls_flow_validation": {},
-    "flow_finality_rule": "KRX 투자자별 거래실적의 현재 공개 안내(당일 최종 매매내역 오후 8시 이후)에 맞춰 20:10 이후에만 당일 최종 판정. 거래일 날짜는 KOSPI·KOSDAQ 지수의 실제 최근 종가 거래일과 일치시켜 주말·공휴일을 신규 일별 수급으로 저장하지 않음. 네이버+LS t1601이 1억원 이내 일치하면 확정, 네이버 실패 시 실제 거래일 당일 20:10 이후 LS 단독값이 최소 10분 간격 2회 연속 동일해야 확정. 3거래일 누적은 실제 거래일로 정제된 final_flow_history의 확정 일별값만 합산. 기준 시장은 KRX(KOSPI/KOSDAQ)이며 KRX+NXT 합산 수치와 혼용하지 않음.",
+    "kospi_close": {
+      "date": "2026-12-30",
+      "close": 5177.8,
+      "change_pct": -1.16,
+      "source": "https://m.stock.naver.com/api/index/KOSPI/price?pageSize=5&page=1"
+    },
+    "flow_finality_note": "외국인 임계치 경보는 18:10 이후 재조회한 마감값으로만 판정. KRX는 당일 최종 투자자별 매매내역을 오후 6시 이후 제공하며, 자동화에서는 접근 가능한 KRX 기반 네이버 국내증시 데이터를 재조회해 사용.",
+    "krx_flow_info_url": "https://data.krx.co.kr/contents/MDC/MDI/outerLoader/index.cmd?screenId=MDCSTAT022",
+    "kosdaq_close": {
+      "date": "2026-12-30",
+      "close": 779.11,
+      "change_pct": 2.27,
+      "source": "https://m.stock.naver.com/api/index/KOSDAQ/price?pageSize=5&page=1"
+    },
     "kosdaq_foreign_flow": {
       "date": "2026-12-30",
       "daily_eok": 669.0,
       "daily_krw": 66900000000,
+      "three_day_eok": 4226.0,
+      "three_day_krw": 422600000000,
+      "three_day_available": true,
       "source": "https://openapi.ls-sec.co.kr/apiservice",
       "source_label": "LS t1665 일자별 확정 복원",
       "unavailable": false,
-      "finality": "확정",
-      "three_day_eok": 4226.0,
-      "three_day_krw": 422600000000,
-      "three_day_available": true
+      "finality": "확정"
     },
+    "flow_source_note": "KOSPI·KOSDAQ 장마감 외국인 수급은 네이버 장마감값과 LS증권 OpenAPI t1601 투자자별종합을 교차검증. 네이버 실패 시 LS t1601 대체값 사용, 유의한 불일치 시 수급 임계치 판정 보류. KRX는 공식 원천 재확인 링크로 제공.",
+    "ls_flow_validation": {},
+    "flow_finality_rule": "KRX 투자자별 거래실적의 현재 공개 안내(당일 최종 매매내역 오후 8시 이후)에 맞춰 20:10 이후에만 당일 최종 판정. 거래일 날짜는 KOSPI·KOSDAQ 지수의 실제 최근 종가 거래일과 일치시켜 주말·공휴일을 신규 일별 수급으로 저장하지 않음. 네이버+LS t1601이 1억원 이내 일치하면 확정, 네이버 실패 시 실제 거래일 당일 20:10 이후 LS 단독값이 최소 10분 간격 2회 연속 동일해야 확정. 3거래일 누적은 실제 거래일로 정제된 final_flow_history의 확정 일별값만 합산. 기준 시장은 KRX(KOSPI/KOSDAQ)이며 KRX+NXT 합산 수치와 혼용하지 않음.",
     "foreign_flow_context": [
       "KOSPI 2026-12-30 확정 순수급 -2,431억원; 3거래일 -1,311억원",
       "KOSDAQ 2026-12-30 확정 순수급 +669억원; 3거래일 +4,226억원"
@@ -409,9 +423,9 @@
   },
   "flow_recovery_queue": {},
   "execution_health": {
-    "previous_check_kst": "2026-12-31T15:00:44+09:00",
-    "checked_at_kst": "2026-12-31T18:07:42+09:00",
-    "gap_minutes": 187.0,
+    "previous_check_kst": "2026-12-31T18:07:31+09:00",
+    "checked_at_kst": "2026-12-31T19:30:37+09:00",
+    "gap_minutes": 83.1,
     "status": "예약 공백 감지 · 일자별 확정자료 복원 재시도"
   },
   "normal_png_pending": {},
@@ -554,7 +568,7 @@
   },
   "fx_close_recovery_health": {
     "status": "checked",
-    "checked_at_kst": "2026-12-31T18:07:42+09:00",
+    "checked_at_kst": "2026-12-31T19:30:37+09:00",
     "verified_pairs": [
       [
         "2026-12-30",
@@ -574,13 +588,7 @@
       ]
     ],
     "errors": [],
-    "latest_close_date": "2026-12-31",
-    "verified_archive_fallback": [
-      {
-        "date": "2026-12-30",
-        "lookup_error": "RuntimeError"
-      }
-    ]
+    "latest_close_date": "2026-12-31"
   },
   "delivery_health": {
     "normal": "normal_skip_no_signal",
