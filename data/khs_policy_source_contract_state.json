@@ -187,7 +187,7 @@
   "pending": {
     "104849bc3a0aa5510150faa734488ede2c0a6f125ae001f684ad857de4cab817": {
       "candidate": {
-        "age_hours": 30.96516045916667,
+        "age_hours": 31.17710816611111,
         "body_verified": true,
         "fingerprint": "db615647e9cf6223",
         "impacts": [
@@ -237,7 +237,7 @@
     },
     "1484fa403a6b162c9fe2b13b205cf8274453e0062598af1ff561dc2e0f595104": {
       "candidate": {
-        "age_hours": 0.3559937925,
+        "age_hours": 0.5679414994444445,
         "body_verified": true,
         "counter": "품목코드, 예외 조항, 유예 기간이 확인되지 않으면 개별 종목 영향 추정은 과대해석일 수 있습니다.",
         "decision_answer": "매출·마진·현금흐름, 밸류에이션/할인율, 수급, 시간표",
@@ -381,7 +381,7 @@
     },
     "50d2cdedde492f835be6eddf662ffdeb70eb1ab94d583f71bcfe629eab1167b3": {
       "candidate": {
-        "age_hours": 47.27210490361111,
+        "age_hours": 47.48405261055556,
         "body_verified": true,
         "counter": "FCC 문서라도 회의 공지, 데이터 수집, 보고 양식 정비는 고충격 재료가 아닐 수 있습니다.",
         "decision_answer": "시간표, 수급",
@@ -507,7 +507,7 @@
     },
     "5e36e0a57c3dcf5cb698d59b73bf18c967c491e5d8f9e26e33a72ff6ba512488": {
       "candidate": {
-        "age_hours": 6.951271570277778,
+        "age_hours": 7.163219277222222,
         "body_verified": true,
         "counter": "발언은 행정명령·관보·부처 공고가 아니므로 실제 정책 범위가 축소되거나 일정이 밀릴 수 있습니다. 단순 정치 발언이면 하루짜리 수급으로 끝날 수 있습니다.",
         "decision_answer": "매출·마진·현금흐름, 밸류에이션/할인율, 수급, 시간표",
@@ -1120,6 +1120,65 @@
       },
       "lane": "khs_trusted_policy_news",
       "reason": "translation_numeric_fidelity",
+      "status": "pending"
+    },
+    "e2dc8b4d046db0bf49afd44b3c1a4fd2dccdcc157a7b554134df4121d6a0db87": {
+      "candidate": {
+        "age_hours": 0.17044149944444442,
+        "body_verified": true,
+        "counter": "FCC 문서라도 회의 공지, 데이터 수집, 보고 양식 정비는 고충격 재료가 아닐 수 있습니다.",
+        "decision_answer": "시간표, 수급",
+        "decision_classification": "시간표, 수급",
+        "decision_question": "이 뉴스가 매출·마진·현금흐름, 밸류에이션/할인율, 수급, 시간표 중 무엇을 바꾸는가?",
+        "document_type": "Presidential Memorandum",
+        "failure_signal": "주파수 경매, 장비 의무화, 인허가, 통신사 CAPEX 변화가 없으면 제외해야 합니다.",
+        "fingerprint": "a4671bdc02ea1186",
+        "impacts": [
+          "시간표",
+          "수급"
+        ],
+        "importance": "상",
+        "investment_view": "주파수 경매, 위성 인허가, 장비 인증, 보안 의무처럼 CAPEX나 조달로 이어질 때만 실적 재료가 됩니다.",
+        "korea_market_impact": "한국장에서는 통신장비·위성통신·네트워크 장비 테마를 확인하되, 행정 공지·회의 공고 수준이면 직접 영향은 제한적입니다.",
+        "korea_value_chain": [
+          "통신장비",
+          "위성통신",
+          "네트워크 장비"
+        ],
+        "link": "https://www.whitehouse.gov/presidential-actions/2026/12/investigation-and-enforcement-of-the-communist-control-act-against-persons-and-organizations-involved-with-the-communist-cuban-regime/",
+        "matched": {
+          "agency_order": [
+            "order"
+          ],
+          "presidential_action": [
+            "national security memorandum"
+          ]
+        },
+        "paths": [
+          "정책 타임라인",
+          "주파수/통신 규제",
+          "수급"
+        ],
+        "policy_plain_summary": "FCC 통신·주파수·위성 규제 문서는 통신 인프라 정책 시간표를 바꿀 수 있지만, 문서 성격에 따라 시장 영향 차이가 큽니다.",
+        "presidential_document_type": "Presidential Memorandum",
+        "priced_in": "낮음~중간. 구체 인허가·경매·보안 의무가 없으면 가격 반응은 약합니다.",
+        "published_kst": "2027-01-01T07:00:24+09:00",
+        "sectors": [
+          "통신/FCC/위성",
+          "통신장비",
+          "위성통신"
+        ],
+        "source": "White House presidential memoranda",
+        "source_abstract": "MEMORANDUM FOR THE ATTORNEY GENERAL THE SECRETARY OF STATE THE DIRECTOR OF NATIONAL INTELLIGENCE THE ASSISTANT TO THE PRESIDENT FOR NATIONAL SECURITY",
+        "source_title": "Investigation and Enforcement of the Communist Control Act Against Persons and Organizations Involved with the Communist Cuban Regime",
+        "status": "확정",
+        "summary": "MEMORANDUM FOR THE ATTORNEY GENERAL THE SECRETARY OF STATE THE DIRECTOR OF NATIONAL INTELLIGENCE THE ASSISTANT TO THE PRESIDENT FOR NATIONAL SECURITY Presidential Actions INVESTIGATION AND ENFORCEMENT OF THE COMMUNIST CONTROL ACT AGAINST PERSONS AND ORGANIZATIONS INVOLVED WITH THE COMMUNIST CUBAN REGIME Presidential Memoranda December 31, 2026 MEMORANDUM FOR THE ATTORNEY GENERAL THE SECRETARY OF STATE THE DIRECTOR OF NATIONAL INTELLIGENCE THE ASSISTANT TO THE PRESIDENT FOR NATIONAL SECURITY AFFAIRS THE DIRECTOR OF THE CENTRAL INTELLIGENCE AGENCY SUBJECT: Investigation and Enforcement of the Communist Control Act Against Persons and Organizations Involved with the Communist Cuban Regime By the authority vested in me as President by the Constitution and the laws of the United States of America, I hereby direct: Section 1. Background. For decades, the Communist regime of the Government of Cuba has waged a sustained campaign of subversion against the United States. Under the Communist banner, this campaign has included the attempted and actual infiltration of the United States Government, the material support for and execution of violent left-wing terrorism on U.S. soil, the penetration of foreign intelligence operations against the United States, and the recruitment and training of Communist activists to achieve these goals. The Communist Control Act, 50 U.S.C. 841 et seq. (the Act), limits the rights of the Communist Party of the United States and any successors, regardless of name, whose object or purpose is to overthrow the Government of the United States or the government of any State, Territory, District, or possession thereof by force and violence. The Act also subjects any person who knowingly and willfully becomes or remains a member of the Communist Party, or any other organization whose purpose or object is the establishment, control, conduct, seizure, or overthrow of the Government of the United States, or the government of any State or political subdivision thereof, by the use of force or violence, with knowledge of that purpose or object, to the provisions and penalties of the Internal Security Act of 1950, as amended. Sec. 2. Investigation and Enforcement of the Communist Control Act. The Attorney General, upon consulting with the Assistant to the President for National Security Affairs and the heads of relevant executive departments and agencies, as determined by the Attorney General, shall determine whether liability under the Communist Control Act may lie against persons and organizations involved with the Communist Cuban regime. The Attorney General, as appropriate and consistent with applicable law, including all constitutional guarantees, shall prioritize the enforcement of the Communist Control Act against such persons and organizations in order to protect the national security of the United States. Sec. 3. General Provisions. (a) Nothing in this memorandum shall be construed to impair or otherwise affect: (i) the authority granted by law to an executive department or agency, or the head thereof; or (ii) the functions of the Director of the Office of Management and Budget relating to budgetary, administrative, or legislative proposals. (b) This memorandum shall be implemented consistent with applicable law and subject to the availability of appropriations. (c) This memorandum is not intended to, and does not, create any right or benefit, substantive or procedural, enforceable at law or in equity by any party against the United States, its departments, agencies, or entities, its officers, employees, or agents, or any other person. (d) The costs for publication of this memorandum shall be borne by the Department of Justice. DONALD J. TRUMP",
+        "title": "Investigation and Enforcement of the Communist Control Act Against Persons and Organizations Involved with the Communist Cuban Regime",
+        "title_ko": "FCC, 통신·주파수·위성 규제 문서 공표",
+        "whitehouse_story_key": "investigation-and-enforcement-of-the-communist-control-act-against-persons-and-organizations-involved-with-the-communist-cuban-regime"
+      },
+      "lane": "khs_policy_watch",
+      "reason": "no_concrete_market_policy",
       "status": "pending"
     }
   },
