@@ -279,7 +279,7 @@
   "last_conversion": 10.5,
   "last_qlex_sales_m": 830.0,
   "initialized_at_kst": "2026-08-09T13:58:10+09:00",
-  "last_check_kst": "2027-01-01T04:24:13+09:00",
+  "last_check_kst": "2027-01-01T07:49:02+09:00",
   "dedupe_version": 2,
   "seen_fingerprints": [
     "00235a78501b3743d91bb964",
@@ -784,6 +784,7 @@
     "7ea018f92128ce9d2b7db119",
     "7f46206206a9d8dffb0250d3",
     "7f81f71da1e770fd43f0480e",
+    "7f8c5d99947828cd5fc8a58c",
     "7fdc6e64405b2155f28301c8",
     "800123a204ab6798dd5754ac",
     "8026a55eea099e6c802f6ec9",
@@ -2269,6 +2270,7 @@
     "f5ab7d45f3ec79afd7926770",
     "f603c9069ff5efc9075694c4",
     "f6083c786563265175b84c78",
+    "f676e6880205b3e46fa3dac1",
     "f7953e17bd4819a0a942a368",
     "f7958fd5e285fffa5f1680de",
     "f7d3e4a5c3cd5a452df7575b",
@@ -2569,7 +2571,7 @@
     "QLEX|CORRECTION|STOCK_DROP_NOT_CONVERSION|2026-11-09"
   ],
   "kr_reimbursement_source_status": "partial_source_coverage",
-  "last_kr_reimbursement_attempt_kst": "2027-01-01T04:24:13+09:00",
+  "last_kr_reimbursement_attempt_kst": "2027-01-01T07:49:02+09:00",
   "last_kr_reimbursement_event": {
     "key": "KR|KEYTRUDA_SC|REIMBURSEMENT|FINAL|2027-01-01|13|19",
     "effective": "2027-01-01",
