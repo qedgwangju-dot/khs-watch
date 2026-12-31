@@ -290,6 +290,90 @@ class TestOctober2026(unittest.TestCase):
                 watch.send('의사록 검증')
 
 
+# December source fixture: official meeting text excerpts, never live data.
+DEC_MINUTES = """Minutes of the Federal Open Market Committee December 8–9, 2026
+Developments in Financial Markets and Open Market Operations
+The Federal Reserve's reserve management purchases (RMPs) had been held at zero over the preceding four monthly purchasing periods.
+Staff Review of the Economic Situation
+Total price inflation—as measured by the 12-month change in the price index for personal consumption expenditures (PCE)—moved up to 3.8 percent in October.
+Core PCE price inflation, which excludes changes in consumer energy prices and many consumer food prices, stepped up to 3.3 percent in October.
+The unemployment rate moved down to 4.0 percent in November.
+Staff Review of the Financial Situation
+The rise in nominal yields was more than accounted for by an increase in real yields.
+Equity prices for firms in the hyperscaler, semiconductor, and data center sectors fell notably.
+Spreads for the lowest-rated firms widened notably.
+Staff Economic Outlook
+The staff's inflation forecast was higher than the one prepared for the October meeting.
+Total inflation was expected to step down sharply in 2027 as consumer energy prices decelerated, while the boost to inflation from tariff increases and the data center buildout was expected to mostly fade over the next couple of years. Inflation was expected to be about 2 percent in 2029.
+Policymakers' Discussion of Current Conditions, the Economic Outlook, and Monetary Policy Considerations
+Participants generally observed that the demand for inputs used in the data center buildout was driving up prices for related goods and services.
+With global energy markets still not normalized, AI investment demand still strong, and new tariffs announced over the intermeeting period, participants generally assessed that the inflationary pressures would likely continue in the near term.
+Almost all participants viewed inflation risks as elevated and tilted to the upside.
+Participants emphasized the exceptional strength of investment in data centers, power generation, and related equipment and construction.
+A couple of participants observed that higher financing costs and investor scrutiny had led firms to reconsider some marginal or speculative AI-related projects.
+Nonetheless, several participants remarked that projects already under construction or already permitted would continue to sustain investment demand for some time.
+In their consideration of monetary policy at this meeting, all participants supported raising the target range for the federal funds rate 1/4 percentage point to 4 to 4-1/4 percent.
+Most participants assessed that progress on lowering inflation toward the Committee's 2 percent goal had stalled.
+With regard to the outlook for monetary policy beyond the current meeting, almost all participants judged that further increases in the target range for the federal funds rate would likely be appropriate under their baseline outlooks.
+A couple of participants judged that increases in the target range larger than 25 basis points could become appropriate if inflation failed to show convincing progress toward 2 percent.
+Committee Policy Actions
+The Federal Open Market Committee approved the following statement for release by a 12 – 0 vote:
+The Committee decided to raise the target range for the federal funds rate by 1/4 percentage point to 4 to 4-1/4 percent. The Committee is continuing its policy of maintaining ample reserves in the banking system.
+"""
+
+
+class TestDecember2026(unittest.TestCase):
+    def test_discovery_uses_calendar_not_old_statement_receipt(self):
+        from datetime import datetime as RealDateTime
+        class Clock(RealDateTime):
+            @classmethod
+            def now(cls,tz=None):return cls(2026,12,31,10,tzinfo=tz)
+        cal=('<a href="/monetarypolicy/fomcminutes20261028.htm">HTML</a> (Released November 18, 2026)'
+             '<a href="/monetarypolicy/fomcminutes20261209.htm">HTML</a> (Released December 30, 2026)'
+             '<a href="/monetarypolicy/fomcminutes20270127.htm">HTML</a> (Released February 17, 2027)')
+        with patch.object(watch,'datetime',Clock),patch.object(watch,'load',return_value={'current_statement':{'date':'2026-10-28'}}),patch.object(watch,'fetch',return_value=(cal,watch.FED_CAL)):
+            self.assertEqual(watch.latest_statement_date(),'2026-12-09')
+
+    def test_modern_header_verified_without_october_financial_stability_header(self):
+        from datetime import datetime as RealDateTime
+        class Clock(RealDateTime):
+            @classmethod
+            def now(cls,tz=None):return cls(2026,12,31,10,tzinfo=tz)
+        press='Minutes of the Federal Open Market Committee, December 8–9, 2026'
+        u='https://www.federalreserve.gov/newsevents/pressreleases/monetary20261230a.htm'
+        with patch.object(watch,'datetime',Clock),patch.object(watch,'fetch',return_value=(press,u)):
+            body,final=watch.verify_official_publication('',DEC_MINUTES,'2026-12-30','2026-12-09')
+        self.assertEqual(final,u)
+        self.assertIn('Staff Economic Outlook',body)
+
+    def test_numeric_and_attribution(self):
+        import warsh_fomc_minutes_visual as vis
+        v=vis.extract(DEC_MINUTES,'2026-12-09')
+        self.assertEqual((v['lo'],v['hi'],v['move'],v['vote']),(4.0,4.25,.25,[12,0]))
+        self.assertEqual(v['prices'],{'month':'October','headline':3.8,'core':3.3})
+        self.assertEqual(v['forecast'],{'value':2.0,'year':2029})
+        for k in ('hikes','larger','dc_inputs','near_term','reconsider','pipeline','fade','tech_down','real_yield'):
+            self.assertTrue(v['flags'][k],k)
+        for needle in ('almost all participants judged','Participants generally observed','A couple of participants judged','Staff Economic Outlook'):
+            with self.subTest(needle=needle),self.assertRaises(ValueError):
+                vis.extract(DEC_MINUTES.replace(needle,'UNVERIFIED'),'2026-12-09')
+
+    def test_treasury_missing_release_is_not_last_value(self):
+        import warsh_fomc_minutes_visual as vis
+        xml='<feed><properties><NEW_DATE>2026-12-09T00:00:00</NEW_DATE><BC_10YEAR>5.02</BC_10YEAR></properties></feed>'
+        with patch.object(watch,'fetch',return_value=(xml,vis.TREASURY+'2026')):
+            self.assertEqual(vis.market(watch,'2026-12-09','2026-12-30'),{'meeting':5.02,'release':None})
+
+    def test_existing_confirmed_and_pending_are_not_replayed(self):
+        import warsh_fomc_minutes_visual as vis
+        key='2026-12-09|2026-12-30'
+        args=(DEC_MINUTES,'2026-12-09','2026-12-30',watch.minutes_url('2026-12-09'),'https://example.invalid','')
+        with patch('warsh_visual_reports.deliver') as sender,patch.object(watch,'save') as saver:
+            vis.run(watch,{'sent':True,'last_sent_key':key,'delivery_status':'confirmed','message_id':1},*args)
+            with self.assertRaises(RuntimeError):vis.run(watch,{'pending_key':key,'delivery_status':'sending'},*args)
+            sender.assert_not_called();saver.assert_not_called()
+
+
 
 if __name__ == '__main__':
     unittest.main()

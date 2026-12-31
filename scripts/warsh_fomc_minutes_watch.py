@@ -119,18 +119,21 @@ def link(label, url):
 
 
 def latest_statement_date():
-    state = load(FOMC_STATE)
-    cur = state.get('current_statement') or {}
-    if re.fullmatch(r'20\d{2}-\d{2}-\d{2}', str(cur.get('date') or '')):
-        return str(cur['date'])
-    # 기존 FOMC 상태가 깨졌을 때만 공식 달력의 성명 URL을 확인한다.
-    raw, _ = fetch(FED_CAL)
-    dates = re.findall(r'/newsevents/pressreleases/monetary(20\d{6})a\.htm', raw, re.I)
-    if not dates:
-        raise RuntimeError('연준 공식 FOMC 성명 회의일 확인 실패')
-    d = max(dates)
-    return f'{d[:4]}-{d[4:6]}-{d[6:]}'
-
+    # The previous FOMC statement delivery can remain quarantined. Discover
+    # published minutes directly from their own official calendar.
+    raw, final = fetch(FED_CAL)
+    if final.split('?')[0] != FED_CAL:
+        raise RuntimeError('의사록 공식 달력 주소 불일치')
+    today = datetime.now(ET).date()
+    dates = sorted(set(re.findall(r'fomcminutes(20\d{6})\.htm', raw, re.I)), reverse=True)
+    for ds in dates:
+        day = f'{ds[:4]}-{ds[4:6]}-{ds[6:]}'
+        if datetime.fromisoformat(day).date() > today:
+            continue
+        rel = official_release_date(raw, day)
+        if rel and datetime.fromisoformat(rel + 'T14:00:00').replace(tzinfo=ET) <= datetime.now(ET):
+            return day
+    raise RuntimeError('연준 공식 달력에서 공개 의사록 확인 실패')
 
 def minutes_url(statement_date):
     return ('https://www.federalreserve.gov/monetarypolicy/fomcminutes'
@@ -191,6 +194,19 @@ def verify_official_publication(calendar_html, minute_html, release_date, stmt_d
     ] if stmt_date == '2026-10-28' else [
         "Participants' Views on Current Conditions and the Economic Outlook",
     ])
+    if stmt_date >= '2026-12-09':
+        # Modern minutes need not contain the October financial-stability
+        # section. Accept either verified discussion heading, and require
+        # the actual staff and policy sections used by the new parser.
+        from warsh_fomc_minutes_visual import VIEWS, LEGACY_VIEWS
+        normalized = ' '.join(raw.split()).replace('’', "'")
+        if not any(x in normalized for x in (VIEWS, LEGACY_VIEWS)):
+            raise RuntimeError('의사록 정책 논의 절 확인 실패')
+        required_headers = ['Staff Review of the Economic Situation',
+                            'Staff Review of the Financial Situation',
+                            'Staff Economic Outlook',
+                            'Developments in Financial Markets and Open Market Operations']
+        raw = normalized
     if not all(t in raw for t in general_headers + required_headers):
         raise RuntimeError('의사록 본문 필수 절 누락 또는 대상 회의 구조 불일치 — 전송 보류')
     pathdate = release_date.replace('-', '')
@@ -626,6 +642,15 @@ def main():
             return
         raise
     body, press_url = verify_official_publication(cal_html, raw, rel, stmt_date)
+    if stmt_date >= '2026-12-09':
+        import sys
+        from warsh_fomc_minutes_visual import run
+        if final.split('?')[0] != target:
+            raise RuntimeError('의사록 원문 URL 불일치')
+        expected_press = 'https://www.federalreserve.gov/newsevents/pressreleases/monetary' + rel.replace('-', '') + 'a.htm'
+        if press_url.split('?')[0] != expected_press:
+            raise RuntimeError('의사록 공개문 URL 불일치')
+        return run(sys.modules[__name__], old, body, stmt_date, rel, target, expected_press, cal_html)
     signals = extract_signals(body, stmt_date)
     key = f'{stmt_date}|{rel}'
     legacy_sent = (
