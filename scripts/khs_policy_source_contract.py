@@ -596,16 +596,13 @@ def render_contract(contract: dict, index: int) -> str:
     for key, label in labels:
         values = fields.get(key) or []
         if values:
+            unseen = [value for value in values if value not in displayed]
+            if not unseen:
+                continue
             lines.append(f"- {label}:")
-            references = set()
-            for value in values:
-                if value in displayed:
-                    references.add(displayed[value])
-                else:
-                    lines.append("  • " + value)
-                    displayed[value] = label
-            if references:
-                lines.append("  • " + "·".join(sorted(references)) + "에 명시한 대상·요율·일정을 함께 확인하십시오.")
+            for value in unseen:
+                lines.append("  • " + value)
+                displayed[value] = label
         elif key in missing:
             lines.append(f"- {label}: {missing[key]}")
         lines.append("")

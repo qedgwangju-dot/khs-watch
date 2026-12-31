@@ -102,6 +102,14 @@ class SourceContractTests(unittest.TestCase):
             result = c.translate("The regulation requires $3 billion in funds.")
         self.assertIn("$3 billion", result)
 
+    def test_combined_source_fact_is_shown_once_without_empty_reference_fields(self):
+        item = self.contract()
+        item["sections"]["scope"] = item["sections"]["core"][:]
+        body = c.render_contract(item, 1)
+        self.assertEqual(body.count(item["sections"]["core"][0]), 1)
+        self.assertNotIn("항목의 해당 원문", body)
+        self.assertNotIn("별도 대상 정의", body)
+
     def test_unsent_prepared_wording_can_be_corrected(self):
         report = self.prepare()
         lane = report["lanes"]["khs_policy_watch_alert.md"]
