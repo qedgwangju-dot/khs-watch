@@ -375,6 +375,8 @@ def test_medical_alert_send_payload(message: str):
 
 
 def send_once(token: str, chat: str, message: str) -> int:
+    from khs_policy_source_contract import assert_specialized_policy_clarity
+    assert_specialized_policy_clarity(message)
     layout = format_medical_alert(message)
     payload = urllib.parse.urlencode({"chat_id": chat, "text": layout["text"],
                                      "entities": json.dumps(layout["entities"], ensure_ascii=False),

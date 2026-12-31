@@ -7299,6 +7299,7 @@ def main() -> int:
     seen = seen_payload.setdefault("seen", {})
 
     alerts: list[dict] = []
+    source_candidates: list[dict] = []
     for rule in STORY_RULES:
         if rule.key.startswith("_disabled_"):
             continue
@@ -7321,6 +7322,8 @@ def main() -> int:
             if not alert_items:
                 continue
             if generic_reason(story_display_title(rule, alert_items), compact_core(rule, alert_items)):
+                source_candidates.append({"key": rule.key, "items": alert_items,
+                                          "fingerprint": story_event_fingerprint(rule, alert_items)})
                 print(f"trusted_policy_quarantined=generic_explanation rule={rule.key}")
                 continue
             fp = story_event_fingerprint(rule, alert_items)
@@ -7335,6 +7338,9 @@ def main() -> int:
                 }
             )
 
+    (OUT_DIR / "khs_trusted_source_candidates.json").write_text(
+        json.dumps(source_candidates, ensure_ascii=False, indent=2), encoding="utf-8",
+    )
     if not alerts:
         for path in (
             ALERT_PATH,
