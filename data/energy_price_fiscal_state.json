@@ -32,11 +32,11 @@
   },
   "sources": {
     "motir_press": {
-      "last_ok_kst": "2026-12-31T11:34:40+09:00",
-      "matched": 1
+      "last_ok_kst": "2026-12-31T21:12:33+09:00",
+      "matched": 2
     },
     "motir_clarification": {
-      "last_ok_kst": "2026-12-31T11:34:40+09:00",
+      "last_ok_kst": "2026-12-31T21:12:33+09:00",
       "matched": 10
     },
     "kepco_notice": {
@@ -44,7 +44,7 @@
       "matched": 1
     },
     "kogas_press": {
-      "last_ok_kst": "2026-12-31T11:34:40+09:00",
+      "last_ok_kst": "2026-12-31T21:12:33+09:00",
       "matched": 0
     },
     "kepco_press": {
@@ -53,20 +53,37 @@
     }
   },
   "seeded_date": "2026-11-16",
-  "updated_at_kst": "2026-12-31T11:34:40+09:00",
+  "updated_at_kst": "2026-12-31T21:12:33+09:00",
   "source_health": {
     "ok": [
-      "kepco_notice",
-      "kepco_press",
       "kogas_press",
       "motir_clarification",
       "motir_press"
     ],
     "partial": [],
-    "failed": {},
-    "complete": true
+    "failed": {
+      "kepco_notice": "HTTPError: 503 Server Error: Service Unavailable for url: https://www.kepco.co.kr/home/media/newsroom/notice/boardList.do",
+      "kepco_press": "HTTPError: 503 Server Error: Service Unavailable for url: https://www.kepco.co.kr/home/media/newsroom/pr/boardList.do"
+    },
+    "complete": false
   },
-  "pending_delivery": {},
+  "pending_delivery": {
+    "motir:ATCL3f49a5a8c:172610": {
+      "document": {
+        "id": "motir:ATCL3f49a5a8c:172610",
+        "title": "(참고자료)휘발유 최고가격, 2027년 1월 1일부로 해제",
+        "url": "https://www.motir.go.kr/kor/article/ATCL3f49a5a8c/172610/view?mno=&pageIndex=1",
+        "source": "motir_press",
+        "category": "oil_cap",
+        "list_date": null,
+        "published": "2026-12-31",
+        "stage": "정유사 주유소 공급가격 상한(소비자 주유소 가격 아님)",
+        "prices": {}
+      },
+      "status": "queued",
+      "discovered_at_kst": "2026-12-31T21:12:33+09:00"
+    }
+  },
   "delivery_receipts": {
     "motir:ATCL3f49a5a8c:172481": {
       "confirmed_at_kst": "2026-12-01T19:48:58+09:00",
