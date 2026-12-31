@@ -60,10 +60,10 @@
   },
   "rate_signal_upgrade": {
     "version": 4,
-    "updated_at_kst": "2026-12-31T06:16:31+09:00",
-    "risk_score": 5,
-    "grade_emoji": "🟠",
-    "grade_label": "인상 압력 높음",
+    "updated_at_kst": "2026-12-31T11:33:27+09:00",
+    "risk_score": 4,
+    "grade_emoji": "🟡",
+    "grade_label": "추가인상 가능성 유지",
     "next_mpc_date": "2027-01-14",
     "next_mpc_source": "https://www.bok.or.kr/portal/singl/crncyPolicyDrcMtg/listYear.do?menuNo=200755&mtgSe=A&pYear=2027",
     "next_mpc_verified": true,
@@ -82,7 +82,7 @@
       "물가": 2,
       "가계대출": 2,
       "주택가격": 0,
-      "유가": 0,
+      "유가": -1,
       "공식 정책": 1
     },
     "components": {
@@ -114,13 +114,9 @@
       },
       "housing": null,
       "oil": {
-        "date": "2026-12-29",
-        "brent_usd": 89.37,
+        "date": "2026-12-30",
+        "brent_usd": 87.03,
         "series": [
-          {
-            "date": "2026-12-21",
-            "close": 90.61
-          },
           {
             "date": "2026-12-22",
             "close": 93.9
@@ -140,9 +136,13 @@
           {
             "date": "2026-12-29",
             "close": 89.37
+          },
+          {
+            "date": "2026-12-30",
+            "close": 87.03
           }
         ],
-        "change_5d_pct": -1.37,
+        "change_5d_pct": -7.32,
         "price_type": "최근 확정 일봉 종가",
         "source": "Yahoo Finance BZ=F",
         "source_tier": "시장자료",
@@ -238,10 +238,10 @@
       },
       "rate_signal_upgrade": {
         "version": 4,
-        "updated_at_kst": "2026-12-31T06:16:31+09:00",
-        "risk_score": 5,
-        "grade_emoji": "🟠",
-        "grade_label": "인상 압력 높음",
+        "updated_at_kst": "2026-12-31T11:33:27+09:00",
+        "risk_score": 4,
+        "grade_emoji": "🟡",
+        "grade_label": "추가인상 가능성 유지",
         "next_mpc_date": "2027-01-14",
         "next_mpc_source": "https://www.bok.or.kr/portal/singl/crncyPolicyDrcMtg/listYear.do?menuNo=200755&mtgSe=A&pYear=2027",
         "next_mpc_verified": true,
@@ -260,7 +260,7 @@
           "물가": 2,
           "가계대출": 2,
           "주택가격": 0,
-          "유가": 0,
+          "유가": -1,
           "공식 정책": 1
         },
         "components": {
@@ -292,13 +292,9 @@
           },
           "housing": null,
           "oil": {
-            "date": "2026-12-29",
-            "brent_usd": 89.37,
+            "date": "2026-12-30",
+            "brent_usd": 87.03,
             "series": [
-              {
-                "date": "2026-12-21",
-                "close": 90.61
-              },
               {
                 "date": "2026-12-22",
                 "close": 93.9
@@ -318,9 +314,13 @@
               {
                 "date": "2026-12-29",
                 "close": 89.37
+              },
+              {
+                "date": "2026-12-30",
+                "close": 87.03
               }
             ],
-            "change_5d_pct": -1.37,
+            "change_5d_pct": -7.32,
             "price_type": "최근 확정 일봉 종가",
             "source": "Yahoo Finance BZ=F",
             "source_tier": "시장자료",
