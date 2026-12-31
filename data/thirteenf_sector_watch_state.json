@@ -87,7 +87,7 @@
       "accepted_at": "2026-11-16T21:10:03.000Z"
     }
   },
-  "updated_at": "2026-12-31T07:08:17.655359+00:00",
+  "updated_at": "2026-12-31T07:08:19.338943+00:00",
   "seen_context_events": [
     "13f-context:duquesne:2026-06-30:CDW:shindonga-2026-10-08",
     "13f-duquesne-2026q3-article-audit-20261117-v1",
@@ -806,5 +806,9 @@
       "Duquesne Family Office": "2026-12-30T01:16:12.847187+00:00"
     },
     "plans": {}
+  },
+  "pending_ownership_13dg": {
+    "key": "0000019617|0000019617-26-000417",
+    "reserved_at": "2026-12-31T07:08:19.338884+00:00"
   }
 }
