@@ -87,7 +87,7 @@
       "accepted_at": "2026-11-16T21:10:03.000Z"
     }
   },
-  "updated_at": "2026-12-31T07:09:00.732945+00:00",
+  "updated_at": "2026-12-31T07:09:02.913409+00:00",
   "seen_context_events": [
     "13f-context:duquesne:2026-06-30:CDW:shindonga-2026-10-08",
     "13f-duquesne-2026q3-article-audit-20261117-v1",
@@ -359,6 +359,11 @@
       "0002012383|0002012383-26-003999": {
         "status": "delivered",
         "message_id": 208,
+        "recipient_fingerprint": "46ff1e104ec2e07b"
+      },
+      "0002012383|0002012383-26-004000": {
+        "status": "delivered",
+        "message_id": 209,
         "recipient_fingerprint": "46ff1e104ec2e07b"
       }
     },
@@ -856,9 +861,5 @@
       "Duquesne Family Office": "2026-12-30T01:16:12.847187+00:00"
     },
     "plans": {}
-  },
-  "pending_ownership_13dg": {
-    "key": "0002012383|0002012383-26-004000",
-    "reserved_at": "2026-12-31T07:09:00.732889+00:00"
   }
 }
