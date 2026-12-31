@@ -932,6 +932,39 @@ class RuntimeTests(unittest.TestCase):
         self.assertEqual(runtime._load_backoff(state_path), saved)
         self.assertEqual(watch.STATE.read_text(), '{"seen":["confirmed-old"]}')
 
+    def test_rate_limit_cursor_resumes_missed_specialized_queries_without_bypassing_cooldown(self):
+        host = 'news.google.com'
+        url = 'https://news.google.com/rss/search?q=fixture'
+        queries = ['broad when:1h', 'special-a', 'direct-aljazeera-rss', 'special-b', 'special-c']
+        watch = SimpleNamespace(CORE_NEWS_QUERIES=('broad when:1h',))
+        report = {}
+        order = runtime._initial_collection_order(watch, queries, report=report)
+        self.assertEqual(order, [0, 2, 1, 3, 4])
+        self.assertEqual(report['specialized_dispatch_order'], [1, 3, 4])
+        now = time.time()
+        old = {'reason': 'HTTPError', 'code': 429, 'observed_epoch': now - 8000,
+               'retry_at_epoch': now - 800, 'denials': 3}
+        new = {'reason': 'HTTPError', 'code': 429, 'observed_epoch': now,
+               'retry_at_epoch': now + 7200, 'denials': 4}
+        report.update(blocked_providers={host: new}, news=[
+            {'index': i, 'query': q, 'status': 'ok' if i < 3 else 'error',
+             'http': [{'url': url, 'status': 'error'}] if i >= 3 else []}
+            for i, q in enumerate(queries)])
+        path = self.root / 'resume-backoff.json'
+        self.assertTrue(runtime._save_backoff(path, {host: old}, report))
+        stored = runtime._load_backoff(path)
+        self.assertEqual(stored[host]['resume_query'], 'special-b')
+        self.assertEqual(stored[host]['retry_at_epoch'], new['retry_at_epoch'])
+        next_order = runtime._initial_collection_order(watch, queries, stored[host]['resume_query'])
+        self.assertEqual(next_order, [0, 2, 3, 4, 1])
+        self.assertEqual(sorted(next_order), list(range(len(queries))))
+        # Repeated skipped requests during an existing cooldown must not
+        # advance the cursor, clear the restriction or extend the deadline.
+        report['blocked_providers'] = stored
+        report['specialized_dispatch_order'] = [4, 1, 3]
+        self.assertFalse(runtime._save_backoff(path, stored, report))
+        self.assertEqual(runtime._load_backoff(path), stored)
+
     def test_longer_inflight_retry_after_and_pending_state_do_not_overwrite_delivery(self):
         from urllib.error import HTTPError
         host = 'news.google.com'

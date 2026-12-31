@@ -172,6 +172,26 @@ def _save_backoff(path, previous, report, *, pending_path=None):
     # actually probed. Never erase or extend its state based on that absence.
     providers = dict(previous)
     providers.update(report['blocked_providers'])
+    # Persist a bounded progress cursor only on a newly observed Google 429.
+    # Carried-over cooldown skips do not move it or extend provider backoff.
+    host = 'news.google.com'
+    new = report['blocked_providers'].get(host)
+    old = previous.get(host, {})
+    if (new and new.get('code') == 429
+            and new.get('observed_epoch', 0) > old.get('observed_epoch', 0)):
+        rows = {row.get('index'): row for row in report.get('news', [])}
+        cursor = None
+        for index in report.get('specialized_dispatch_order', []):
+            row = rows.get(index, {})
+            if row.get('status') == 'ok':
+                continue
+            if any(item.get('status') == 'error'
+                   and (urllib.parse.urlparse(item.get('url', '')).hostname or '').lower() == host
+                   for item in row.get('http', [])):
+                cursor = row.get('query')
+                break
+        if isinstance(cursor, str) and cursor:
+            providers[host] = {**new, 'resume_query': cursor}
     now = time.time()
     # Keep expired restrictions for up to 24 h to detect repeated denials;
     # they do not prevent the next authorized probe after retry_at_epoch.
@@ -396,7 +416,7 @@ _EARLY_INDEPENDENT_QUERIES = frozenset((
 ))
 
 
-def _initial_collection_order(watch, queries):
+def _initial_collection_order(watch, queries, resume_query=None, *, report=None):
     """Prioritise current broad news, but retain all original query indices."""
     core = getattr(watch, 'CORE_NEWS_QUERIES', ())
     if not core:
@@ -429,6 +449,15 @@ def _initial_collection_order(watch, queries):
                     'direct-aljazeera-rss', 'direct-clash-report-diplomacy'}
     independent_indices.sort(key=lambda i: (queries[i] not in urgent_feeds, i))
     others = [i for i in range(len(queries)) if rank(i)[0] == 2]
+    # Preserve urgent/core ordering. If a previous authorized sweep hit a
+    # rate limit, give the first missed specialized query a chance next time.
+    # Never remove a query, shorten a cooldown or change the replay order.
+    if isinstance(resume_query, str):
+        offset = next((n for n, i in enumerate(others) if queries[i] == resume_query), None)
+        if offset is not None:
+            others = others[offset:] + others[:offset]
+    if report is not None:
+        report['specialized_dispatch_order'] = list(others)
     early = []
     for offset in range(max(len(broad_indices), len(independent_indices))):
         if offset < len(broad_indices):
@@ -511,7 +540,8 @@ def prefetch(watch, report, report_path, *, seconds=360, workers=8, payload_retr
     next_gdelt_at = context.RawValue('d', 0.0)
     active, processes, traces = {}, [], {}
     failed_transcripts = {}
-    pending_indices = _initial_collection_order(watch, queries)
+    resume_query = (previous_backoff.get('news.google.com') or {}).get('resume_query')
+    pending_indices = _initial_collection_order(watch, queries, resume_query, report=report)
     report['initial_dispatch_order'] = list(pending_indices)
     next_index = 0
     try:
