@@ -5960,12 +5960,12 @@
     "daily_delivery_date_kst": "2026-12-31"
   },
   "daily_status_notification": {
-    "date_kst": "2026-12-31",
-    "at_kst": "2026-12-31T07:33:58+09:00",
+    "date_kst": "2027-01-01",
+    "at_kst": "2027-01-01T07:42:03+09:00",
     "bot_username": "khs8879887988798879_bot",
     "message_ids": [
-      888
+      892
     ],
-    "reason": "official_source_date_or_field_validation_withheld"
+    "reason": "workflow_step_failed"
   }
 }
