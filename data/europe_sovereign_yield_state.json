@@ -1,5 +1,5 @@
 {
-  "gap_since_previous_check_minutes": 482,
+  "gap_since_previous_check_minutes": 445,
   "source_status": {
     "fr10": "verified",
     "de10": "verified",
@@ -12,13 +12,13 @@
   "source_status_fail_streak": {
     "fr10": 0,
     "de10": 0,
-    "uk10": 32,
+    "uk10": 33,
     "fr_mkt": 0,
     "de_mkt": 0,
     "it10": 0,
     "uk_mkt": 0
   },
-  "last_checked_kst": "2026-12-31T20:39:40+09:00",
+  "last_checked_kst": "2027-01-01T04:04:49+09:00",
   "active": {
     "fr10:above:4.5": true,
     "fr10:above:4.75": true,
@@ -952,6 +952,10 @@
       {
         "date": "2026-12-30",
         "value": 4.73
+      },
+      {
+        "date": "2026-12-31",
+        "value": 4.73
       }
     ],
     "de_mkt": [
@@ -1673,7 +1677,7 @@
       },
       {
         "date": "2026-12-31",
-        "value": 5.17
+        "value": 5.14
       }
     ]
   },
@@ -1689,7 +1693,7 @@
     "fr10": "2026-12-30",
     "de10": "2026-12-30",
     "uk10": "2026-12-17",
-    "fr_mkt": "2026-12-30",
+    "fr_mkt": "2026-12-31",
     "de_mkt": "2026-12-31",
     "it10": "2026-12-31",
     "uk_mkt": "2026-12-31"
@@ -1701,13 +1705,12 @@
     "fr_mkt": 4.73,
     "de_mkt": 3.29,
     "it10": 4.37,
-    "uk_mkt": 5.17
+    "uk_mkt": 5.14
   },
   "last_change_basis": {
     "fr10": "공식자료 이전 관측일 2026-12-29 대비",
     "de10": "공식자료 이전 관측일 2026-12-29 대비",
     "uk10": "공식자료 이전 관측일 2026-12-16 대비",
-    "fr_mkt": "자료제공사가 명시한 전 거래일 대비",
     "de_mkt": "자료제공사가 명시한 전 거래일 대비",
     "uk_mkt": "자료제공사가 명시한 전 거래일 대비"
   },
@@ -1804,14 +1807,10 @@
     "series": {
       "uk_mkt": {
         "series_id": "IRLTLT01GBM156N",
-        "source": "OECD SDMX CSV",
+        "source": "FRED series table",
         "source_url": "https://fred.stlouisfed.org/data/IRLTLT01GBM156N",
-        "verified_on": "2026-12-31T02:36:39+09:00",
+        "verified_on": "2027-01-01T04:04:49+09:00",
         "observations": [
-          {
-            "date": "2023-12-01",
-            "value": 3.8622
-          },
           {
             "date": "2024-01-01",
             "value": 3.9319
@@ -1956,14 +1955,10 @@
       },
       "fr_mkt": {
         "series_id": "IRLTLT01FRM156N",
-        "source": "OECD SDMX CSV",
+        "source": "FRED series table",
         "source_url": "https://fred.stlouisfed.org/data/IRLTLT01FRM156N",
-        "verified_on": "2026-12-31T02:36:39+09:00",
+        "verified_on": "2027-01-01T04:04:49+09:00",
         "observations": [
-          {
-            "date": "2023-12-01",
-            "value": 2.6549
-          },
           {
             "date": "2024-01-01",
             "value": 2.7365
@@ -2110,12 +2105,8 @@
         "series_id": "IRLTLT01ITM156N",
         "source": "FRED series table",
         "source_url": "https://fred.stlouisfed.org/data/IRLTLT01ITM156N",
-        "verified_on": "2026-12-31T02:36:39+09:00",
+        "verified_on": "2027-01-01T04:04:49+09:00",
         "observations": [
-          {
-            "date": "2023-12-01",
-            "value": 3.82082
-          },
           {
             "date": "2024-01-01",
             "value": 3.81113
@@ -2256,21 +2247,17 @@
       },
       "de_mkt": {
         "series_id": "IRLTLT01DEM156N",
-        "source": "OECD SDMX CSV",
+        "source": "FRED series table",
         "source_url": "https://fred.stlouisfed.org/data/IRLTLT01DEM156N",
-        "verified_on": "2026-12-31T02:36:39+09:00",
+        "verified_on": "2027-01-01T04:04:49+09:00",
         "observations": [
           {
-            "date": "2023-12-01",
-            "value": 2.102105
-          },
-          {
             "date": "2024-01-01",
-            "value": 2.174546
+            "value": 2.17454545454545
           },
           {
             "date": "2024-02-01",
-            "value": 2.331905
+            "value": 2.33190476190476
           },
           {
             "date": "2024-03-01",
@@ -2278,11 +2265,11 @@
           },
           {
             "date": "2024-04-01",
-            "value": 2.445714
+            "value": 2.44571428571429
           },
           {
             "date": "2024-05-01",
-            "value": 2.519546
+            "value": 2.51954545454545
           },
           {
             "date": "2024-06-01",
@@ -2290,31 +2277,31 @@
           },
           {
             "date": "2024-07-01",
-            "value": 2.458261
+            "value": 2.45826086956522
           },
           {
             "date": "2024-08-01",
-            "value": 2.207727
+            "value": 2.20772727272727
           },
           {
             "date": "2024-09-01",
-            "value": 2.167143
+            "value": 2.16714285714286
           },
           {
             "date": "2024-10-01",
-            "value": 2.229565
+            "value": 2.2295652173913
           },
           {
             "date": "2024-11-01",
-            "value": 2.305714
+            "value": 2.30571428571429
           },
           {
             "date": "2024-12-01",
-            "value": 2.178889
+            "value": 2.17888888888889
           },
           {
             "date": "2025-01-01",
-            "value": 2.483636
+            "value": 2.48363636363636
           },
           {
             "date": "2025-02-01",
@@ -2322,7 +2309,7 @@
           },
           {
             "date": "2025-03-01",
-            "value": 2.741429
+            "value": 2.74142857142857
           },
           {
             "date": "2025-04-01",
@@ -2330,27 +2317,27 @@
           },
           {
             "date": "2025-05-01",
-            "value": 2.562857
+            "value": 2.56285714285714
           },
           {
             "date": "2025-06-01",
-            "value": 2.519048
+            "value": 2.51904761904762
           },
           {
             "date": "2025-07-01",
-            "value": 2.631304
+            "value": 2.63130434782609
           },
           {
             "date": "2025-08-01",
-            "value": 2.673333
+            "value": 2.67333333333333
           },
           {
             "date": "2025-09-01",
-            "value": 2.693182
+            "value": 2.69318181818182
           },
           {
             "date": "2025-10-01",
-            "value": 2.617826
+            "value": 2.61782608695652
           },
           {
             "date": "2025-11-01",
@@ -2358,11 +2345,11 @@
           },
           {
             "date": "2025-12-01",
-            "value": 2.81421
+            "value": 2.81421052631579
           },
           {
             "date": "2026-01-01",
-            "value": 2.806667
+            "value": 2.80666666666667
           },
           {
             "date": "2026-02-01",
@@ -2382,23 +2369,23 @@
           },
           {
             "date": "2026-06-01",
-            "value": 2.964091
+            "value": 2.96409090909091
           },
           {
             "date": "2026-07-01",
-            "value": 3.070435
+            "value": 3.0704347826087
           },
           {
             "date": "2026-08-01",
-            "value": 3.185714
+            "value": 3.18571428571429
           },
           {
             "date": "2026-09-01",
-            "value": 3.474091
+            "value": 3.4740909091
           },
           {
             "date": "2026-10-01",
-            "value": 3.415909
+            "value": 3.4159090909
           },
           {
             "date": "2026-11-01",
@@ -2409,9 +2396,9 @@
     }
   },
   "monthly_chart_status": {
-    "checked_at_kst": "2026-12-31T02:36:39+09:00",
+    "checked_at_kst": "2027-01-01T04:04:49+09:00",
     "latest_common_month": "2026-10-01",
-    "last_completed_month": "2026-11-01",
+    "last_completed_month": "2026-12-01",
     "modes": {
       "uk_mkt": "fresh",
       "fr_mkt": "fresh",
@@ -2441,17 +2428,17 @@
       }
     },
     "routes": {
-      "uk_mkt": "OECD SDMX CSV",
-      "fr_mkt": "OECD SDMX CSV",
+      "uk_mkt": "FRED series table",
+      "fr_mkt": "FRED series table",
       "it10": "FRED series table",
-      "de_mkt": "OECD SDMX CSV"
+      "de_mkt": "FRED series table"
     },
     "errors": [],
     "fresh_counts": {
-      "uk_mkt": 36,
-      "fr_mkt": 36,
-      "it10": 35,
-      "de_mkt": 36
+      "uk_mkt": 35,
+      "fr_mkt": 35,
+      "it10": 34,
+      "de_mkt": 35
     },
     "series_latest": {
       "uk_mkt": "2026-11-01",
@@ -2460,7 +2447,6 @@
       "de_mkt": "2026-11-01"
     }
   },
-  "monthly_chart_refresh_error": null,
   "france_credit": {
     "last_official": {
       "agency": "Moody's",
@@ -2506,10 +2492,10 @@
       "sp_review_unverified_after_due:2026-11-27",
       "sp_government_notice:2026-11-28"
     ],
-    "checked_at_kst": "2026-12-31T20:39:43+09:00",
-    "source_fail_streak": 322,
+    "checked_at_kst": "2027-01-01T04:04:55+09:00",
+    "source_fail_streak": 323,
     "sp_ministry_source_status": "government_statement_verified",
-    "sp_ministry_last_checked_kst": "2026-12-31T20:39:43+09:00",
+    "sp_ministry_last_checked_kst": "2027-01-01T04:04:55+09:00",
     "source_access": "access_restricted"
   }
 }
