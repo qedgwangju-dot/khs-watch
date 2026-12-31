@@ -122,3 +122,41 @@ class TestVisual(unittest.TestCase):
             m=json.loads((folder/(v.PREFIX+"_manifest.json")).read_text())
             self.assertTrue(all(p["series"] for p in m["pages"]))
             self.assertEqual(sum(not x.get("reference_repeat") for p in m["pages"] for x in p["series"]),1)
+
+
+    def test_lpg_verified_history_and_png(self):
+        from PIL import Image
+        raw="""<h1>Aramco LPG CP prices</h1> Contract month: January 2027 Updated: 31 December 2026
+        FOB Ras Tanura USD/MT
+        <table><tr><td>Propane</td><td>700</td><td>-30</td></tr>
+        <tr><td>Butane</td><td>750</td><td>-40</td></tr></table>
+        <table><tr><td>January 2027</td><td>700</td><td>750</td></tr>
+        <tr><td>December 2026</td><td>730</td><td>790</td></tr>
+        <tr><td>November 2026</td><td>720</td><td>780</td></tr>
+        <tr><td>October 2026</td><td>680</td><td>730</td></tr>
+        <tr><td>September 2026</td><td>625</td><td>660</td></tr>
+        <tr><td>August 2026</td><td>620</td><td>640</td></tr>
+        <tr><td>July 2026</td><td>580</td><td>600</td></tr></table>"""
+        now=dt.datetime(2026,12,31,12,tzinfo=dt.timezone.utc)
+        report=v.app._lpg_parse_history(raw,now)
+        self.assertEqual(report["months"][-1],"2027-01")
+        self.assertEqual(report["propane"][-2:],[730,700])
+        self.assertEqual(v.app._lpg_direction(report),("동반 인하",5))
+        key,rev=v.app._lpg_event_id(report,{})
+        self.assertFalse(rev)
+        sent={"alerted_events":{key:now.isoformat()}}
+        self.assertEqual(v.app._lpg_event_id(report,sent),(None,False))
+        corrected={**report,"propane":report["propane"][:-1]+[705]}
+        self.assertTrue(v.app._lpg_event_id(corrected,sent)[1])
+        with self.assertRaisesRegex(ValueError,"card/history"):
+            v.app._lpg_parse_history(raw.replace("<td>700</td>","<td>701</td>",1),now)
+        self.assertEqual(v.app._lpg_january_report_pair(
+            "Saudi Aramco cuts January LPG prices. Published Dec 31, 2026. "
+            "Propane for January shipments was lowered to $700 per metric ton from $730 in December. "
+            "Butane was cut to $750 per ton from $790 in December."),((700,750),(730,790)))
+        report.update(sources=[{"label":"fixture","url":"https://example.com/"}],fx=None,revision=False)
+        with tempfile.TemporaryDirectory() as tmp:
+            entry=v.make_lpg_focus(report,Path(tmp))
+            self.assertEqual(len(entry["series"]),2)
+            self.assertEqual(entry["series"][0]["values"][-1],700)
+            with Image.open(Path(tmp)/entry["file"]) as im:self.assertEqual(im.size,(1080,1770))

@@ -3922,6 +3922,7 @@ IMMUTABLE_EVENT_PREFIXES = (
     "saudi_bypass_investment:",
     "russia_diesel_supply_transition:",
     "libya_oil_supply:",
+    "saudi_lpg_cp:",
 )
 
 
@@ -7243,6 +7244,294 @@ def _libya_supply_overlay(current: dt.datetime) -> int:
 
 
 run_monitor = _libya_supply_overlay
+
+
+# Saudi Aramco monthly LPG benchmark. Keep this in the existing oil watch,
+# separate from LNG, crude OSP, spot cargo prices and domestic retail prices.
+_LPG_HISTORY_URL = "https://www.chemportal.com.tr/markets/lpg-cp-prices.html"
+_LPG_OTHER_TABLE = "https://3mgas.vn/news/saudi-aramco-lpg-prices-per-metric-tonne-mt-n154.html"
+_LPG_AMETHEUS = "https://ametheus.com/commodity-market-prices/energy-prices/"
+_LPG_JAN_ARTICLES = (
+    ("Business Upturn", "https://businessupturn.com/asia/middle-east-asia/saudi-arabia/saudi-aramco-cuts-january-lpg-export-prices-ends-five-month-rising-streak/"),
+    ("Investing.com", "https://www.investing.com/news/stock-market-news/saudi-aramco-cuts-january-propane-butane-prices-after-five-months-of-increases-5108500"),
+    ("Investing.com", "https://au.investing.com/news/stock-market-news/saudi-aramco-cuts-january-propane-butane-prices-after-five-months-of-increases-4859104"),
+)
+_LPG_MONTH = r"(January|February|March|April|May|June|July|August|September|October|November|December)"
+_LPG_KIND = "saudi_lpg_cp"
+
+
+def _lpg_rows(raw):
+    from html.parser import HTMLParser
+    class Rows(HTMLParser):
+        def __init__(self):
+            super().__init__(convert_charrefs=True)
+            self.rows=[]; self.row=None; self.cell=None
+        def handle_starttag(self,tag,attrs):
+            if tag=="tr": self.row=[]
+            elif tag in ("td","th") and self.row is not None: self.cell=[]
+        def handle_data(self,data):
+            if self.cell is not None: self.cell.append(data)
+        def handle_endtag(self,tag):
+            if tag in ("td","th") and self.cell is not None:
+                self.row.append(" ".join("".join(self.cell).split())); self.cell=None
+            elif tag=="tr" and self.row is not None:
+                self.rows.append(self.row); self.row=None; self.cell=None
+    p=Rows();p.feed(raw);p.close();return p.rows
+
+
+def _lpg_month_shift(month, delta):
+    y,m=map(int,month.split("-"))
+    year,mo=divmod(y*12+m-1+delta,12)
+    return f"{year:04d}-{mo+1:02d}"
+
+
+def _lpg_month_key(value):
+    return dt.datetime.strptime(value.strip(),"%B %Y").strftime("%Y-%m")
+
+
+def _lpg_value(value):
+    if not re.fullmatch(r"\d{1,4}(?:\.\d{1,2})?",value.strip().replace(",","")):
+        raise ValueError("LPG price cell invalid")
+    n=float(value.replace(",",""))
+    if not 50<=n<=2500: raise ValueError("LPG price out of bounds")
+    return n
+
+
+def _lpg_parse_history(raw, current):
+    t=_visible_text(raw)
+    if not re.search(r"Aramco LPG CP prices",t,re.I) or not re.search(r"FOB Ras Tanura",t,re.I) or not re.search(r"USD\s*/\s*MT",t,re.I):
+        raise ValueError("LPG history identity/unit")
+    head=re.search(r"Contract month:\s*("+_LPG_MONTH+r"\s+20\d{2})\s+Updated:\s*(\d{1,2}\s+"+_LPG_MONTH+r"\s+20\d{2})",t,re.I)
+    if not head: raise ValueError("LPG current contract month/update date missing")
+    month=_lpg_month_key(head.group(1))
+    # _LPG_MONTH is a capturing expression; group 3 is the full update date.
+    published=dt.datetime.strptime(head.group(3),"%d %B %Y").date()
+    today=current.astimezone(UTC).date()
+    this=today.strftime("%Y-%m")
+    if month not in {this,_lpg_month_shift(this,1)} or not 0<=(today-published).days<=40:
+        raise ValueError("LPG latest contract/update stale or future")
+    if published.strftime("%Y-%m") not in {month,_lpg_month_shift(month,-1)}:
+        raise ValueError("LPG announcement month mismatch")
+    data={}
+    for row in _lpg_rows(raw):
+        if len(row)<3 or not re.fullmatch(_LPG_MONTH+r"\s+20\d{2}",row[0],re.I): continue
+        key=_lpg_month_key(row[0]); pair=(_lpg_value(row[1]),_lpg_value(row[2]))
+        if key in data and data[key]!=pair: raise ValueError("LPG duplicate month conflict")
+        data[key]=pair
+    if not data or max(data)!=month or _lpg_month_shift(month,-1) not in data:
+        raise ValueError("LPG history/header or prior month mismatch")
+    # The current price card and the history row must agree if the card exists.
+    cards={}
+    for row in _lpg_rows(raw):
+        if len(row)==3 and row[0].lower() in ("propane","butane"):
+            cards[row[0].lower()]=_lpg_value(row[1])
+    if cards and (cards.get("propane"),cards.get("butane"))!=data[month]:
+        raise ValueError("LPG current card/history conflict")
+    months=[month]
+    while len(months)<13 and _lpg_month_shift(months[-1],-1) in data:
+        months.append(_lpg_month_shift(months[-1],-1))
+    months.reverse()
+    return {"month":month,"published":published.isoformat(),"months":months,
+            "propane":[data[m][0] for m in months],"butane":[data[m][1] for m in months]}
+
+
+def _lpg_parse_secondary_table(raw):
+    t=_visible_text(raw)
+    if not re.search(r"SAUDI ARAMCO LPG PRICES PER METRIC TONNE",t,re.I): raise ValueError("secondary LPG identity")
+    values={}
+    for row in _lpg_rows(raw):
+        if len(row)<4 or not re.fullmatch(r"20\d{2}",row[0]) or not re.fullmatch(_LPG_MONTH,row[1],re.I): continue
+        key=_lpg_month_key(row[1]+" "+row[0])
+        pair=[]
+        for cell in row[2:4]:
+            m=re.fullmatch(r"\s*(\d+(?:\.\d+)?)\s*(?:\([^)]*\))?\s*",cell)
+            if not m: raise ValueError("secondary LPG USD cell")
+            pair.append(_lpg_value(m.group(1)))
+        val=tuple(pair)
+        if key in values and values[key]!=val: raise ValueError("secondary LPG duplicate month conflict")
+        values[key]=val
+    return values
+
+
+def _lpg_ametheus_pair(raw,month):
+    t=_visible_text(raw)
+    if not re.search(r"Saudi Aramco CP",t,re.I): raise ValueError("Ametheus CP identity")
+    values={}
+    label=dt.datetime.strptime(month,"%Y-%m").strftime("%B %Y")
+    for row in _lpg_rows(raw):
+        if len(row)<5: continue
+        m=re.match(r"(Propane|Butane)\s*\(Saudi CP\)",row[0],re.I)
+        if not m or label.lower() not in row[0].lower() or "FOB Ras Tanura" not in row[1] or "USD/MT" not in row[2]: continue
+        values[m.group(1).lower()]=_lpg_value(row[3])
+    if set(values)!={"propane","butane"}: return None
+    return values["propane"],values["butane"]
+
+
+def _lpg_january_report_pair(raw):
+    t=_visible_text(raw)
+    if not re.search(r"Saudi Aramco",t,re.I) or not re.search(r"(?:Dec(?:ember)?\s+31,\s*2026|31/12/2026|31 December 2026)",t,re.I):
+        raise ValueError("January report publisher/date")
+    if not re.search(r"January(?:\s+2027)?\s+(?:LPG|shipments|official selling prices|propane)",t,re.I):
+        raise ValueError("January report contract identity")
+    pairs=[]
+    for product in ("propane","butane"):
+        m=re.search(r"\b"+product+r"\b[^$]{0,180}\$\s*(\d+(?:\.\d+)?)\s*(?:per\s+(?:metric\s+)?ton(?:ne)?)?\s+from\s+\$\s*(\d+(?:\.\d+)?)",t,re.I)
+        if not m: raise ValueError("January report price pair absent")
+        pairs.append(tuple(_lpg_value(x) for x in m.groups()))
+    return (pairs[0][0],pairs[1][0]),(pairs[0][1],pairs[1][1])
+
+
+def _lpg_fx(current):
+    """Same dated ECB reference cross and market check; optional, never guessed."""
+    try:
+        url="https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml"
+        root=ET.fromstring(fetch_bytes(url,timeout=5,attempts=1))
+        node=next(n for n in root.iter() if n.get("time") and len(n.get("time"))==10)
+        rates={x.get("currency"):float(x.get("rate")) for x in node if x.get("currency") and x.get("rate")}
+        day=dt.date.fromisoformat(node.get("time"));rate=rates["KRW"]/rates["USD"]
+        q=fetch_quote(SYMBOLS["usdkrw"])
+        stamp=dt.datetime.fromtimestamp(q.timestamp_epoch,UTC)
+        if not (0<=(current.date()-day).days<=4 and abs((stamp.date()-day).days)<=1
+                and 0<=(current-stamp).total_seconds()<=4*86400 and 500<rate<3000 and abs(q.price/rate-1)<=.01):
+            return None
+        return {"rate":rate,"date":day.isoformat(),"market_rate":q.price,"market_at":stamp.isoformat(),
+                "checked_at_kst":current.astimezone(KST).isoformat(timespec="seconds"),"source":url}
+    except Exception:
+        return None
+
+
+def _lpg_event_id(report,state):
+    month=report["month"]; p,b=report["propane"][-1],report["butane"][-1]
+    base=f"{_LPG_KIND}:{month}:{p:g}:{b:g}"
+    prev=[(str(k),_parse_kst_timestamp(t)) for k,t in (state.get("alerted_events") or {}).items() if str(k).startswith(f"{_LPG_KIND}:{month}:")]
+    prev=[(k,t) for k,t in prev if t is not None]
+    if not prev: return base,False
+    latest=max(prev,key=lambda x:(x[1],x[0]))[0]
+    if latest.split(":")[:4]==base.split(":"): return None,False
+    return base+":revision:"+hashlib.sha256(latest.encode()).hexdigest()[:12],True
+
+
+def _lpg_fetch(current,state):
+    try:
+        raw=fetch_bytes(_LPG_HISTORY_URL,timeout=8,attempts=1).decode("utf-8","replace")
+        report=_lpg_parse_history(raw,current)
+    except Exception as e:
+        return None,"history_lookup_or_validation_failed:"+type(e).__name__+":"+str(e)[:120]
+    event,revision=_lpg_event_id(report,state)
+    if event is None: return None,"already_delivered_same_month_price"
+    month=report["month"];prior=_lpg_month_shift(month,-1)
+    latest=(report["propane"][-1],report["butane"][-1]);previous=(report["propane"][-2],report["butane"][-2])
+    jobs=[("3M Gas",_LPG_OTHER_TABLE,"table"),("Ametheus",_LPG_AMETHEUS,"ametheus")]
+    if month=="2027-01": jobs += [(label,url,"report") for label,url in _LPG_JAN_ARTICLES]
+    def check(job):
+        label,url,kind=job
+        try:
+            raw=fetch_bytes(url,timeout=7,attempts=1).decode("utf-8","replace")
+            if kind=="table":
+                values=_lpg_parse_secondary_table(raw)
+                if month not in values: return ("not_yet_updated",label,url)
+                pair=values[month];prev=values.get(prior)
+            elif kind=="ametheus":
+                pair=_lpg_ametheus_pair(raw,month);prev=None
+                if pair is None:return ("not_yet_updated",label,url)
+            else: pair,prev=_lpg_january_report_pair(raw)
+            if pair!=latest or (prev is not None and prev!=previous): return ("conflict",label,url)
+            return ("matches",label,url)
+        except Exception as e: return ("lookup_or_parse_failed",label,url)
+    with ThreadPoolExecutor(max_workers=5) as pool:
+        outcomes=list(pool.map(check,jobs))
+    matches={}
+    for status,label,url in outcomes:
+        if status=="matches": matches.setdefault(label,url)
+    # A conflict on an explicitly identical contract month must not be ignored.
+    if any(x[0]=="conflict" for x in outcomes):
+        return None,"same_month_source_conflict"
+    if not matches: return None,"second_source_unconfirmed:"+",".join(x[0] for x in outcomes)
+    report.update(event_id=event,revision=revision,source_status="public_reference_and_separate_publication_agree; original_company_statement_not_retrieved",
+                  sources=[{"label":"ChemPortal 월별 기준가격표","url":_LPG_HISTORY_URL}]+[{"label":k,"url":v} for k,v in matches.items()],
+                  fx=_lpg_fx(current))
+    return report,"verified_public_benchmark"
+
+
+def _lpg_direction(report):
+    p,b=report["propane"],report["butane"]
+    dp,db=p[-1]-p[-2],b[-1]-b[-2]
+    direction="동반 인하" if dp<0 and db<0 else "동반 인상" if dp>0 and db>0 else "동결" if dp==db==0 else "품목별 방향 차이"
+    streak=0
+    for i in range(len(p)-2,0,-1):
+        if p[i]>p[i-1] and b[i]>b[i-1]: streak+=1
+        else: break
+    return direction,streak
+
+
+def _lpg_message(report):
+    p,b=report["propane"],report["butane"];direction,streak=_lpg_direction(report)
+    fx=report.get("fx")
+    def amount(x):
+        return f"{x:,.0f}달러"+(f"(약 {x*fx['rate']:,.0f}원)" if fx else "")
+    lines=["[사우디 LPG 월별 계약가격]",f"{report['month']} 선적분 · 기준가격 {direction}"+(" · 정정" if report.get("revision") else ""),
+           f"자료 갱신: {report['published']} · FOB 라스타누라, 미터톤당",
+           f"프로판: {amount(p[-2])} → {amount(p[-1])} ({p[-1]-p[-2]:+,.0f}달러, {(p[-1]/p[-2]-1)*100:+.2f}%)",
+           f"부탄: {amount(b[-2])} → {amount(b[-1])} ({b[-1]-b[-2]:+,.0f}달러, {(b[-1]/b[-2]-1)*100:+.2f}%)"]
+    if direction=="동반 인하" and streak:lines.append(f"직전 {streak}개월 동반 인상 종료(확보한 월별 시계열 기준).")
+    lines.extend(["","[의미]",
+        ("LPG 수입·프로판 원료 비용 완화 가능. 판매단가·운임·환율과 실제 이익은 별도." if direction=="동반 인하" else
+         "LPG 수입·프로판 원료 비용 상승 가능. 판매단가·운임·환율과 실제 이익은 별도." if direction=="동반 인상" else
+         "프로판·부탄 가격과 제품 구성별 구매원가를 분리해 확인."),
+        "LNG·원유·국내 소매가격과 별개. 직접 가격 조정 원인은 미확인.",
+        "확인: 다음 계약월 CP·중동 선적·아시아 현물·운임·환율·석유화학 제품마진.",
+        "검증: 월별 공개 기준가격표와 별도 공개자료 일치. 회사 성명 원문 직접 확인 전."])
+    if fx:
+        lines.extend([f"환산: ECB 교차환율 {fx['rate']:.2f}원/달러 ({fx['date']}); 시장 참고 {fx['market_rate']:.2f}원 대조.",
+                      "원문: "+fx["source"]])
+    else: lines.append("원화 환산: 동일 기준의 독립 환율 확인 실패 시 미표시.")
+    for source in report["sources"][:3]: lines.extend([source["label"],"원문: "+source["url"]])
+    return "\n".join(lines)
+
+
+_LPG_PREVIOUS_RUN=run_monitor
+def _lpg_overlay(current):
+    result=_LPG_PREVIOUS_RUN(current)
+    if result!=0 or os.getenv("TELEGRAM_TEST","false").lower()=="true": return result
+    # Existing success history and any pending independent event are retained.
+    try:
+        state=json.loads(STATE_PATH.read_text(encoding="utf-8"))
+        if not isinstance(state.get("alerted_events",{}),dict): raise ValueError("state")
+    except (OSError,ValueError,AttributeError):
+        print("lpg_source_status=existing_state_unreadable; no_send");return result
+    report,status=_lpg_fetch(current,state)
+    print("lpg_source_status="+status,flush=True)
+    if SUMMARY_PATH.exists():
+        with SUMMARY_PATH.open("a",encoding="utf-8") as f:
+            f.write("\n- LPG 월별 계약가격: "+status+"\n")
+    if report is None:return result
+    prior=BODY_PATH.read_text(encoding="utf-8").strip() if BODY_PATH.exists() else ""
+    if prior and not all(x.exists() for x in (TITLE_PATH,PENDING_STATE_PATH,ALERT_JSON_PATH)):
+        print("lpg_source_status=prior_metadata_incomplete");return result
+    body=(prior+"\n\n" if prior else "")+_lpg_message(report)
+    if len(body)>3000:
+        print("lpg_source_status=deferred_preserve_existing");return result
+    key=report["event_id"];stamp=current.astimezone(KST).isoformat(timespec="seconds")
+    if prior:
+        pending=json.loads(PENDING_STATE_PATH.read_text(encoding="utf-8"))
+        metadata=json.loads(ALERT_JSON_PATH.read_text(encoding="utf-8"))
+        if not isinstance(pending.get("alerted_events"),dict):return result
+        pending["alerted_events"][key]=stamp
+        title=TITLE_PATH.read_text(encoding="utf-8").strip()
+    else:
+        title="사우디 아람코 LPG 계약가격 변화"
+        pending=build_pending_state(state,key,_LPG_KIND,current,state.get("last_market") or {})
+        metadata={"test_mode":False,"created_at_kst":stamp,"event_kind":_LPG_KIND,"event_id":key}
+    pending["alerted_events"]={**state.get("alerted_events",{}),**pending["alerted_events"]}
+    metadata["saudi_lpg_cp"]=report
+    BODY_PATH.write_text(body+"\n",encoding="utf-8")
+    TITLE_PATH.write_text(title+"\n",encoding="utf-8")
+    ALERT_JSON_PATH.write_text(json.dumps(metadata,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    PENDING_STATE_PATH.write_text(json.dumps(pending,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    print("lpg_pending_delivery_not_confirmed=true event_id="+key,flush=True)
+    return result
+
+run_monitor=_lpg_overlay
 
 
 def main() -> int:

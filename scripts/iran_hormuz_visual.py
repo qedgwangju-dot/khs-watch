@@ -441,6 +441,99 @@ def make_spr_focus(report, outdir=OUT):
     return entry
 
 
+
+def make_lpg_focus(report,outdir=OUT):
+    """Price-event-first, real monthly observations, two line series and bars."""
+    dates=list(report["months"]);p=list(report["propane"]);b=list(report["butane"])
+    if len(dates)!=len(p) or len(p)!=len(b) or len(p)<2 or len(p)>13 or any(
+        app._lpg_month_shift(x,1)!=y for x,y in zip(dates,dates[1:])):
+        raise ValueError("LPG chart month alignment")
+    if dates[-1]!=report["month"] or any(not math.isfinite(x) or x<=0 for x in p+b):
+        raise ValueError("LPG chart data")
+    direction,streak=app._lpg_direction(report);fx=report.get("fx")
+    W,H=1080,1770
+    im=Image.new("RGB",(W,H),"#f1f5f9");d=ImageDraw.Draw(im)
+    ink="#142b42"; muted="#52677c"; blue="#167b99"; orange="#c37622"; red="#b13730";green="#167563"
+    def t(x,y,s,n=28,bold=False,c=ink,anchor="lt"):
+        f=font(n,bold);bbox=d.textbbox((x,y),str(s),font=f,anchor=anchor)
+        if bbox[0]<18 or bbox[2]>W-18 or bbox[1]<0 or bbox[3]>H-8:
+            raise ValueError("LPG text overflow: "+str(s)[:80])
+        d.text((x,y),str(s),font=f,fill=c,anchor=anchor)
+    def card(y,h):d.rounded_rectangle((36,y,W-36,y+h),18,fill="white")
+    def c(v):return green if v<0 else red if v>0 else muted
+    d.rectangle((0,0,W,12),fill=ink)
+    t(48,28,"원유·정제품 감시  |  LPG 월별 기준가격",26,False,muted)
+    t(48,72,"사우디 아람코 LPG 계약가격",43,True)
+    t(48,133,f"{report['month']} 선적분  ·  {direction}"+(" · 정정" if report.get("revision") else ""),34,True)
+    for i,(label,values) in enumerate((("프로판",p),("부탄",b))):
+        x=36+510*i;prev,now=values[-2:];delta=now-prev
+        d.rounded_rectangle((x,190,x+498,390),18,fill="white")
+        t(x+20,210,label+" · 달러/톤",27,True)
+        t(x+20,251,f"{prev:,.0f} → {now:,.0f}",47,True)
+        t(x+20,320,f"{delta:+,.0f} ({delta/prev*100:+.2f}%)",36,True,c(delta))
+        if fx:t(x+20,361,f"약 {now*fx['rate']:,.0f}원/톤",23,False,muted)
+    card(415,560)
+    t(60,435,f"실제 월별 가격 추세  ·  {len(dates)}개월",35,True)
+    t(60,486,"FOB 라스타누라 · 미터톤당 달러",25,False,muted)
+    t(690,489,"● 프로판",25,True,blue);t(840,489,"● 부탄",25,True,orange)
+    low=min(p+b);high=max(p+b);span=max(high-low,5)
+    step=25 if span<100 else 50 if span<350 else 100 if span<700 else 250
+    lo=math.floor((low-step*.1)/step)*step;hi=math.ceil((high+step*.1)/step)*step
+    x0,x1,y0,y1=132,1000,560,860
+    def xx(i):return x0+(x1-x0)*i/(len(dates)-1)
+    def yy(v):return y1-(y1-y0)*(v-lo)/(hi-lo)
+    for value in range(int(lo),int(hi)+1,step):
+        y=yy(value);d.line((x0,y,x1,y),fill="#dce4ed",width=2)
+        t(x0-13,y-11,str(value),22,False,muted,"rt")
+    for vals,col in ((p,blue),(b,orange)):
+        points=[(xx(i),yy(v)) for i,v in enumerate(vals)]
+        d.line(points,fill=col,width=5,joint="curve")
+        for x,y in points:d.ellipse((x-5,y-5,x+5,y+5),fill=col)
+    ticks=sorted(set([0,len(dates)//2,len(dates)-1]+([3,9] if len(dates)>=12 else [])))
+    for i in ticks:t(xx(i),879,dates[i],22,False,muted,"lt" if i==0 else "rt" if i==len(dates)-1 else "mt")
+    t(60,935,"실제 공개 월별 기준가격표 · 누락값 보간 없음",24,False,muted)
+    card(1000,223)
+    t(60,1018,"전월 대비 변화폭",33,True)
+    ds=[p[-1]-p[-2],b[-1]-b[-2]];scale=max(abs(x) for x in ds) or 1
+    zero=640;d.line((zero,1073,zero,1193),fill="#bbc7d2",width=2)
+    for i,(name,v) in enumerate(zip(("프로판","부탄"),ds)):
+        y=1080+i*58;t(60,y,name,27,True)
+        end=zero+v/scale*215
+        d.rectangle((min(zero,end),y+4,max(zero,end),y+32),fill=c(v))
+        t(1014,y,f"{v:+,.0f}달러/톤",29,True,c(v),"rt")
+    card(1248,355)
+    t(60,1267,"핵심 의미 · 다음 확인",35,True)
+    summary=[]
+    if direction=="동반 인하" and streak:summary.append(f"직전 {streak}개월 동반 인상 종료.")
+    summary.append("LPG 구매 원가 부담 완화 가능." if direction=="동반 인하" else "LPG 구매 원가 부담 확대 가능." if direction=="동반 인상" else "품목별 구매 비용을 별도 판단.")
+    summary.extend(["한국: LPG 수입·프로판 원료 업체 비용에 영향.",
+                    "판매가·운임·환율에 따라 실제 이익은 달라짐.",
+                    "LNG·원유 동반 하락 또는 공급 정상화 의미 아님.",
+                    "다음 확인: 새 계약월 가격·실제 선적·현물·마진."])
+    for i,line in enumerate(summary):t(62,1328+i*42,"• "+line,27)
+    t(48,1625,f"자료 갱신 {report['published']}  |  회사 원문 직접 확인 전",25,True)
+    t(48,1668,"ChemPortal 가격표 · 별도 공개자료 대조",25,False,muted)
+    t(48,1708,(f"원화: ECB {fx['rate']:,.2f}원/달러 ({fx['date']})" if fx else "원화: 독립 환율 검증값 부재 시 생략"),24,False,muted)
+    outdir.mkdir(parents=True,exist_ok=True)
+    path=outdir/(PREFIX+"_lpg.png");im.save(path,optimize=True)
+    with Image.open(path) as ck:
+        if ck.format!="PNG" or ck.size!=(W,H):raise ValueError("LPG PNG size")
+        ck.verify()
+    if path.stat().st_size>9_000_000:raise ValueError("LPG PNG file size")
+    cap=(f"<b>사우디 LPG {report['month']} {direction}</b>\n"
+         f"프로판 {p[-2]:g} → {p[-1]:g}달러/톤 ({(p[-1]/p[-2]-1)*100:+.2f}%)\n"
+         f"부탄 {b[-2]:g} → {b[-1]:g}달러/톤 ({(b[-1]/b[-2]-1)*100:+.2f}%)\n"
+         "회사 성명 원본 미확보 · 공개 기준가격 교차대조\n"
+         + " · ".join(f'<a href="{app.html.escape(x["url"],quote=True)}">{app.html.escape(x["label"])}</a>' for x in report["sources"][:3]))
+    if length(cap)>950:raise ValueError("LPG caption")
+    charts=[series("프로판 CP","달러/톤",dates,p,"ChemPortal 월별 CP 공개표"),
+            series("부탄 CP","달러/톤",dates,b,"ChemPortal 월별 CP 공개표")]
+    entry={"file":path.name,"series":charts,"lpg_details":report,"caption":cap,"width":W,"height":H,
+           "sha256":hashlib.sha256(path.read_bytes()).hexdigest()}
+    print(f"lpg_visual_quality_verified=true months={len(dates)} series=2 comparison_bars=2 month={report['month']} png_sha256={entry['sha256']}",flush=True)
+    return entry
+
+
 def make_pages(title,text,items,status,outdir=OUT,max_core=10):
     apply_krw_reference(items)
     outdir.mkdir(parents=True,exist_ok=True)
@@ -631,12 +724,24 @@ def main():
         spr=spr_history(raw,now,stock)
         items=[x for x in items if x["label"]!="전략비축유"]
         status.insert(0,"EIA 전략비축유 105개 실측값과 당주 표 일치")
-    make_pages(title,text,items,status,max_core=6 if spr else 7)
+    lpg=meta.get("saudi_lpg_cp")
+    if lpg and not items:
+        items=[series("프로판 CP","달러/톤",lpg["months"],lpg["propane"],"ChemPortal 월별 CP 공개표"),
+               series("부탄 CP","달러/톤",lpg["months"],lpg["butane"],"ChemPortal 월별 CP 공개표")]
+    if not items and not spr:
+        raise ValueError("verified comparable data unavailable; PNG delivery deferred")
+    make_pages(title,text,items,status,max_core=6 if spr or lpg else 7)
     if spr:
         mpath=OUT/(PREFIX+"_manifest.json")
         manifest=json.loads(mpath.read_text(encoding="utf-8"))
         manifest["pages"].insert(0,make_spr_focus(spr))
         if len(manifest["pages"])>=10: raise ValueError("SPR album room exhausted")
+        mpath.write_text(json.dumps(manifest,ensure_ascii=False,indent=2),encoding="utf-8")
+    if lpg:
+        mpath=OUT/(PREFIX+"_manifest.json")
+        manifest=json.loads(mpath.read_text(encoding="utf-8"))
+        manifest["pages"].insert(0,make_lpg_focus(lpg))
+        if len(manifest["pages"])>=10:raise ValueError("LPG album room exhausted")
         mpath.write_text(json.dumps(manifest,ensure_ascii=False,indent=2),encoding="utf-8")
     from scripts import iran_hormuz_korea_context as korea
     context=json.loads(korea.CONTEXT.read_text(encoding="utf-8")) if korea.CONTEXT.exists() else korea.save_context(now)
