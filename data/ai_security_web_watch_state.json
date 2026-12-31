@@ -7,14 +7,15 @@
     "deferred_material_items": 0,
     "direct_official_items": 55,
     "errors": [
-      "Google News RSS 실패: (\"AI model\" OR \"frontier model\") cybersecurity capabili… / HTTPError: HTTP Error 429: Too Many Requests",
-      "Google News RSS 실패: (OpenAI OR Anthropic) unauthorized access incidents tra… / HTTPError: HTTP Error 429: Too Many Requests",
-      "Google News RSS 실패: (Anthropic OR Claude) (Mythos OR \"Cyber Verification Pr… / HTTPError: HTTP Error 429: Too Many Requests"
+      "Google News RSS 실패: (OpenAI OR Anthropic OR Google OR Meta) \"Critical cyber… / HTTPError: HTTP Error 429: Too Many Requests",
+      "Google News RSS 실패: (OpenAI OR Anthropic) \"time to detection\" OR \"run was k… / HTTPError: HTTP Error 429: Too Many Requests",
+      "Google News RSS 실패: (OpenAI OR Anthropic OR Google OR Meta) model release c… / HTTPError: HTTP Error 429: Too Many Requests",
+      "Google News RSS 실패: site:justice.gov (\"OpenAI\" OR \"AI researcher\") (wiretap… / HTTPError: HTTP Error 429: Too Many Requests"
     ],
-    "google_news_queries_failed": 3,
+    "google_news_queries_failed": 4,
     "google_news_queries_requested": 65,
-    "google_news_queries_succeeded": 62,
-    "google_news_rate_limit_429": 3,
+    "google_news_queries_succeeded": 61,
+    "google_news_rate_limit_429": 4,
     "material_items": 8,
     "new_material_items": 0,
     "raw_items": 82,
@@ -216,5 +217,5 @@
       "status": "reported milestone, preserve source confidence"
     }
   },
-  "updated_at_kst": "2026-12-31T16:36:06+09:00"
+  "updated_at_kst": "2026-12-31T16:56:00+09:00"
 }
