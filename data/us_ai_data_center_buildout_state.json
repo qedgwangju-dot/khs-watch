@@ -455,14 +455,9 @@
       "company_issues": []
     }
   ],
-  "last_changes": [
-    "QTS Cedar Rapids (IA) 현재 추정 IT전력 ↑ 증가 +448MW (기존 0MW·증감률 미산출) · 0→448MW (Epoch 추정·실제 공급 증가 아님)",
-    "QTS Cedar Rapids (IA) Epoch 추정 IT전력 비율 ↑ 증가 +39.5%p · 0.0%→39.5%",
-    "QTS Cedar Rapids (IA) 공정 진전 시운전·내부설비→부분 가동·가동 확대",
-    "QTS Cedar Rapids (IA) MW 품질 미래 계획 IT전력·현재 추정 0MW→현재 추정 IT전력·부분 가동/건설 병행"
-  ],
+  "last_changes": [],
   "source_errors": [],
-  "updated_at_utc": "2026-12-31T02:07:08+00:00",
+  "updated_at_utc": "2026-12-31T02:57:00+00:00",
   "dataset_dates": {
     "metadata": "Dec 30, 2026",
     "timeline": "Dec 30, 2026"
@@ -924,6 +919,6 @@
     "QTS Cedar Rapids (IA) 공정 진전 시운전·내부설비→부분 가동·가동 확대",
     "QTS Cedar Rapids (IA) MW 품질 미래 계획 IT전력·현재 추정 0MW→현재 추정 IT전력·부분 가동/건설 병행"
   ],
-  "last_check_status": "new_change",
-  "last_checked_at_utc": "2026-12-31T02:07:08+00:00"
+  "last_check_status": "no_meaningful_change",
+  "last_checked_at_utc": "2026-12-31T02:57:00+00:00"
 }
