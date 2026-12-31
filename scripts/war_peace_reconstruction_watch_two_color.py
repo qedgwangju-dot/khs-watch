@@ -632,6 +632,22 @@ def _frontline_energy_workers_attack(stage, row):
     return stage._headline(row) == 'russians attack energy workers in frontline region'
 
 
+def _verified_prisoner_swap_ceasefire_report(row):
+    """Recognize the publisher's explicit report of a brief ceasefire taking effect."""
+    metadata = row.get('source_metadata')
+    if (row.get('body_verified') is not True or not row.get('source')
+            or not isinstance(metadata, dict)
+            or metadata.get('publication_status') not in ('verified', 'unavailable')):
+        return False
+    title = ' '.join(str(row.get('title_original') or '').split())
+    publisher_title = ' '.join(str(metadata.get('title') or '').split())
+    if not title or title.casefold() != publisher_title.casefold():
+        return False
+    return bool(re.fullmatch(
+        r'russia[-–—]ukraine brief ceasefire takes effect after (?:a )?prisoner swap',
+        title, re.IGNORECASE))
+
+
 def _reported_ceasefire_start(stage, row):
     """A verified headline reports a ceasefire starting after earlier events."""
     if not row.get('body_verified') or not (set(row.get('tags', [])) & DIPLOMATIC_TAGS):
@@ -905,6 +921,8 @@ def direction(stage, row):
     if _trilateral_peace_meeting(title):
         return 'green'
     # A reported start remains diplomatic when earlier strikes appear only as background.
+    if _verified_prisoner_swap_ceasefire_report(row):
+        return 'green'
     if _reported_ceasefire_start(stage, row):
         return 'green'
     # A separate actual action wins over a diplomatic or financial background.
@@ -1138,6 +1156,13 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
         row = candidates[0]
         matched.append(row['id'])
         color = direction(stage, row)
+        swap_ceasefire = color == 'green' and _verified_prisoner_swap_ceasefire_report(row)
+        if swap_ceasefire:
+            # Preserve the reported stage and sequence. The RSS time remains
+            # the visible time when the publisher date is unavailable.
+            block[1] = row['title_ko'] = '러시아·우크라이나, 포로 교환 뒤 단기 휴전 발효 보도'
+            block = [line.replace(' · 종전·협상 · ', ' · 휴전 발효 보도 · ') for line in block]
+            row['tags'] = ['휴전 발효 보도']
         cuba_actors = _cuba_headline_actors(row)
         attack_continuation = _verified_attack_continuation_statement(row)
         if attack_continuation and color == 'red':
@@ -1240,7 +1265,11 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
             if color == 'red' and _verified_pre_ceasefire_civilian_drone_harm(row):
                 first = re.sub(r'<b>\d+\.[^<]*</b>',
                                f'<b>{len(core) + 1}. 러시아 · 드론 공격·민간 피해 보도</b>', first, count=1)
-            if attack_continuation and color == 'red' and cuba_actors:
+            if swap_ceasefire:
+                label = '우크라이나·러시아 · 포로 교환 뒤 단기 휴전 발효 보도'
+                first = re.sub(r'<b>\d+\.[^<]*</b>',
+                               f'<b>{len(core) + 1}. {label}</b>', first, count=1)
+            elif attack_continuation and color == 'red' and cuba_actors:
                 label = html.escape(cuba_actors + ' · 압박 지속 해석', quote=False)
                 first = re.sub(r'<b>\d+\.[^<]*</b>',
                                f'<b>{len(core) + 1}. {label}</b>', first, count=1)
