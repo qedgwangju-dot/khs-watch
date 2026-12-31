@@ -313,7 +313,7 @@
   "pending": {
     "1c505f96ad933e6f64d29bc674429e791235a163695267bac3ab6d9d73e8815d": {
       "candidate": {
-        "age_hours": 58.37506527083333,
+        "age_hours": 58.513318515,
         "counter": "FCC 문서라도 회의 공지, 데이터 수집, 보고 양식 정비는 고충격 재료가 아닐 수 있습니다.",
         "decision_answer": "시간표, 수급",
         "decision_classification": "시간표, 수급",
@@ -377,7 +377,7 @@
     },
     "50d2cdedde492f835be6eddf662ffdeb70eb1ab94d583f71bcfe629eab1167b3": {
       "candidate": {
-        "age_hours": 35.68200971527778,
+        "age_hours": 35.82026295944444,
         "body_verified": true,
         "counter": "FCC 문서라도 회의 공지, 데이터 수집, 보고 양식 정비는 고충격 재료가 아닐 수 있습니다.",
         "decision_answer": "시간표, 수급",
@@ -498,8 +498,8 @@
         "whitehouse_story_key": "protects-u-s-national-security-by-ending-money-transfers-to-somalia"
       },
       "lane": "khs_policy_watch",
-      "reason": "same_run_peer_pending",
-      "status": "pending"
+      "reason": "confirmed_duplicate",
+      "status": "duplicate"
     },
     "7bf1d3d9b84f6a1b455a177ea27696b1c9c4a3c2370e79331f5c03a06ec7d732": {
       "candidate": {
@@ -587,9 +587,65 @@
       "reason": "HTTPError",
       "status": "delivered"
     },
+    "a24ac1b0bc27d1b367c2a12a6d7718003975b6c684622786e6c53b5a3f7094a2": {
+      "candidate": {
+        "age_hours": 58.513318515,
+        "counter": "FCC 문서라도 회의 공지, 데이터 수집, 보고 양식 정비는 고충격 재료가 아닐 수 있습니다.",
+        "decision_answer": "시간표, 수급",
+        "decision_classification": "시간표, 수급",
+        "decision_question": "이 뉴스가 매출·마진·현금흐름, 밸류에이션/할인율, 수급, 시간표 중 무엇을 바꾸는가?",
+        "document_number": "2026-26477",
+        "document_type": "Notice",
+        "executive_order_number": "",
+        "failure_signal": "주파수 경매, 장비 의무화, 인허가, 통신사 CAPEX 변화가 없으면 제외해야 합니다.",
+        "fingerprint": "4d814e50103ab740",
+        "impacts": [
+          "시간표",
+          "수급"
+        ],
+        "importance": "상",
+        "investment_view": "주파수 경매, 위성 인허가, 장비 인증, 보안 의무처럼 CAPEX나 조달로 이어질 때만 실적 재료가 됩니다.",
+        "korea_market_impact": "한국장에서는 통신장비·위성통신·네트워크 장비 테마를 확인하되, 행정 공지·회의 공고 수준이면 직접 영향은 제한적입니다.",
+        "korea_value_chain": [
+          "통신장비",
+          "위성통신",
+          "네트워크 장비"
+        ],
+        "link": "https://www.federalregister.gov/documents/2026/12/29/2026-26477/wireless-telecommunications-bureau-seeks-comment-on-whether-proposed-upper-c-band-clearinghouse",
+        "matched": {
+          "fcc_decision_notice": [
+            "wireless telecommunications bureau"
+          ]
+        },
+        "paths": [
+          "정책 타임라인",
+          "주파수/통신 규제",
+          "수급"
+        ],
+        "policy_plain_summary": "FCC 통신·주파수·위성 규제 문서는 통신 인프라 정책 시간표를 바꿀 수 있지만, 문서 성격에 따라 시장 영향 차이가 큽니다.",
+        "presidential_document_type": "",
+        "priced_in": "낮음~중간. 구체 인허가·경매·보안 의무가 없으면 가격 반응은 약합니다.",
+        "publication_date": "2026-12-29",
+        "published_kst": "2026-12-29T09:00:00+09:00",
+        "sectors": [
+          "통신/FCC/위성",
+          "통신장비",
+          "위성통신"
+        ],
+        "signing_date": "",
+        "source": "Federal Register FCC",
+        "status": "확정",
+        "summary": "Notice; 2026-26477. In this document, the Wireless Telecommunications Bureau (Bureau) invites interested parties to comment on whether the proposed Upper C-band Clearinghouse selectee satisfies the relevant selection criteria and can perform the Upper C-band Clearinghouse's duties, as established by the Commission in Upper C-band R&O.",
+        "title": "Wireless Telecommunications Bureau Seeks Comment on Whether Proposed Upper C-band Clearinghouse Selectee Satisfies Selection Criteria",
+        "title_ko": "FCC, 통신·주파수·위성 규제 문서 공표"
+      },
+      "lane": "khs_policy_watch",
+      "reason": "fresh_source_unavailable",
+      "status": "pending"
+    },
     "a8d7fde1f7572f910b979c0834c79034df03c6cef5ab077659df99786716a29a": {
       "candidate": {
-        "age_hours": 43.37506527083333,
+        "age_hours": 43.513318515,
         "counter": "인사 발표만으로 예산·법안·규제 시행이 확정된 것은 아닙니다.",
         "decision_answer": "시간표",
         "decision_classification": "시간표",
@@ -785,6 +841,69 @@
       "lane": "khs_policy_watch",
       "reason": "no_concrete_market_policy",
       "status": "delivered"
+    },
+    "bab7e6c2bb29a10cd12a7953d0d445b9a0f51ada12aa80ed03d74fed601aa6c8": {
+      "candidate": {
+        "age_hours": 58.513318515,
+        "counter": "아직 FCC 공식 규칙·수입금지 대상·적용일·기존 모델 예외가 확정되지 않은 보도 단계입니다. 미국 업체 주가 반응이 먼저 나온 만큼 단기 과열일 수 있습니다.",
+        "decision_answer": "매출·마진·현금흐름, 수급, 시간표",
+        "decision_classification": "매출·마진·현금흐름, 수급, 시간표",
+        "decision_question": "이 뉴스가 매출·마진·현금흐름, 밸류에이션/할인율, 수급, 시간표 중 무엇을 바꾸는가?",
+        "document_number": "2026-26475",
+        "document_type": "Proposed Rule",
+        "executive_order_number": "",
+        "failure_signal": "FCC 공식 문서, 적용 대상 장비, 중국산 통신모듈·인버터 제한 범위, 한국 기업의 미국향 수주·공급망 노출이 확인되지 않으면 테마성 반응으로 끝납니다.",
+        "fingerprint": "c13318bff24abb9e",
+        "impacts": [
+          "돈 버는 능력",
+          "수급",
+          "시간표"
+        ],
+        "importance": "상",
+        "investment_view": "인버터는 태양광 발전을 전력망에 연결하는 핵심 장비라 수입 금지가 공식화되면 미국 내 인버터·전력변환장치 업체의 주문 기대, 가격결정력, 중국산 부품 의존 리스크가 동시에 바뀔 수 있습니다.",
+        "korea_market_impact": "한국장에서는 미국 태양광주를 직접 따라가기보다 전력변환장치, ESS/PCS, 전력기기, 전력망 보안, 태양광 부품 중 미국향 또는 중국 대체 공급망 노출이 있는 종목만 선별 확인합니다.",
+        "korea_value_chain": [
+          "통신장비",
+          "위성통신",
+          "네트워크 장비"
+        ],
+        "link": "https://www.federalregister.gov/documents/2026/12/29/2026-26475/promoting-the-integrity-and-security-of-telecommunications-certification-bodies-measurement",
+        "matched": {
+          "fcc_decision_notice": [
+            "proposed rule",
+            "equipment authorization"
+          ],
+          "permit_restart": [
+            "authorization"
+          ]
+        },
+        "paths": [
+          "정책 타임라인",
+          "공급망",
+          "밸류체인",
+          "수급"
+        ],
+        "policy_plain_summary": "미국 FCC가 국가안보 우려를 이유로 외국산 또는 중국산 에너지 인버터 신규 수입 제한·금지 조치를 검토 중이라는 신뢰외신 기반 예비 정책 신호입니다.",
+        "presidential_document_type": "",
+        "priced_in": "낮음~중간. 보도 직후 미국 태양광주는 먼저 반응했지만, FCC 공식 규칙안·적용대상·시행일이 확인되기 전까지 한국장 직접 반영은 제한적입니다.",
+        "publication_date": "2026-12-29",
+        "published_kst": "2026-12-29T09:00:00+09:00",
+        "sectors": [
+          "태양광 인버터/전력변환장치",
+          "전력기기/전력망 보안",
+          "신재생에너지",
+          "중국 대체 공급망"
+        ],
+        "signing_date": "",
+        "source": "Federal Register FCC",
+        "status": "확정",
+        "summary": "Proposed Rule; 2026-26475. The Federal Communications Commission (Commission or FCC) seeks comment on measures to strengthen its equipment authorization program. The proposals would require Legal Entity Identifiers (LEIs) for Test Labs, Telecommunications Certification Bodies, and laboratory accreditation bodies. They would also broaden participation restrictions, including for entities linked to foreign adversaries; expand sources for identifying prohibited entities; address common- ownership conflicts; and improve post-market surveillance. Other proposals would require equipment authorized through the Supplier's Declaration of Conformity (SDoC) process to be tested in the United States or Reciprocal Economies, promote testing and certification in those jurisdictions, protect intellectual property, and modernize the Equipment Authorization System (EAS) through better data analytics and information sharing. The Commission tentatively concludes that LEIs would impose negligible costs, improve ownership verification and compliance, and align its rules with domestic and international standards. It seeks comment on all proposals.",
+        "title": "Promoting the Integrity and Security of Telecommunications Certification Bodies, Measurement Facilities, and the Equipment Authorization Program",
+        "title_ko": "FCC, 통신·주파수·위성 규제 문서 공표"
+      },
+      "lane": "khs_policy_watch",
+      "reason": "document_requires_detailed_review_no_truncation",
+      "status": "pending"
     }
   },
   "prepared": {
