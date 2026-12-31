@@ -2641,10 +2641,16 @@
       "source": "시사저널e",
       "published_kst": "2026-12-31T10:32:28+09:00",
       "first_seen_kst": "2026-12-31T15:42:25+09:00"
+    },
+    "f757b681a6a22a323b7e44d8": {
+      "title": "DRAM Contract Price Dec. 2026 Dec 31, 2026 | PDF PC DRAM contract prices were largely flat in December 2026. With PC OEM inventories rising, 2027 demand being revised down, and US restrictions weighing on server demand, the 1Q27 contract price forec...",
+      "source": "TrendForce Research",
+      "published_kst": "2026-12-31T09:00:00+09:00",
+      "first_seen_kst": "2026-12-31T20:36:33+09:00"
     }
   },
-  "updated_at_kst": "2026-12-31T15:42:25+09:00",
-  "last_scan_count": 34,
+  "updated_at_kst": "2026-12-31T20:36:33+09:00",
+  "last_scan_count": 32,
   "last_new_count": 1,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
@@ -2705,29 +2711,29 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-31T15:42:53+09:00",
+  "last_successful_delivery_kst": "2026-12-31T20:37:02+09:00",
   "telegram_message_ids": [
-    857,
-    858
+    859,
+    860
   ],
-  "telegram_message_id": 858,
+  "telegram_message_id": 860,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      857,
-      858
+      859,
+      860
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-31T15:42:53+09:00",
-    "alert_signature": "0473868984e1fdc6d3b78c1e55baa2fd35edd5848e63ac7cb9aa5feab20b9f43",
+    "confirmed_at_kst": "2026-12-31T20:37:02+09:00",
+    "alert_signature": "337e412fdcead147846f4c288e24100c9d7ea2bba07f248f7020a86f0a866dbd",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      857,
-      858
+      859,
+      860
     ],
     "photo_count": 2
   },
@@ -3946,10 +3952,10 @@
     "jpm_2027_grade": "two_dated_attributed_reports_and_user_chart_bank_original_unverified"
   },
   "last_scan_coverage": {
-    "started_at_kst": "2026-12-31T15:37:26+09:00",
+    "started_at_kst": "2026-12-31T20:31:11+09:00",
     "rss_error_count": 0,
-    "run_id": "52916365314",
-    "finished_at_kst": "2026-12-31T15:42:56+09:00",
+    "run_id": "52956144321",
+    "finished_at_kst": "2026-12-31T20:37:05+09:00",
     "complete": false,
     "source_held": true
   },
