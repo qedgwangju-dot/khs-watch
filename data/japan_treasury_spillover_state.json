@@ -1,6 +1,6 @@
 {
   "initialized": true,
-  "updated_at_kst": "2026-12-31T20:35:52+09:00",
+  "updated_at_kst": "2027-01-01T03:59:43+09:00",
   "source_dates": {
     "mof_week": "2026-12-13~12-19",
     "jgb_yield": "2026/12/25",
@@ -21,8 +21,8 @@
       "dgs10_change_bp": -1.0000000000000675,
       "dgs30": 5.47,
       "dgs30_change_bp": 0.9999999999999787,
-      "sofr_iorb_date": "2026-12-29",
-      "sofr_iorb_bp": 5.999999999999961,
+      "sofr_iorb_date": "2026-12-30",
+      "sofr_iorb_bp": 4.999999999999982,
       "sofr_iorb_change_bp": -0.9999999999999787,
       "usdjpy_date": "2026-12-30",
       "usdjpy": 162.46499999999997,
@@ -33,7 +33,7 @@
       "rate_source": "미 재무부 공식 XML",
       "rate_url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml?data=daily_treasury_yield_curve&field_tdr_date_value=2026",
       "rate_previous_date": "2026-12-29",
-      "sofr_rate": 4.21,
+      "sofr_rate": 4.2,
       "iorb_rate": 4.15,
       "iorb_source": "연준 PRATES 공식 XML",
       "fx_history": {
@@ -47,9 +47,9 @@
       "aligned_fx_change_pct": -0.1352306604788578
     },
     "market_health": {
-      "dgs10_date": true,
+      "dgs10_date": false,
       "sofr_iorb_date": true,
-      "usdjpy_date": true
+      "usdjpy_date": false
     }
   },
   "auctions": {
