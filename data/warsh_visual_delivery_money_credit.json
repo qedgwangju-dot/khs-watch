@@ -1,17 +1,21 @@
 {
-  "pending": {
-    "72f3350386d4ab989fe40cf328f9f666640d8e1aef5684174ed8467fa72b1fe2": {
-      "at": "2026-12-31T21:33:31.528036+00:00",
-      "owner": "9a4c073ab47d475d98392dd633d9ea53",
-      "status": "inflight"
-    }
-  },
+  "pending": {},
   "sent": {
     "17fc91dc293f5ecfee2727026254eb7dc6fb93233b3572a54f196611836dc3ef": {
       "at": "2026-12-28T21:16:27.193134+00:00",
       "confirmed_at": "2026-12-28T21:16:30.694363+00:00",
       "message_id": 190,
       "owner": "e2c18128e78b41c2857a79da606dce37",
+      "photo_verified": true,
+      "recipient_id_hash": "46ff1e104ec2e07b62420330d2e8e439e068304db520fdce4a7166d272eb0f19",
+      "recipient_verified": true,
+      "status": "confirmed"
+    },
+    "72f3350386d4ab989fe40cf328f9f666640d8e1aef5684174ed8467fa72b1fe2": {
+      "at": "2026-12-31T21:33:31.528036+00:00",
+      "confirmed_at": "2026-12-31T21:33:34.964535+00:00",
+      "message_id": 194,
+      "owner": "9a4c073ab47d475d98392dd633d9ea53",
       "photo_verified": true,
       "recipient_id_hash": "46ff1e104ec2e07b62420330d2e8e439e068304db520fdce4a7166d272eb0f19",
       "recipient_verified": true,
