@@ -642,7 +642,7 @@ def _telegram_html(title: str, body: str, *, single: bool = False) -> str:
         r"\1<b>\2</b>", escaped,
     )
     escaped = re.sub(
-        r"(?m)^(- (?:핵심|실제 내용|현재 단계|발표일|채택일|공개일|타임라인|범위 주의|다음 확인|적용 대상|예외|시장 영향):)",
+        r"(?m)^(- (?:핵심|실제 내용|현재 단계|발표일|채택일|공개일|타임라인|범위 주의|다음 확인|적용 대상|조건·예외|예외|시장 영향):)",
         r"<b>\1</b>",
         escaped,
     )
@@ -1189,6 +1189,13 @@ def validate_final_policy_message(title: str, body: str) -> list[str]:
     errors: list[str] = []
     combined = f"{title}\n{body}"
     plain_combined = re.sub(r"<[^>]+>", "", combined)
+    try:
+        from khs_policy_document_facts import generic_reason
+    except ImportError:
+        from scripts.khs_policy_document_facts import generic_reason
+    generic = generic_reason(plain_combined, plain_combined)
+    if generic:
+        errors.append(generic)
     if (
         "대미투자 | 내용 변화" in plain_combined
         and "자동 용량 계산" in plain_combined

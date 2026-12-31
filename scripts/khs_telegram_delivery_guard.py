@@ -590,6 +590,28 @@ def is_verified_mofcom_only_lane(lane: Lane, body: str) -> bool:
     )
 
 
+def is_verified_document_facts_lane(lane: Lane, body: str) -> bool:
+    if lane.name != "policy" or lane.json is None or not lane.json.exists():
+        return False
+    try:
+        from khs_policy_document_facts import verified_spec
+    except ImportError:
+        from scripts.khs_policy_document_facts import verified_spec
+    items = json.loads(lane.json.read_text(encoding="utf-8"))
+    if not isinstance(items, list) or not items:
+        return False
+    bound = [item for item in items if item.get("document_fact_key")]
+    for item in bound:
+        spec = verified_spec(item)
+        if not spec:
+            raise ValueError("invalid_document_fact_binding")
+        for field in [spec["headline"], spec["core"], spec["scope"], spec["limit"], spec["next"],
+                      spec["url"], *spec["conditions"], *spec["timeline"]]:
+            if field not in body:
+                raise ValueError("missing_document_fact_field")
+    return len(bound) == len(items)
+
+
 def guard_lane(lane: Lane) -> None:
     if not lane.body.exists():
         return
@@ -599,6 +621,11 @@ def guard_lane(lane: Lane) -> None:
     # The sender splits complete fields; silently clipping here can erase exceptions.
     body = sanitize(body)
     combined = f"{title}\n{body}"
+    try:
+        document_facts_lane = is_verified_document_facts_lane(lane, body)
+    except (ValueError, OSError):
+        delete_lane(lane, "invalid_or_incomplete_document_facts")
+        return
 
     marker = has_source_body_mismatch(title, body)
     if marker:
@@ -662,7 +689,10 @@ def guard_lane(lane: Lane) -> None:
             delete_lane(lane, f"long_english_run:{marker}")
             return
 
-    if lane.name in {"trusted_policy_news", "ai_force_policy_news"} or is_verified_mofcom_only_lane(lane, body):
+    if document_facts_lane:
+        required_field_groups = [(f"- {field}:",) for field in
+                                 ("핵심", "적용 대상", "조건·예외", "타임라인", "범위 주의", "다음 확인", "출처")]
+    elif lane.name in {"trusted_policy_news", "ai_force_policy_news"} or is_verified_mofcom_only_lane(lane, body):
         required_field_groups = TRUSTED_POLICY_REQUIRED_FIELD_GROUPS
     elif lane.name == "nuclear_policy":
         required_field_groups = NUCLEAR_POLICY_REQUIRED_FIELD_GROUPS
