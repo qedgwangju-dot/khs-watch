@@ -281,8 +281,9 @@ def anthropic_roadmap_updates(today,get=fetch_text):
         body=get(ANTHROPIC_ROADMAP)
         if not all(norm(x) in norm(body) for x in ("Frontier Safety Roadmap","Updates","Our goals as of")):
             raise ValueError("roadmap anchors missing")
-        section=re.split(r"\bUpdates\b",body,flags=re.I)[-1]
-        section=re.split(r"\bOur goals as of\b",section,maxsplit=1,flags=re.I)[0]
+        # Restrict to the historical section before any later "updates page" links.
+        section=re.split(r"\bOur goals as of\b",body,maxsplit=1,flags=re.I)[0]
+        section=re.split(r"\bUpdates\b",section,maxsplit=1,flags=re.I)[-1]
         matches=list(ROADMAP_ENTRY.finditer(section))
         if len(matches)<3:raise ValueError("dated update history not established")
         docs=[]
@@ -831,7 +832,7 @@ def selftest():
     assert collect_one(am,lambda u:main_text if u==am["urls"][0] else "unrelated")[1] is None
     assert already(am,{},[{"key":am["key"],"url":am["urls"][3]}])
     hist="Frontier Safety Roadmap Updates October 19, 2026: Moonshot R&D projects. Completed prototype. December 15, 2026: Moving toward eyes on everything. Completed security subgoal. December 18, 2026: Policy proposal on embedded third-party evaluators. Published principles. "
-    old_goals=" Our goals as of December 18th, 2026 Security Target: July 1, 2027"
+    old_goals=" Our goals as of December 18th, 2026 Security Target: July 1, 2027 See more on our updates page."
     future=" January 15, 2027: Policy framework for targeting the pace of AI development. We published a policy proposal. "
     rd,rh,re_err=anthropic_roadmap_updates(dt.date(2027,1,15),lambda _:hist+future+old_goals)
     assert len(rd)==1 and rd[0]["match_url"] is False and not re_err
