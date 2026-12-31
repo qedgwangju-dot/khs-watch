@@ -187,7 +187,7 @@
   "pending": {
     "104849bc3a0aa5510150faa734488ede2c0a6f125ae001f684ad857de4cab817": {
       "candidate": {
-        "age_hours": 30.687449986944443,
+        "age_hours": 30.77279074138889,
         "body_verified": true,
         "fingerprint": "db615647e9cf6223",
         "impacts": [
@@ -237,7 +237,7 @@
     },
     "1484fa403a6b162c9fe2b13b205cf8274453e0062598af1ff561dc2e0f595104": {
       "candidate": {
-        "age_hours": 0.07828332027777778,
+        "age_hours": 0.1636240747222222,
         "body_verified": true,
         "counter": "품목코드, 예외 조항, 유예 기간이 확인되지 않으면 개별 종목 영향 추정은 과대해석일 수 있습니다.",
         "decision_answer": "매출·마진·현금흐름, 밸류에이션/할인율, 수급, 시간표",
@@ -381,7 +381,7 @@
     },
     "50d2cdedde492f835be6eddf662ffdeb70eb1ab94d583f71bcfe629eab1167b3": {
       "candidate": {
-        "age_hours": 46.99439443138889,
+        "age_hours": 47.079735185833336,
         "body_verified": true,
         "counter": "FCC 문서라도 회의 공지, 데이터 수집, 보고 양식 정비는 고충격 재료가 아닐 수 있습니다.",
         "decision_answer": "시간표, 수급",
@@ -507,7 +507,7 @@
     },
     "5e36e0a57c3dcf5cb698d59b73bf18c967c491e5d8f9e26e33a72ff6ba512488": {
       "candidate": {
-        "age_hours": 6.673561098055555,
+        "age_hours": 6.7589018525,
         "body_verified": true,
         "counter": "발언은 행정명령·관보·부처 공고가 아니므로 실제 정책 범위가 축소되거나 일정이 밀릴 수 있습니다. 단순 정치 발언이면 하루짜리 수급으로 끝날 수 있습니다.",
         "decision_answer": "매출·마진·현금흐름, 밸류에이션/할인율, 수급, 시간표",
@@ -820,7 +820,7 @@
     },
     "a8d7fde1f7572f910b979c0834c79034df03c6cef5ab077659df99786716a29a": {
       "candidate": {
-        "age_hours": 54.68744998694444,
+        "age_hours": 54.77279074138889,
         "counter": "인사 발표만으로 예산·법안·규제 시행이 확정된 것은 아닙니다.",
         "decision_answer": "시간표",
         "decision_classification": "시간표",
