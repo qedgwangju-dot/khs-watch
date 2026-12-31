@@ -130,51 +130,90 @@ def read_xml(row):
     raise RuntimeError("SEC ownership primary XML not verified")
 
 
-def parse_document(root,cik):
+def legal_name_key(value):
+    # Punctuation and whitespace variations only. Do not strip corporate
+    # suffixes, merge subsidiaries or use fuzzy substring matching.
+    return re.sub(r"[^A-Z0-9]+","",str(value or "").upper())
+
+
+def path_node(node,*names):
+    for name in names:
+        matches=[x for x in node if w.local_name(x.tag).lower()==name.lower()]
+        if len(matches)!=1:
+            return None
+        node=matches[0]
+    return node
+
+
+def parse_document(root,cik,legal_name=None):
+    """Prefer exact reporting CIK; optional-field fallback is doubly anchored.
+
+    SEC Schedule 13G v2.3 allows the cover-page reportingCik to be absent.
+    A missing CIK is NOT evidence that an institution did not file. Use the
+    exact filerCredentials/cik plus the exact legal name from SEC submissions
+    (punctuation normalized), only for a unique reporting-person cover row.
+    Never attribute a co-filer's shares to the parent or sum joint filers.
+    """
     headers=[n for n in root.iter() if w.local_name(n.tag).lower() in ("coverpageheader","coverpage")]
-    header=headers[0] if headers else root
+    if len(headers)!=1:
+        raise RuntimeError("SEC ownership cover header missing or ambiguous")
+    header=headers[0]
     issuer=deep_field(header,"issuerName","nameOfIssuer")
     issuer_cik=norm_cik(deep_field(header,"issuerCik"))
-    title=deep_field(header,"titleOfClass","securityTitle","titleOfSecurities")
-    date=deep_field(header,"dateOfEvent","dateOfEventRequiresFiling","eventDate","eventDateRequiresFiling")
-    owners=[]
-    known_ids=set()
+    title=deep_field(header,"securitiesClassTitle","titleOfClass","securityTitle","titleOfSecurities")
+    date=deep_field(header,"dateOfEvent","dateOfEventRequiresFiling","eventDate","eventDateRequiresFiling","eventDateRequiresFilingThisStatement")
+    credentials=path_node(root,"headerData","filerInfo","filer","filerCredentials")
+    filer_cik=norm_cik(field(credentials,"cik")) if credentials is not None else ""
+    expected=legal_name_key(legal_name)
+    candidates=[]
     for node in root.iter():
+        if w.local_name(node.tag).lower() not in ("reportingpersoninfo","coverpageheaderreportingpersondetails"):
+            continue
         name=field(node,"reportingPersonName")
         if not name:
             continue
         owner_cik=norm_cik(field(node,"reportingPersonCIK","reportingCik"))
-        if owner_cik:
-            known_ids.add(owner_cik)
-        if owner_cik!=cik:
-            continue
-        shares=number(field(node,"aggregateAmountOwned","reportingPersonBeneficiallyOwnedAggregateNumberOfShares"))
-        pct=number(field(node,"percentOfClass","classPercent","amountAsPercent"),percent=True)
-        owners.append({"name":name,"shares":shares,"pct":pct})
-    if not owners:
-        if known_ids or issuer_cik==cik:
-            return None  # subject-side or different reporting person; not a manager trade
-        raise RuntimeError("Reporting-person identity unavailable")
-    if len(owners)!=1 or not issuer:
+        candidates.append((node,name,owner_cik))
+    exact=[x for x in candidates if x[2]==cik]
+    if not exact and filer_cik==cik and expected:
+        named=[x for x in candidates if legal_name_key(x[1])==expected]
+        if len(named)==1 and not named[0][2]:
+            exact=named
+    if not exact:
+        if (candidates and all(x[2] for x in candidates) and filer_cik!=cik):
+            return None
+        if issuer_cik==cik and filer_cik and filer_cik!=cik and not any(
+                expected and legal_name_key(x[1])==expected for x in candidates):
+            return None
+        raise RuntimeError("Reporting-person identity unavailable: exact CIK/name match required")
+    if len(exact)!=1 or not issuer:
         raise RuntimeError("Ambiguous owner/issuer in SEC filing")
-    owner=owners[0]
-    owner.update({"issuer":issuer,"issuer_cik":issuer_cik,"security":title,
-                  "event_date":date,"previous":deep_field(root,"previousAccessionNumber"),
-                  "purpose":deep_field(root,"transactionPurpose","purposeOfTransaction")})
-    return owner
+    node,name,owner_cik=exact[0]
+    shares=number(field(node,"aggregateAmountOwned","reportingPersonBeneficiallyOwnedAggregateNumberOfShares"))
+    pct=number(field(node,"percentOfClass","classPercent","amountAsPercent"),percent=True)
+    return {"name":name,"shares":shares,"pct":pct,"issuer":issuer,"issuer_cik":issuer_cik,
+            "security":title,"event_date":date,
+            "cusip":deep_field(header,"issuerCusip"),
+            "previous":deep_field(root,"previousAccessionNumber"),
+            "purpose":deep_field(root,"transactionPurpose","purposeOfTransaction"),
+            "identity_method":"reporting_cik" if owner_cik else "filer_cik_and_exact_legal_name"}
 
 
-def exact_prior(row,current):
+def exact_prior(row,current,legal_name=None):
     accession=current.get("previous") or ""
     if not re.fullmatch(r"\d{10}-\d{2}-\d{6}",accession) or accession==row["accession"]:
         return None
     prev=dict(row,accession=accession,issuer_hint=current.get("issuer_cik"))
     try:
         root,_,_=read_xml(prev)
-        old=parse_document(root,row["cik"])
+        old=parse_document(root,row["cik"],legal_name)
         if not old or old["issuer"].upper()!=current["issuer"].upper():
             return None
         if not old.get("security") or old["security"].upper()!=current.get("security","").upper():
+            return None
+        if old.get("issuer_cik") and current.get("issuer_cik") and old["issuer_cik"]!=current["issuer_cik"]:
+            return None
+        if old.get("cusip") and current.get("cusip") and old["cusip"]!=current["cusip"]:
             return None
         return old
     except Exception:
@@ -194,6 +233,10 @@ def message(label,row,current,previous,url):
            f"■ 신고 법인: {current['name']}",
            f"■ 발행사: {current['issuer']} · {current['security'] or '증권 종류 미확인'}",
            f"■ 사건 기준일: {current['event_date'] or '공시 별도 확인'}"]
+    if row.get("recovery"):
+        lines.append("※ 이전 수집 오류로 보류된 공식 공시 복구입니다. 오늘 신규 거래가 아닙니다.")
+    if current.get("cusip"):
+        lines.append("■ 증권 식별번호: "+current["cusip"])
     if previous and current["shares"] is not None and previous["shares"] is not None:
         lines.append(f"■ 보유 수량: {fmt(previous['shares'],'주')} → {fmt(current['shares'],'주')}")
     else:
@@ -229,6 +272,33 @@ def self_test():
     legacy={"cik":1393818,"filings":{"recent":{"form":["SC 13G","SCHEDULE 13D/A"],"accessionNumber":["0001193125-20-123456","0001193125-26-455574"],"filingDate":["2020-03-12","2026-11-10"],"primaryDocument":["old report.htm","xslSCHEDULE_13D_X01/primary_doc.xml"]}}}
     parsed=rows_from_submissions(legacy,"0001393818")
     assert len(parsed)==2 and parsed[0]["primary_document"]=="" and parsed[1]["primary_document"]=="primary_doc.xml"
+    # Actual 13G schema: reporting CIK optional, header filer CIK required.
+    missing_cik="""<edgarSubmission xmlns="http://www.sec.gov/edgar/schedule13g">
+    <headerData><filerInfo><filer><filerCredentials><cik>0000019617</cik></filerCredentials></filer></filerInfo></headerData>
+    <formData><coverPageHeader><securitiesClassTitle>Common stock</securitiesClassTitle>
+    <eventDateRequiresFilingThisStatement>11/30/2026</eventDateRequiresFilingThisStatement>
+    <issuerInfo><issuerCik>0002065708</issuerCik><issuerName>Andersen Group Inc.</issuerName><issuerCusip>033853102</issuerCusip></issuerInfo></coverPageHeader>
+    <coverPageHeaderReportingPersonDetails><reportingPersonName>JPMORGAN CHASE &amp; CO.</reportingPersonName>
+    <reportingPersonBeneficiallyOwnedAggregateNumberOfShares>184545</reportingPersonBeneficiallyOwnedAggregateNumberOfShares>
+    <classPercent>0.9</classPercent></coverPageHeaderReportingPersonDetails>
+    <coverPageHeaderReportingPersonDetails><reportingPersonName>JPMorgan Chase Bank, N.A.</reportingPersonName>
+    <reportingPersonBeneficiallyOwnedAggregateNumberOfShares>184545</reportingPersonBeneficiallyOwnedAggregateNumberOfShares>
+    <classPercent>0.9</classPercent></coverPageHeaderReportingPersonDetails></formData></edgarSubmission>"""
+    root=ET.fromstring(missing_cik)
+    fallback=parse_document(root,"0000019617","JPMORGAN CHASE & CO")
+    assert fallback["shares"]==Decimal("184545") and fallback["pct"]==Decimal("0.9")
+    assert fallback["identity_method"]=="filer_cik_and_exact_legal_name"
+    assert fallback["event_date"]=="11/30/2026" and fallback["security"]=="Common stock"
+    assert fallback["cusip"]=="033853102"
+    for xml,cik,name in [(missing_cik,"0002012383","JPMORGAN CHASE & CO"),
+                         (missing_cik,"0000019617","JP Morgan Securities LLC"),
+                         (missing_cik.replace("<reportingPersonName>JPMORGAN CHASE","<reportingCik>0002012383</reportingCik><reportingPersonName>JPMORGAN CHASE"),"0000019617","JPMORGAN CHASE & CO")]:
+        try:
+            parse_document(ET.fromstring(xml),cik,name)
+        except RuntimeError:
+            pass
+        else:
+            raise AssertionError("Invalid owner identity was accepted")
     print("13DG_OWNERSHIP_IDENTITY_REGRESSION_PASS no_network=true no_telegram_send=true")
 
 
@@ -263,7 +333,9 @@ def main():
             continue
         for cik in ciks:
             try:
-                rows=rows_from_submissions(w.http_json(w.SEC_DATA+"/submissions/CIK"+cik+".json"),cik)
+                payload=w.http_json(w.SEC_DATA+"/submissions/CIK"+cik+".json")
+                rows=rows_from_submissions(payload,cik)
+                legal_name=payload.get("name") if norm_cik(payload.get("cik"))==cik else None
                 healthy+=1
             except Exception as exc:
                 print(f"13DG_SOURCE_ERROR {label} {type(exc).__name__}: {str(exc)[:140]}",file=sys.stderr)
@@ -279,20 +351,22 @@ def main():
                     continue
                 try:
                     root,url,archive=read_xml(row)
-                    current=parse_document(root,cik)
+                    current=parse_document(root,cik,legal_name)
                     if current is None:
                         lane["observed"][key]={"status":"not_reporting_owner"}
                         continue
-                    previous=exact_prior(dict(row,issuer_hint=archive),current)
+                    previous=exact_prior(dict(row,issuer_hint=current.get("issuer_cik") or archive),current,legal_name)
                     if previous and all(current[k]==previous[k] for k in ("shares","pct","purpose")):
                         lane["observed"][key]={"status":"no_verified_change"}
                         continue
                     if current["shares"] is None and current["pct"] is None and not current.get("purpose"):
                         raise RuntimeError("No current ownership fields")
+                    row["recovery"]=(dt.date.fromisoformat(today)-dt.date.fromisoformat(row["filing_date"])).days>2
                     msg=message(label,row,current,previous,url)
+                    print(f"13DG_IDENTITY_VERIFIED {label} {row['accession']} method={current['identity_method']}")
                 except Exception as exc:
                     blocked+=1
-                    print(f"13DG_PARSE_UNCONFIRMED {label} {row['accession']} {type(exc).__name__}",file=sys.stderr)
+                    print(f"13DG_PARSE_UNCONFIRMED {label} {row['accession']} {type(exc).__name__}: {str(exc)[:120]}",file=sys.stderr)
                     continue
                 if not token or not chat:
                     raise RuntimeError("Existing Telegram route missing")

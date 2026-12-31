@@ -107,6 +107,26 @@ def main():
         entry.format_13f_telegram_html(page)
     print("13F_INDUSTRY_LIVE_PASS "+industry.audit(report))
     print("13F_INDUSTRY_PREVIEW_BEGIN\\n"+"\\n---\\n".join(pages)+"\\n13F_INDUSTRY_PREVIEW_END")
+    # Real previously blocked 13G/A XML examples: exact reporting entity,
+    # including joint filers with omitted cover-page CIK. No Telegram sends.
+    import thirteenf_ownership_watch as ownership
+    from decimal import Decimal
+    for cik,acc,issuer_hint,shares,pct in (
+        ("0000019617","0000019617-26-000417","0002065708",184545,"0.9"),
+        ("0002012383","0002012383-26-004003","0000752714",3658917,"15.0"),
+        ("0000895421","0000895421-26-000361","0002080023",919791,"2.2"),
+    ):
+        payload=w.http_json(w.SEC_DATA+"/submissions/CIK"+cik+".json")
+        row=next((r for r in ownership.rows_from_submissions(payload,cik) if r["accession"]==acc),None)
+        if not row or ownership.norm_cik(payload.get("cik"))!=cik or not payload.get("name"):
+            raise AssertionError("Official ownership filing/name unavailable "+acc)
+        root,_,_=ownership.read_xml(dict(row,issuer_hint=issuer_hint))
+        owner=ownership.parse_document(root,cik,payload["name"])
+        if not owner or owner["issuer_cik"]!=issuer_hint or owner["shares"]!=Decimal(shares) or owner["pct"]!=Decimal(pct):
+            raise AssertionError("Real 13G/A identity or values mismatch "+acc)
+        if not owner["security"] or not owner["event_date"]:
+            raise AssertionError("Real 13G/A date or security missing "+acc)
+        print("13DG_REAL_RECOVERY_REGRESSION_PASS "+acc+" shares="+str(owner["shares"])+" pct="+str(owner["pct"])+" method="+owner["identity_method"]+" telegram_sent=false")
     # Real Blackstone Q3 source and Q2 supplemental filings: no Telegram send.
     bx=w.recent_13f("0001393818")
     bx_q3=next((r for r in bx if r["accession"]=="0001193125-26-463513"),None)
