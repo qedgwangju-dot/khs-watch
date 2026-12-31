@@ -18,6 +18,7 @@ from collections import Counter
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import parse_qsl, urlencode, urljoin, urlsplit, urlunsplit
+from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 try:
@@ -422,13 +423,28 @@ def translate(value: str) -> str:
     params = urlencode({"client": "gtx", "sl": "auto", "tl": "ko", "dt": "t", "q": prepared})
     req = Request("https://translate.googleapis.com/translate_a/single?" + params,
                   headers={"User-Agent": "Mozilla/5.0"})
-    with urlopen(req, timeout=12) as response:
-        payload = json.loads(response.read().decode("utf-8"))
+    for attempt in range(3):
+        try:
+            with urlopen(req, timeout=12) as response:
+                payload = json.loads(response.read().decode("utf-8"))
+            break
+        except HTTPError as exc:
+            if exc.code not in {429, 500, 502, 503, 504} or attempt == 2:
+                raise ValueError(f"translation_http_{exc.code}") from exc
+            time.sleep(1 + attempt * 2)
+        except (URLError, TimeoutError) as exc:
+            if attempt == 2:
+                raise ValueError("translation_network_unavailable") from exc
+            time.sleep(1 + attempt * 2)
     result = "".join(row[0] for row in payload[0] if row and row[0]).strip()
     for marker, preserved in protected.items():
         if result.count(marker) != 1:
             raise ValueError("translation_protected_fact_lost")
         result = result.replace(marker, preserved)
+    return validate_translation(value, result)
+
+
+def validate_translation(value: str, result: str) -> str:
     if not re.search(r"[가-힣]", result) or not result:
         raise ValueError("korean_translation_unavailable")
     if {v.replace(",", "") for v in numbers(value)} != {v.replace(",", "") for v in numbers(result)}:
@@ -645,7 +661,14 @@ def run(root: Path = ROOT, *, fetch=fetch_document, translator=translate, budget
     def bounded_translate(value):
         if time.monotonic() - started > budget:
             raise ValueError("deferred_run_budget")
-        return translator(value)
+        key = digest([2, value])
+        cached = state.setdefault("translations", {}).get(key)
+        if cached:
+            return validate_translation(value, cached["korean"])
+        translated = translator(value)
+        state["translations"][key] = {"korean": translated,
+                                      "saved_at_utc": dt.datetime.now(dt.timezone.utc).isoformat()}
+        return translated
     chosen = list(state["sent"].values())
     for name, title_name, route in LANES:
         candidates = list(snapshot.get(name, {}).get("items", []))
@@ -717,7 +740,9 @@ def run(root: Path = ROOT, *, fetch=fetch_document, translator=translate, budget
             wanted = [v["version_key"] for v in partial["lane"]["contracts"]]
             available = {v["version_key"]: (v, original) for v, original in zip(contracts, selected)}
             if all(key in available for key in wanted):
-                contracts = [available[key][0] for key in wanted]
+                contracts = [{**prior, "evidence": available[prior["version_key"]][0]["evidence"],
+                              "queue_key": available[prior["version_key"]][0]["queue_key"]}
+                             for prior in partial["lane"]["contracts"]]
                 selected = [available[key][1] for key in wanted]
                 blocks = [partial["body"]]
             else:
@@ -739,6 +764,9 @@ def run(root: Path = ROOT, *, fetch=fetch_document, translator=translate, budget
             for path in (body_path, title_path, out / (name + "_alerts.json")):
                 if path.exists():
                     path.unlink()
+    if len(state.get("translations", {})) > 3000:
+        recent = sorted(state["translations"].items(), key=lambda item: item[1]["saved_at_utc"])[-3000:]
+        state["translations"] = dict(recent)
     write_json(root / STATE, state)
     write_json(root / MANIFEST, result)
     print(f"policy_source_contract checked={result['source_checked']} lanes={len(result['lanes'])} withheld={len(result['withheld'])} duplicates={len(result['duplicates'])}")

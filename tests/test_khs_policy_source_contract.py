@@ -110,6 +110,43 @@ class SourceContractTests(unittest.TestCase):
         self.assertNotIn("항목의 해당 원문", body)
         self.assertNotIn("별도 대상 정의", body)
 
+    def test_translation_retries_transient_http_errors_only(self):
+        import io
+        from urllib.error import HTTPError
+        result = "새 규정을 시행합니다."
+        responses = [HTTPError("https://translate.googleapis.com", 503, "retry", {}, None),
+                     io.BytesIO(json.dumps([[[result]]]).encode())]
+        with patch.object(c, "urlopen", side_effect=responses) as request, patch.object(c.time, "sleep"):
+            self.assertEqual(c.translate("The new rule is adopted."), result)
+            self.assertEqual(request.call_count, 2)
+        with patch.object(c, "urlopen", side_effect=HTTPError("https://translate.googleapis.com", 403, "blocked", {}, None)) as request:
+            with self.assertRaisesRegex(ValueError, "translation_http_403"):
+                c.translate("The new rule is adopted.")
+            self.assertEqual(request.call_count, 1)
+
+    def test_translation_cache_never_replaces_fresh_source_fetch(self):
+        self.prepare()
+        source_calls = []
+        def fresh(url, folder):
+            source_calls.append(url)
+            return fetch(url, folder)
+        with patch.object(c, "translate", side_effect=RuntimeError("must use verified exact-input translation")):
+            result = c.run(self.root, fetch=fresh, translator=c.translate)
+        self.assertTrue(source_calls)
+        self.assertEqual(len(result["lanes"]), 1)
+
+    def test_partial_retry_keeps_original_wording_when_translation_changes(self):
+        report = self.prepare()
+        lane = report["lanes"]["khs_policy_watch_alert.md"]
+        body = (self.root / "out/khs_policy_watch_alert.md").read_text(encoding="utf-8")
+        c.checkpoint_contract(self.root, lane, {"status": "partial"}, [body])
+        state = c.read_json(self.root / c.STATE, {})
+        state["translations"] = {}
+        c.write_json(self.root / c.STATE, state)
+        result = c.run(self.root, fetch=fetch, translator=lambda value: value.replace("공표", "발표"))
+        retry_lane = result["lanes"]["khs_policy_watch_alert.md"]
+        c.require_final_fields(retry_lane, retry_lane["frozen_parts"])
+
     def test_unsent_prepared_wording_can_be_corrected(self):
         report = self.prepare()
         lane = report["lanes"]["khs_policy_watch_alert.md"]
