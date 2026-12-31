@@ -870,7 +870,7 @@ jobs:
               validate_final_policy_message,
           )
           from scripts.khs_policy_telegram_delivery import (deliver_policy_parts, validate_telegram_send_receipt)
-          from scripts.khs_policy_source_contract import require_contract, require_final_fields, confirm, checkpoint_contract, begin_send, restore_partial_receipts
+          from scripts.khs_policy_source_contract import require_contract, require_final_fields, confirm, checkpoint_contract, begin_send, restore_partial_receipts, delivery_material_digest
 
           telegram_test = os.environ.get("TELEGRAM_TEST", "false").lower() == "true"
           telegram_dry_run = os.environ.get("TELEGRAM_DRY_RUN", "false").lower() == "true"
@@ -1115,6 +1115,7 @@ jobs:
               digest = hashlib.sha256(canonical_message(title, body).encode("utf-8")).hexdigest()[:20]
               if route in {"westinghouse", "ai_force", "spectrum"}:
                   digest = hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:20]
+              digest = delivery_material_digest(source_contracts.get((title, route), {}), route, digest)
               sent_at = parse_utc(str(sent_state.get(digest, {}).get("sent_at_utc") or ""))
               if sent_at and now_utc - sent_at < dt.timedelta(hours=dedupe_hours) and not title.endswith("Telegram test"):
                   skipped.append((title, digest, sent_at.isoformat(), route))

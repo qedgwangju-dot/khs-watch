@@ -57,6 +57,68 @@ class SourceContractTests(unittest.TestCase):
             self.assertIn(label, body)
         self.assertNotIn("상계관세 예비결정 공표", body)
 
+    def test_operative_rate_and_effective_date_stay_in_core_not_background(self):
+        doc = document()
+        first = "The Proclamation imposes a 15% tariff on imports of refined copper, including copper alloys, effective January 1, 2027."
+        second = "The Proclamation also imposes a 30% tariff on imports of refined copper, including copper alloys, effective January 1, 2028."
+        doc["blocks"] = [("", "Today the President signed a Proclamation under Section 232 of the Trade Expansion Act of 1962."),
+                         ("", first), ("", second), ("", "Over decades the United States off-shored the industry to foreign competition including subsidies.")]
+        sections = c.material_blocks(doc)
+        self.assertEqual(sections["core"], [first, second])
+        self.assertIn(first, sections["scope"])
+        translated = [{"section": "core", "original": first, "korean": "정제 구리 수입품에 2027년 1월 1일부터 15% 관세를 부과합니다."}]
+        view, _ = c.readable_sections(sections, translated)
+        self.assertIn("15%", view["core"][0])
+        self.assertNotIn("Over decades", str(sections))
+
+    def test_delivery_digest_allows_material_change_at_same_url(self):
+        a = self.contract()
+        b = copy.deepcopy(a)
+        b["version_key"] = "new-rate-version"
+        self.assertNotEqual(c.delivery_material_digest({"contracts": [a]}, "policy", "same-url-digest"),
+                            c.delivery_material_digest({"contracts": [b]}, "policy", "same-url-digest"))
+        self.assertEqual(c.delivery_material_digest({}, "policy", "legacy"), "legacy")
+
+    def test_headline_promotes_verified_scope_rate_and_date(self):
+        core = "이 선언문은 2027년 1월 1일부터 구리 합금을 포함한 정제 구리 수입품에 대해 15%의 종가 관세를 부과합니다."
+        title = c.source_bound_headline("미국 산업 보호를 통해 국가 안보 위험 해결", [core], "https://www.whitehouse.gov/fact-sheets/example")
+        for value in ("미국", "2027년 1월 1일", "구리 합금", "15%"):
+            self.assertIn(value, title)
+        self.assertNotIn("이 선언문", title)
+
+    def test_english_dates_are_not_merged_as_thousands(self):
+        self.assertEqual(c.numbers("December 30,2026"), {"12", "30", "2026"})
+        self.assertEqual(c.numbers("$1,200.50 and 20,000 units"), {"1,200.50", "20,000"})
+
+    def test_foreign_amount_is_not_rescaled_by_translation(self):
+        import io
+        from urllib.parse import parse_qs, urlsplit
+        def translated_response(request, **kwargs):
+            query = parse_qs(urlsplit(request.full_url).query)["q"][0]
+            self.assertNotIn("$3 billion", query)
+            response = query.replace("The regulation requires", "이 규정은").replace("in funds.", "의 자금을 요구합니다.")
+            return io.BytesIO(json.dumps([[[response]]]).encode())
+        with patch.object(c, "urlopen", side_effect=translated_response):
+            result = c.translate("The regulation requires $3 billion in funds.")
+        self.assertIn("$3 billion", result)
+
+    def test_combined_source_fact_is_shown_once_without_empty_reference_fields(self):
+        item = self.contract()
+        item["sections"]["scope"] = item["sections"]["core"][:]
+        body = c.render_contract(item, 1)
+        self.assertEqual(body.count(item["sections"]["core"][0]), 1)
+        self.assertNotIn("항목의 해당 원문", body)
+        self.assertNotIn("별도 대상 정의", body)
+
+    def test_unsent_prepared_wording_can_be_corrected(self):
+        report = self.prepare()
+        lane = report["lanes"]["khs_policy_watch_alert.md"]
+        state = c.read_json(self.root / c.STATE, {})
+        state["prepared"][lane["contracts"][0]["version_key"]]["block"] = "1. 오래된 미발송 시험문안"
+        c.write_json(self.root / c.STATE, state)
+        c.run(self.root, fetch=fetch, translator=lambda x: x)
+        self.assertNotIn("오래된 미발송", (self.root / "out/khs_policy_watch_alert.md").read_text(encoding="utf-8"))
+
     def test_timestamp_never_becomes_effective_date(self):
         doc = document()
         doc["blocks"] = [("", CORE), ("", SCOPE)]
