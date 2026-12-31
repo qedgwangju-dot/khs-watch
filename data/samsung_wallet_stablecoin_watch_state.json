@@ -7,6 +7,7 @@
     "errors": [
       "samsung_insights: <urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1011)>",
       "wallet_patent_us: HTTP Error 403: Forbidden",
+      "wallet_patent_family: HTTP Error 429: Too Many Requests",
       "bastion_partner_primary: HTTP Error 403: Forbidden"
     ],
     "explicit_reversal_confirmed": false,
@@ -18,7 +19,7 @@
     "samsung_support_confirmed": false,
     "solana_partner_primary": true,
     "sui_partner_primary": true,
-    "wallet_patent_family_confirmed": true,
+    "wallet_patent_family_confirmed": false,
     "wallet_patent_news_confirmed": true,
     "wallet_patent_us_confirmed": false,
     "wallet_patent_us_crosscheck_confirmed": false
@@ -50,5 +51,5 @@
     "wallet_patent_publication": "US20260212355A1",
     "wallet_patent_publication_date": "2026-07-23"
   },
-  "updated_at_kst": "2026-12-31T20:32:08+09:00"
+  "updated_at_kst": "2026-12-31T21:00:20+09:00"
 }
