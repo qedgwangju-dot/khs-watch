@@ -1,45 +1,19 @@
 {
   "active": {
-    "signature": "f067de71ea23492a840c462c280f4484ece867cb986f81931cf279f5b902bdf4",
+    "signature": "60477289aba5f39687821cbf65a1f79ffaf25a1c690335259f34de7f8bfd9f8d",
     "pending_digests": {
-      "apple_memory_procurement_watch_pending_state.json": "2ea0bd6bea2d9eedf30e82b3cf9c0d867ec4bb020093910854328345f6714231",
-      "memory_spot_cycle_watch_pending_state.json": "d9bc53a56e1b9cfef700ac8de35d2f91af6b5ac39f5f123c73feb6394ed419f6",
+      "apple_memory_procurement_watch_pending_state.json": "5d2a3f4ee73f764cfce4e6bbd8f135f188f9eee19a607f83c991d89ec8403191",
+      "memory_spot_cycle_watch_pending_state.json": "e68b488fb3b57bddfbc255f6b1d50305833d9ebed73c79b56e9fc016d36819ae",
       "samsung_buds_on_rollout_pending_state.json": "741b06e14cb6332df52d238c03b9193bedad459c284e99be60227edf322fa53f",
       "samsung_mx_production_watch_pending_state.json": "d7eef6ae70bdd36ccb54b0f6cc523b7ea1d9de6f83c7adc1480e16b1f91c9a0e",
       "smartphone_memory_price_pass_through_pending_state.json": "bfabb96bb76d2138287311577986638974118a58792fc17a130346c9b205e1b3"
     },
-    "status": "confirmed",
-    "run_id": "52854818312",
+    "status": "started",
+    "run_id": "52893505425",
     "counts": [
-      1
+      2
     ],
-    "operations": [
-      {
-        "format": "photo",
-        "status": "confirmed",
-        "expected_count": 1,
-        "message_ids": [
-          854
-        ]
-      }
-    ],
-    "receipt": {
-      "status": "confirmed",
-      "bot_username": "khs88798879887988798879_bot",
-      "message_ids": [
-        854
-      ],
-      "recipient_verified": true,
-      "confirmed_at_kst": "2026-12-31T07:52:13+09:00",
-      "alert_signature": "f067de71ea23492a840c462c280f4484ece867cb986f81931cf279f5b902bdf4",
-      "delivery_formats": [
-        "photo"
-      ],
-      "photo_message_ids": [
-        854
-      ],
-      "photo_count": 1
-    }
+    "operations": []
   },
   "confirmed_signatures": {
     "92bd4d179cf73e825199d3394b16c85737af376a85b66c7bd8d4fa31905951d7": [
