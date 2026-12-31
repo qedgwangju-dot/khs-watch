@@ -2525,7 +2525,7 @@
     "e46875207e63a2c000828b69": {
       "title": "Report: NAND Oversupply Builds and DRAM Prices Ease in 2027 - TechPowerUp",
       "source": "TechPowerUp",
-      "published_kst": "2026-12-24T01:43:52+09:00",
+      "published_kst": "2026-12-23T17:00:00+09:00",
       "first_seen_kst": "2026-12-26T17:53:23+09:00"
     },
     "77d05346e7d6066c7473a36a": {
@@ -2647,11 +2647,23 @@
       "source": "TrendForce Research",
       "published_kst": "2026-12-31T09:00:00+09:00",
       "first_seen_kst": "2026-12-31T20:36:33+09:00"
+    },
+    "7ee68f93aa60590933df4d74": {
+      "title": "Micron, SK Hynix in focus as report says DRAM contract prices flatlined in December - TradingView",
+      "source": "TradingView",
+      "published_kst": "2026-12-31T22:32:14+09:00",
+      "first_seen_kst": "2027-01-01T00:06:41+09:00"
+    },
+    "8dd4fb465811e228b636b888": {
+      "title": "DDR5 Contract Price Drops By 9.8%, The First-Ever Drop In Months While NAND Drops 20.8% In Two Months After 21 Months Of Consecutive Hikes - Wccftech",
+      "source": "Wccftech",
+      "published_kst": "2026-12-31T21:45:42+09:00",
+      "first_seen_kst": "2027-01-01T00:06:41+09:00"
     }
   },
-  "updated_at_kst": "2026-12-31T20:36:33+09:00",
-  "last_scan_count": 32,
-  "last_new_count": 1,
+  "updated_at_kst": "2027-01-01T00:06:41+09:00",
+  "last_scan_count": 33,
+  "last_new_count": 2,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -3047,7 +3059,7 @@
     "published_model_date": "2026-11-13",
     "comparison_model_date": "2026-11-02",
     "publisher_probe": {
-      "checked_date": "2026-12-31",
+      "checked_date": "2027-01-01",
       "verified": false,
       "source_kind": "publisher_model_numeric_unverified"
     },
@@ -3952,10 +3964,10 @@
     "jpm_2027_grade": "two_dated_attributed_reports_and_user_chart_bank_original_unverified"
   },
   "last_scan_coverage": {
-    "started_at_kst": "2026-12-31T20:31:11+09:00",
+    "started_at_kst": "2027-01-01T00:00:51+09:00",
     "rss_error_count": 0,
-    "run_id": "52956144321",
-    "finished_at_kst": "2026-12-31T20:37:05+09:00",
+    "run_id": "52985859406",
+    "finished_at_kst": "2027-01-01T00:07:02+09:00",
     "complete": false,
     "source_held": true
   },
