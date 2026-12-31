@@ -431,6 +431,14 @@ def article_url(item: dict) -> str:
     raise ValueError("article_url_missing")
 
 
+def is_publication_metadata(value: str) -> bool:
+    if value.startswith("원문 공개시각(원문 메타데이터 표기):"):
+        return True
+    # A page's publication stamp is not a new policy action or effective date.
+    return bool(re.match(r"^(?:20\d{2}[年년./-]\s*\d{1,2}[月월./-]\s*\d{1,2}[日일]?\s*)"
+                         r"(?:来源|출처|Source)\s*[:：]", value, re.I))
+
+
 def readable_sections(sections: dict, pairs: list[dict]) -> tuple[dict, list[dict]]:
     """Reflow complete Korean sentences; no shortening or added policy claims."""
     result = {key: [] for key in sections}
@@ -493,7 +501,9 @@ def build_contract(item: dict, folder: Path, fetch=fetch_document, translator=tr
         raise ValueError("headline_requires_editorial_review")
     if generic_reason(title, " ".join(translated["core"])):
         raise ValueError("generic_source_summary_not_deliverable")
-    original = " ".join(value for values in sections.values() for value in values)
+    source_units = sorted({normalize(p["original"]) for p in pairs
+                           if not is_publication_metadata(p["original"])})
+    original = " ".join(source_units)
     host = urlsplit(document["url"]).hostname or ""
     official = any(host.endswith(suffix) for suffix in OFFICIAL_HOSTS)
     # A .gov press release verifies the announcement, not every underlying law.
@@ -501,7 +511,7 @@ def build_contract(item: dict, folder: Path, fetch=fetch_document, translator=tr
     result = {
         "headline": title, "source_title": document["title"], "url": document["canonical_url"],
         "status": status, "sections": translated, "pairs": pairs,
-        "evidence": document["evidence"], "source_units": sorted({normalize(p["original"]) for p in pairs}),
+        "evidence": document["evidence"], "source_units": source_units,
         "material_numbers": sorted(numbers(original)),
         "document_ids": sorted(set(re.findall(r"\b(?:\d{4}-\d{4,6}|[A-Z]-\d{3}-\d{3}|FCC[- ]\d{2}-\d+|H\.?R\.?\s*\d{3,5})\b", original))),
     }
