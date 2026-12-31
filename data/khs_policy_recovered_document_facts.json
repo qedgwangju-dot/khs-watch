@@ -1,0 +1,66 @@
+[
+  {
+    "key": "us-somalia-payment-transfer-prohibition-20261230",
+    "url": "https://www.whitehouse.gov/presidential-actions/2026/12/addressing-threats-to-the-united-states-posed-by-the-situation-in-somalia/",
+    "source": "백악관 행정명령·팩트시트",
+    "original_title": "Addressing Threats to the United States Posed by the Situation in Somalia",
+    "assertions": ["December 30, 2026", "Any payment or transfer of funds, directly or indirectly, to Somalia", "from or through the United States", "by a United States person, wherever located, is prohibited", "shall not apply", "employees, grantees, or contractors", "humanitarian assistance", "commercial activities", "authorized for that purpose by the Secretary of the Treasury", "in consultation with the Secretary of State", "notwithstanding any contract entered into before the date of this order", "permanent resident alien", "including foreign branches", "any person in the United States", "Any conspiracy", "subject to the availability of appropriations"],
+    "material_spans": [{"start": "Sec . 2 . Prohibition on Payments and Transfers", "end": "DONALD J. TRUMP", "sha256": "81d35a7a2bcc539603c7e059081c3e5396f806be805552c15b212c43f4b26dbc"}],
+    "supplements": [{
+      "url": "https://www.whitehouse.gov/fact-sheets/2026/12/fact-sheet-president-donald-j-trump-protects-u-s-national-security-by-ending-money-transfers-to-somalia/",
+      "assertions": ["December 30, 2026", "signed an Executive Order prohibiting money transfers", "The Order exempts", "humanitarian assistance", "commercial activities", "grant additional licenses"],
+      "material_spans": [{"start": "BANNING REMITTANCES TO SOMALIA:", "end": "PROTECTING AMERICAN TAXPAYERS", "sha256": "a68ff5b22a6487e549e9290eda45353f65dca1eba5fa4b78e29c517418151d71"}]
+    }],
+    "official": true,
+    "date": "2026-12-30",
+    "headline": "미국, 소말리아행 직·간접 지급·송금 금지…허가받은 인도지원·상업활동은 예외",
+    "core": "트럼프가 소말리아로 향하는 지급·송금을 제한하는 행정명령에 서명했습니다. 미국에서 출발하거나 미국을 경유하는 자금, 전 세계 어디에 있든 미국인이 보내는 자금의 직·간접 지급·이체가 대상입니다.",
+    "scope": "송금·결제 경로와 미국인 해당 여부가 핵심입니다. 미국인에는 미국 시민·영주권자, 미국 법에 따라 설립된 법인과 해외 지점, 미국 내에 있는 모든 사람이 포함됩니다. 미국과 연결되지 않은 세계 전체 송금을 일괄 금지한 명령은 아닙니다.",
+    "conditions": [
+      "예외 1: 미국 정부 직원·보조금 수령자·계약업자의 공식 정부 업무 관련 지급·송금입니다.",
+      "예외 2: 국무장관과 협의한 재무장관이 승인한 인도적 지원 또는 상업활동 관련 지급·송금입니다. 모든 인도지원·상업거래가 자동으로 면제되는 것은 아닙니다.",
+      "법률이나 이 명령에 따른 규정·명령·지침·허가가 정한 추가 예외가 적용될 수 있습니다. 재무부는 국무부와 협의해 시행규칙·허가 등 집행조치를 마련할 권한을 갖습니다.",
+      "명령 이전에 맺은 계약도 금지 적용을 피할 수 없습니다. 우회·회피·위반 유발·위반 시도와 위반 목적의 공모도 금지합니다.",
+      "종전 대통령 조치와 충돌하는 부분만 새 명령이 우선하며, 일부 조항이 무효가 되더라도 나머지 조항과 기존 비상조치는 유지됩니다. 집행은 적용 법률과 가용 예산에 따릅니다."
+    ],
+    "timeline": [
+      "2010년 4월 12일·2012년 7월 20일: 기존 소말리아 관련 국가비상사태·추가조치. 이번 지급·송금 제한의 배경이지 새 시행일이 아닙니다.",
+      "2026년 12월 30일: 백악관 행정명령·팩트시트에 표기된 현지 문서 날짜. 서명된 명령이며 단순 검토안이 아닙니다.",
+      "별도의 발효시각·유예기간·준수 마감일은 확인한 명령에 명시되지 않았습니다. 조회일을 발효일로 바꾸지 않으며, 재무부·OFAC의 후속 집행지침과 일반·개별허가를 확인해야 합니다."
+    ],
+    "limit": "송금·결제업체와 미국인 거래 당사자의 해당 경로 취급·준수 부담에 관한 정책입니다. 특정 상장사의 손실 규모나 주가 방향은 이 명령만으로 확인되지 않습니다.",
+    "next": "재무부·OFAC의 적용 개시 안내, 인도지원·상업활동 허가, 은행·송금업체의 처리 지침과 변경 공고를 확인합니다."
+  },
+  {
+    "key": "de-thermal-paper-ad-review-2024-2025-preliminary-20261230",
+    "url": "https://www.federalregister.gov/documents/2026/12/30/2026-26501/thermal-paper-from-germany-preliminary-results-of-antidumping-duty-administrative-review-2024-2025",
+    "fetch_urls": ["https://www.govinfo.gov/content/pkg/FR-2026-12-30/html/2026-26501.htm", "https://www.federalregister.gov/documents/2026/12/30/2026-26501/thermal-paper-from-germany-preliminary-results-of-antidumping-duty-administrative-review-2024-2025"],
+    "source": "미 연방관보·미 상무부, GovInfo 공식본",
+    "original_title": "Thermal Paper From Germany: Preliminary Results of Antidumping Duty Administrative Review; 2024-2025",
+    "assertions": ["A-428-850", "November 1, 2024, through October 31, 2025", "DATES: Applicable December 30, 2026", "January 27, 2026", "Dated: December 22, 2026", "Koehler Paper SE; Koehler Kehl GmbH", "1.85", "26.74", "8.38", "no later than seven days after", "not later than five days after", "within 30 days after", "5:00 p.m.", "no earlier than 35 days", "within 90 days of publication", "less than 0.50 percent", "6.27 percent", "double antidumping duties"],
+    "company_rates": [["Koehler Paper SE; Koehler Kehl GmbH", "1.85"], ["Papeles y Conversiones de Mexico, S.A. de C.V", "26.74"], ["Formularios de M[eacute]xico S.A. de C.V", "8.38"]],
+    "material_spans": [{"start": "SUMMARY: The U.S. Department of Commerce", "end": "List of Topics Discussed in the Preliminary Decision Memorandum", "sha256": "154f5e82874740886698cf127f22989406145f60233b8b01ceac722396a57b46"}],
+    "official": true,
+    "date": "2026-12-30",
+    "headline": "독일산 감열지 반덤핑 재심 예비마진 1.85~26.74%…새 예치율은 최종결과 이후",
+    "core": "미 상무부가 독일산 감열지의 2024~2025년 반덤핑 행정재심 예비결과를 발표했습니다. Koehler는 1.85%, PCM은 26.74%, Formularios는 8.38%의 예비마진입니다. 최종 확정 세율이나 즉시 적용되는 새 현금예치율이 아닙니다.",
+    "scope": "대상은 기존 반덤핑 명령 A-428-850에 해당하는 독일산 감열지이며, 검토기간은 2024년 11월 1일~2025년 10월 31일입니다. Koehler Paper SE·Koehler Kehl GmbH는 단일 법인으로 취급합니다. 멕시코 소재 수출업체가 표에 있어도 품목 원산지 범위를 멕시코산 전체로 넓히지 않습니다.",
+    "conditions": [
+      "개별심사 대상 Koehler 1.85%·Papeles y Conversiones de Mexico(PCM) 26.74%, 미선정 업체 Formularios de México 8.38%입니다. Formularios율은 두 개별심사 업체의 공개 구간별 매출액으로 가중평균한 예비율입니다.",
+      "새 현금예치율은 최종결과 게재일 이후 소비용 수입신고·보세창고 반출분부터 적용합니다. 대상 업체의 최종율이 0.50% 미만이면 예치율은 0%입니다.",
+      "이번 재심 밖의 기존 참여업체는 최근 회사별 예치율을 유지합니다. 수출업체가 미대상이고 제조업체가 대상이면 제조업체의 최근 요율을 적용합니다. 그 밖의 제조·수출업체는 기존 기타율 6.27%를 유지합니다.",
+      "최종결과에 따라 수입자별 과거 수입분 관세를 정산합니다. 회사별 마진 또는 수입자별 종가 정산율이 0%·0.50% 미만인 경우 해당 건은 반덤핑 관세 없이 정산하도록 지시합니다. 대상 업체가 미국향임을 몰랐던 수입분은 중간업체율이 없으면 기존 조사 기타율로 정산하는 원칙이 적용됩니다.",
+      "수입자는 정산 전 반덤핑 관세 환급·보전 여부 증명서를 제출해야 합니다. 미제출 시 보전이 있었던 것으로 추정돼 반덤핑 관세가 두 배로 부과될 수 있습니다."
+    ],
+    "timeline": [
+      "2026년 1월 27일: 행정재심 개시. 12월 22일: 예비결과 문서 작성. 12월 30일: 연방관보 게재·예비절차 적용(미국 현지).",
+      "계산 내역: 공개 발표가 있으면 발표 후 5일 이내, 없으면 관보 게재 후 5일 이내 공개 예정.",
+      "Koehler·Matra 판매자료는 2026년 11~12월 검증했습니다. PCM 제출자료는 최종결과 전에 검증할 예정입니다.",
+      "마지막 검증보고서 발행 후 7일 이내 본안 의견서, 본안 제출 마감 후 5일 이내 반박서면. ACCESS 접수는 해당 마감일 미국 동부시간 17:00까지입니다.",
+      "공청회 신청: 12월 30일 게재 후 30일 이내, 미국 동부시간 17:00까지. 실제 공청회 날짜와 최종결과 날짜는 이 문서에 미공표입니다.",
+      "CBP 정산지시: 최종결과 게재 후 35일 이전에는 발행하지 않습니다. 적기 법원 소환장 제출 시 금지명령 신청기한(게재 후 90일 이내)이 지날 때까지 관련 수입건 정산을 보류하도록 지시합니다."
+    ],
+    "limit": "독일산 감열지의 대미 수출·수입 원가와 정산·예치 부담에 관한 사건입니다. 한국산 제품에 대한 결정, 상계관세 결정 또는 감열지 전 품목에 같은 세율을 부과하는 조치가 아닙니다. 세부 품목 정의는 기존 명령과 예비결정 각서의 범위를 따릅니다.",
+    "next": "PCM 검증 결과, 최종 회사별 마진, 최종결과 게재일, 현금예치율과 CBP 수입자별 정산지시를 추적합니다."
+  }
+]

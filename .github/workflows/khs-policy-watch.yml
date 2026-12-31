@@ -10,6 +10,8 @@ on:
       - "scripts/khs_telegram_delivery_guard.py"
       - "scripts/khs_trusted_policy_news_watch.py"
       - "data/khs_policy_document_facts.json"
+      - "data/khs_policy_recovered_document_facts.json"
+      - "data/khs_policy_source_exclusions.json"
       - "tests/test_khs_policy_*.py"
       - "tests/test_khs_china_export_controls.py"
   push:
@@ -21,6 +23,8 @@ on:
       - "scripts/khs_policy_source_contract.py"
       - "tests/test_khs_policy_source_contract.py"
       - "data/khs_policy_document_facts.json"
+      - "data/khs_policy_recovered_document_facts.json"
+      - "data/khs_policy_source_exclusions.json"
       - "tests/test_khs_policy_document_facts.py"
       - "scripts/khs_fcc_acam_correction.py"
       - "tests/test_khs_fcc_acam_extension.py"

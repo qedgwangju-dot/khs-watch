@@ -30,6 +30,7 @@ ROOT = Path(__file__).resolve().parents[1]
 STATE = "data/khs_policy_source_contract_state.json"
 MANIFEST = "out/khs_policy_source_contract.json"
 VERSION = 1
+REVIEWED_EXCLUSIONS = json.loads((ROOT / "data/khs_policy_source_exclusions.json").read_text(encoding="utf-8"))
 LANES = (
     ("khs_policy_watch", "khs_policy_watch_alert_title", "policy"),
     ("khs_korea_presidential_personnel", "khs_korea_presidential_personnel_title", "policy"),
@@ -87,7 +88,8 @@ MARKET = re.compile(
     r"\b(?:trade|tariff|duties|duty|import|export|procurement|energy|power|grid|"
     r"semiconductor|chip|robot|spectrum|broadband|telecom|satellite|bank|interest|"
     r"investment|tax|funding|budget|market|supply|manufactur|vehicle|steel|"
-    r"healthcare|medicare|insurance|retirement|technology|defense|sanction)\w*\b|"
+    r"healthcare|medicare|insurance|retirement|technology|defense|sanction|remittance|payment|financial)\w*\b|"
+    r"\bmoney transfers?\b|"
     r"관세|수출|수입|조달|전력|에너지|반도체|로봇|통신|위성|금리|투자|세금|예산|"
     r"시장|공급|제조|자동차|철강|의료|보험|연금|기술|방산|제재|出口|进口|关税|机器人|投资|电力|汽车|技术|钢铁",
     re.I,
@@ -152,6 +154,21 @@ def canonical_url(url: str) -> str:
     query = [(k, v) for k, v in parse_qsl(parsed.query, keep_blank_values=True)
              if not k.lower().startswith("utm_") and k.lower() not in {"oc", "guccounter"}]
     return urlunsplit((parsed.scheme, parsed.netloc.lower(), parsed.path.rstrip("/"), urlencode(sorted(query)), ""))
+
+
+class ExcludedPolicy(ValueError):
+    def __init__(self, decision: dict):
+        super().__init__(decision["reason"])
+        self.decision = decision
+
+
+def reviewed_exclusion(document: dict) -> dict | None:
+    signature = digest([normalize(document["title"]), *[normalize(value) for _, value in document["blocks"]]])
+    address = canonical_url(document.get("canonical_url") or document["url"])
+    for decision in REVIEWED_EXCLUSIONS:
+        if canonical_url(decision["url"]) == address and decision["content_digest"] == signature:
+            return decision
+    return None
 
 
 class PolicyHTML(HTMLParser):
@@ -246,7 +263,13 @@ def parse_document(raw: bytes, text: str, url: str) -> dict:
         title = parser.meta.get("og:title") or parser.title
         links = parser.links
         published = parser.meta.get("article:published_time") or parser.meta.get("date") or ""
-    if re.search(r"just a moment|access denied|captcha|robot check|enable javascript|^untitled|^无标题|^제목 없", title, re.I):
+        if urlsplit(url).hostname == "www.govinfo.gov" and re.search(r"/FR-\d{4}-\d{2}-\d{2}/html/", url):
+            for index, (_, value) in enumerate(blocks):
+                if value.startswith("AGENCY:") and index and len(blocks[index-1][1]) > 25:
+                    title = blocks[index-1][1]
+                    break
+    if (re.search(r"just a moment|access denied|captcha|robot check|enable javascript|^untitled|^无标题|^제목 없|^request access$", title, re.I)
+            or urlsplit(url).hostname == "unblock.federalregister.gov"):
         raise ValueError("blocked_source_page")
     if not title or len(" ".join(value for _, value in blocks)) < 120:
         raise ValueError("source_body_or_title_missing")
@@ -386,9 +409,17 @@ def delivery_material_digest(lane: dict, route: str, legacy_digest: str) -> str:
     return digest([route, sorted(c["version_key"] for c in lane["contracts"])])[:20]
 
 
+def profile_source_units(spec: dict, display_units: list[str]) -> list[str]:
+    sources = [spec, *spec.get("supplements", [])]
+    if all(source.get("material_spans") for source in sources):
+        return sorted(f"{spec['key']}:{span['sha256']}" for source in sources for span in source["material_spans"])
+    return sorted(display_units)
+
+
 def numbers(value: str) -> set[str]:
     for index, name in enumerate(("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"), 1):
-        value = re.sub(r"\b" + name + r"\b", str(index), value, flags=re.I)
+        # A modal 'may issue a license' is not the fifth month.
+        value = re.sub(r"\b" + name + r"\b(?=\s+\d)", str(index), value, flags=re.I)
     return set(re.findall(r"(?<![A-Za-z\d])(?:\d{1,3}(?:,\d{3})+(?!\d)|\d+)(?:\.\d+)?", value))
 
 
@@ -536,6 +567,9 @@ def source_bound_headline(title: str, core: list[str], url: str) -> str:
 
 def build_contract(item: dict, folder: Path, fetch=fetch_document, translator=translate) -> dict:
     document = fetch(article_url(item), folder)
+    excluded = reviewed_exclusion(document)
+    if excluded:
+        raise ExcludedPolicy({**excluded, "evidence": document["evidence"]})
     try:
         from khs_policy_alert_guardrails import is_low_impact_false_positive
     except ImportError:
@@ -654,14 +688,14 @@ def run(root: Path = ROOT, *, fetch=fetch_document, translator=translate, budget
     state = read_json(root / STATE, {"version": VERSION, "sent": {}, "pending": {}})
     if not isinstance(state.get("sent"), dict) or not isinstance(state.get("pending"), dict):
         raise ValueError("invalid_policy_source_state")
-    result = {"version": VERSION, "lanes": {}, "withheld": [], "duplicates": [], "source_checked": 0}
+    result = {"version": VERSION, "lanes": {}, "withheld": [], "excluded": [], "duplicates": [], "source_checked": 0}
     folder = out / "policy_contract_evidence" / (dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid.uuid4().hex[:8])
     folder.mkdir(parents=True)
     started = time.monotonic()
     def bounded_translate(value):
         if time.monotonic() - started > budget:
             raise ValueError("deferred_run_budget")
-        key = digest([2, value])
+        key = digest([3, value])
         cached = state.setdefault("translations", {}).get(key)
         if cached:
             return validate_translation(value, cached["korean"])
@@ -703,8 +737,9 @@ def run(root: Path = ROOT, *, fetch=fetch_document, translator=translate, budget
                                 raise ValueError("verified_profile_evidence_missing")
                             records = item["document_fact_evidence"]
                         units = [spec["core"], spec["scope"], *spec["conditions"], *spec["timeline"], spec["limit"], spec["next"]]
-                        contract = {"headline": spec["headline"], "url": spec["url"], "source_units": sorted(units),
-                                    "version_key": digest(sorted(units)), "event_key": digest(spec["key"]),
+                        source_units = profile_source_units(spec, units)
+                        contract = {"headline": spec["headline"], "url": spec["url"], "source_units": source_units,
+                                    "version_key": digest(source_units), "event_key": digest(spec["key"]),
                                     "material_numbers": sorted(numbers(" ".join(units))), "pairs": [{"korean": x} for x in units],
                                     "evidence": records, "verified_profile": True}
                         block = f"{len(contracts)+1}. {spec['headline']}\n" + "\n".join(render_lines(item)) + f"\n- 출처: [원문]({spec['url']})"
@@ -730,6 +765,9 @@ def run(root: Path = ROOT, *, fetch=fetch_document, translator=translate, budget
                     selected.append(candidate)
                     blocks.append(block)
                     chosen.append(contract)
+                except ExcludedPolicy as exc:
+                    state["pending"][queue_key].update(status="excluded", reason=str(exc))
+                    result["excluded"].append(exc.decision)
                 except Exception as exc:
                     reason = str(exc) if isinstance(exc, ValueError) else type(exc).__name__
                     state["pending"][queue_key]["reason"] = reason

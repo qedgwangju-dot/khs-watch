@@ -18,6 +18,8 @@ from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 SPECS = json.loads((ROOT / "data/khs_policy_document_facts.json").read_text(encoding="utf-8"))
+RECOVERED_SPECS = json.loads((ROOT / "data/khs_policy_recovered_document_facts.json").read_text(encoding="utf-8"))
+ALL_SPECS = [*SPECS, *RECOVERED_SPECS]
 KST = ZoneInfo("Asia/Seoul")
 REVISION = "source-facts-correction-v1"
 _raw_saver = None
@@ -44,7 +46,7 @@ def matching_spec(item: dict) -> dict | None:
     address = str(item.get("link") or "").split("?", 1)[0].rstrip("/")
     title = normalize(str(item.get("original_title") or item.get("title") or ""))
     day = str(item.get("published_kst") or item.get("publication_date") or "")[:10]
-    for spec in SPECS:
+    for spec in ALL_SPECS:
         urls = [spec["url"], *spec.get("fetch_urls", []), *(x["url"] for x in spec.get("supplements", []))]
         if address in {url.rstrip("/") for url in urls}:
             return spec
@@ -145,6 +147,16 @@ def source_errors(spec: dict, texts: list[str]) -> list[str]:
         for phrase in source["assertions"]:
             if normalize(phrase) not in body:
                 errors.append(f"source_{index}:missing:{phrase}")
+        for check in source.get("material_spans", []):
+            start = body.find(normalize(check["start"]))
+            stop = body.find(normalize(check["end"]), start + 1) if start >= 0 else -1
+            if start < 0 or stop < 0:
+                errors.append(f"source_{index}:material_span_missing")
+            elif hashlib.sha256(body[start:stop].encode()).hexdigest() != check["sha256"]:
+                errors.append(f"source_{index}:material_conditions_changed")
+        for company, rate in source.get("company_rates", []):
+            if not re.search(re.escape(normalize(company)) + r"[^0-9]{0,100}" + re.escape(rate) + r"(?!\d)", body):
+                errors.append(f"source_{index}:company_rate_mismatch:{company}")
     if spec["key"].startswith("kr-welded"):
         body = normalize(texts[0])
         for company, rate in (("hyundai steel pipe co., ltd", "1.11"), ("seah steel corporation", "0.59"),
@@ -176,7 +188,7 @@ def build_profile(spec: dict, texts: list[str], evidence: list[dict]) -> dict:
 
 
 def verified_spec(item: dict) -> dict | None:
-    for spec in SPECS:
+    for spec in ALL_SPECS:
         if (item.get("document_fact_key") == spec["key"] and item.get("body_verified") is True
                 and item.get("document_fact_digest") == spec_digest(spec)
                 and item.get("policy_plain_summary") == spec["core"]
