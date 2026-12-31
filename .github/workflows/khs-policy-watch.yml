@@ -11,6 +11,7 @@ on:
       - "scripts/khs_trusted_policy_news_watch.py"
       - "data/khs_policy_document_facts.json"
       - "tests/test_khs_policy_*.py"
+      - "tests/test_khs_china_export_controls.py"
   push:
     branches: [main]
     paths:
@@ -148,7 +149,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: python scripts/khs_policy_runtime_patch.py
-      - run: PYTHONPATH=scripts:. python -m unittest tests.test_khs_policy_document_facts tests.test_khs_policy_fact_coverage tests.test_khs_policy_clarity tests.test_khs_supply_policy_signals tests.test_state_business_advisory -v
+      - run: PYTHONPATH=scripts:. python -m unittest tests.test_khs_policy_document_facts tests.test_khs_policy_fact_coverage tests.test_khs_policy_clarity tests.test_khs_supply_policy_signals tests.test_state_business_advisory tests.test_khs_china_export_controls -v
 
   verify:
     if: github.event_name == 'push'

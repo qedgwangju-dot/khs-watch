@@ -449,8 +449,9 @@ class ChinaIndexTests(unittest.TestCase):
         checkout = watch.split("      - name: Set up Python", 1)[0]
         self.assertIn("uses: actions/checkout@v4", checkout)
         self.assertIn("          ref: main", checkout)
-        self.assertIn("khs-policy-watch-${{ github.event_name == 'push' && 'validation' || 'runtime' }}", workflow)
-        self.assertIn("cancel-in-progress: ${{ github.event_name == 'push' }}", workflow)
+        self.assertIn("khs-policy-watch-${{ (github.event_name == 'push' || github.event_name == 'pull_request') && format('validation-{0}', github.ref) || 'runtime' }}", workflow)
+        self.assertIn("cancel-in-progress: ${{ github.event_name == 'push' || github.event_name == 'pull_request' }}", workflow)
+        self.assertIn("github.event_name != 'pull_request'", watch.split("runs-on:", 1)[0])
 
     def test_current_index_and_dedupe_owner(self):
         source = policy.Source("China MOFCOM announcements", "https://www.mofcom.gov.cn/zcjd/index.html", "mofcom_html")
