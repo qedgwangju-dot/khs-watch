@@ -45,5 +45,34 @@ class PrisonerSwapCeasefireTests(unittest.TestCase):
             self.assertFalse(presentation._verified_prisoner_swap_ceasefire_report(changed))
 
 
+class AirstrikeDiscussionTests(unittest.TestCase):
+    title = '美 수뇌부 이란 공습 재개 논의…트럼프 결정만 남았나 - 머니투데이'
+
+    def row(self):
+        return dict(id='5351016f82c5cf058fe6', title_original=self.title, title_ko=self.title,
+                    description=self.title, source='머니투데이', body_verified=True,
+                    source_metadata={'title': self.title, 'publication_status': 'verified'},
+                    link='https://example.org/discussion', rendered=True,
+                    classification_color='yellow', tags=['공습 재개 논의·이견'])
+
+    def test_discussion_does_not_invent_disagreement(self):
+        row = self.row()
+        card = ('<b>핵심 변화</b>\n🟡 [신규] <b>1. 미국·이란 · 공습 재개 논의·이견</b>\n'
+                + self.title + '\n보도 11:23 KST · 공습 재개 논의·이견 · '
+                '<a href="https://example.org/discussion">원문</a>\n<b>투자 판정</b>')
+        shown, receipt = presentation.project(stage, card, {'articles': [row]}, {}, {})
+        self.assertIn('미국·이란 · 공습 재개 논의 보도', shown)
+        self.assertNotIn('공습 재개 논의·이견', shown)
+        self.assertEqual(receipt['articles'][0]['tags'], ['공습 재개 논의 보도'])
+
+    def test_explicit_disagreement_or_unverified_source_is_untouched(self):
+        row = self.row()
+        self.assertFalse(presentation._verified_airstrike_resumption_discussion(dict(row, body_verified=False)))
+        for title in (self.title + '…참모 이견', self.title.replace('논의', '논의 부인')):
+            changed = dict(row, title_original=title,
+                           source_metadata={'title': title, 'publication_status': 'verified'})
+            self.assertFalse(presentation._verified_airstrike_resumption_discussion(changed))
+
+
 if __name__ == '__main__':
     unittest.main(verbosity=2)

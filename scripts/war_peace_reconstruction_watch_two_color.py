@@ -632,6 +632,22 @@ def _frontline_energy_workers_attack(stage, row):
     return stage._headline(row) == 'russians attack energy workers in frontline region'
 
 
+def _verified_airstrike_resumption_discussion(row):
+    """Do not infer disagreement from a headline that reports discussion."""
+    metadata = row.get('source_metadata')
+    if (row.get('body_verified') is not True or not isinstance(metadata, dict)
+            or metadata.get('publication_status') != 'verified'):
+        return False
+    title = ' '.join(str(row.get('title_original') or '').split())
+    publisher_title = ' '.join(str(metadata.get('title') or '').split())
+    if not title or title != publisher_title:
+        return False
+    if re.search(r'이견|의견\s*차|반대|갈등|분열|충돌|부인|않|검토하지', title + ' ' + str(row.get('description') or '')):
+        return False
+    return bool(re.search(r'이란\s*공습\s*재개\s*논의', title)
+                and re.search(r'(?:美|미국)\s*수뇌부', title))
+
+
 def _verified_prisoner_swap_ceasefire_report(row):
     """Recognize the publisher's explicit report of a brief ceasefire taking effect."""
     metadata = row.get('source_metadata')
@@ -1163,6 +1179,13 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
             block[1] = row['title_ko'] = '러시아·우크라이나, 포로 교환 뒤 단기 휴전 발효 보도'
             block = [line.replace(' · 종전·협상 · ', ' · 휴전 발효 보도 · ') for line in block]
             row['tags'] = ['휴전 발효 보도']
+        airstrike_discussion = (color == 'red'
+                                and stage.non_military_kind(row) == 'military_discussion'
+                                and _verified_airstrike_resumption_discussion(row))
+        if airstrike_discussion:
+            block = [line.replace(' · 공습 재개 논의·이견 · ', ' · 공습 재개 논의 보도 · ')
+                     for line in block]
+            row['tags'] = ['공습 재개 논의 보도']
         cuba_actors = _cuba_headline_actors(row)
         attack_continuation = _verified_attack_continuation_statement(row)
         if attack_continuation and color == 'red':
@@ -1265,7 +1288,11 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
             if color == 'red' and _verified_pre_ceasefire_civilian_drone_harm(row):
                 first = re.sub(r'<b>\d+\.[^<]*</b>',
                                f'<b>{len(core) + 1}. 러시아 · 드론 공격·민간 피해 보도</b>', first, count=1)
-            if swap_ceasefire:
+            if airstrike_discussion:
+                label = '미국·이란 · 공습 재개 논의 보도'
+                first = re.sub(r'<b>\d+\.[^<]*</b>',
+                               f'<b>{len(core) + 1}. {label}</b>', first, count=1)
+            elif swap_ceasefire:
                 label = '우크라이나·러시아 · 포로 교환 뒤 단기 휴전 발효 보도'
                 first = re.sub(r'<b>\d+\.[^<]*</b>',
                                f'<b>{len(core) + 1}. {label}</b>', first, count=1)
