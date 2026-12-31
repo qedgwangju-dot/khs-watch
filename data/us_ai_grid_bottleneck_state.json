@@ -83,7 +83,7 @@
     "https://www.se.com/us/en/about-us/newsroom/news/press-releases/schneider-electric-and-digital-realty-announce-373m-supply-capacity-agreement-to-meet-rising-data-center-demand-691d192005c0c16f5902ca3c/",
     "https://www.techtimes.com/articles/327932/20260923/trench-group-eyes-billion-euro-sale-ai-powers-indispensable-substation-maker.htm"
   ],
-  "last_checked_at_kst": "2026-12-31T19:56:55+09:00",
+  "last_checked_at_kst": "2027-01-01T03:21:17+09:00",
   "metric_observation_count": 0,
   "event_count": 0,
   "latest_evidence_urls": [],
@@ -965,12 +965,12 @@
         }
       }
     },
-    "last_checked_at_kst": "2026-12-31T19:56:55+09:00",
+    "last_checked_at_kst": "2027-01-01T03:21:17+09:00",
     "last_error": "",
     "pending_month": "2026-11"
   },
   "delivery_check": {
-    "checked_at_kst": "2026-12-31T19:57:59+09:00",
+    "checked_at_kst": "2027-01-01T03:23:49+09:00",
     "status": "no_message_due"
   },
   "last_successful_delivery_kst": "2026-12-11T15:13:52+09:00",
@@ -1095,6 +1095,34 @@
           }
         }
       },
+      "2025-12": {
+        "month": "2025-12",
+        "destination": "US",
+        "source_kind": "관세청 국가·품목별 수출통계, 미국향 FOB 신고금액 및 순중량",
+        "source_url": "https://www.data.go.kr/data/15100475/openapi.do",
+        "hs_codes": [
+          "850422",
+          "850423",
+          "850434"
+        ],
+        "export_usd": 116558661,
+        "net_weight_kg": 9321625,
+        "average_usd_per_kg": 12.504113928633688,
+        "by_hs": {
+          "850422": {
+            "usd": 50751845,
+            "kg": 5520878
+          },
+          "850423": {
+            "usd": 47353547,
+            "kg": 2177882
+          },
+          "850434": {
+            "usd": 18453269,
+            "kg": 1622865
+          }
+        }
+      },
       "2026-08": {
         "month": "2026-08",
         "destination": "US",
@@ -1209,27 +1237,27 @@
       }
     },
     "latest_official_us_month": "2026-11",
-    "last_attempt_day": "2026-12-31",
-    "last_checked_at_kst": "2026-12-31T10:21:02+09:00",
-    "last_status": "verified",
-    "last_error_kind": "",
-    "last_attempt_at_kst": "2026-12-31T10:21:02+09:00",
+    "last_attempt_day": "2027-01-01",
+    "last_checked_at_kst": "2027-01-01T03:21:17+09:00",
+    "last_status": "month_unpublished",
+    "last_error_kind": "kcs_no_official_rows",
+    "last_attempt_at_kst": "2027-01-01T03:21:17+09:00",
     "fetch_revision": 3,
     "source_blocker_notified": false,
     "connection_restored_notified": true,
     "alert_layout_version": 2
   },
   "discovery_health": {
-    "rss_ok": 61,
-    "rss_failed": 0,
-    "urls_resolved": 116,
-    "pages_opened": 14,
-    "bing_ok": 40,
-    "bing_failed": 0,
-    "google_ok": 21,
-    "gdelt_ok": 0,
+    "rss_ok": 42,
+    "rss_failed": 1,
+    "urls_resolved": 26,
+    "pages_opened": 1,
+    "bing_ok": 5,
+    "bing_failed": 1,
+    "google_ok": 37,
+    "gdelt_ok": 1,
     "gdelt_failed": 0,
-    "news_candidates": 32
+    "news_candidates": 4
   },
   "power_squeeze_alerts": {
     "sent_fact_keys": [
@@ -1255,7 +1283,7 @@
   "news_collection_outage": {
     "consecutive_failures": 0,
     "alerted": false,
-    "last_success_at_kst": "2026-12-31T19:56:55+09:00",
+    "last_success_at_kst": "2027-01-01T03:21:17+09:00",
     "last_failure_at_kst": "2026-12-30T06:53:29+09:00"
   }
 }
