@@ -313,7 +313,7 @@
   "pending": {
     "104849bc3a0aa5510150faa734488ede2c0a6f125ae001f684ad857de4cab817": {
       "candidate": {
-        "age_hours": 25.62348224277778,
+        "age_hours": 25.998826569722223,
         "body_verified": true,
         "fingerprint": "db615647e9cf6223",
         "impacts": [
@@ -363,7 +363,7 @@
     },
     "1c505f96ad933e6f64d29bc674429e791235a163695267bac3ab6d9d73e8815d": {
       "candidate": {
-        "age_hours": 64.62348224277778,
+        "age_hours": 64.99882656972223,
         "counter": "FCC 문서라도 회의 공지, 데이터 수집, 보고 양식 정비는 고충격 재료가 아닐 수 있습니다.",
         "decision_answer": "시간표, 수급",
         "decision_classification": "시간표, 수급",
@@ -427,7 +427,7 @@
     },
     "50d2cdedde492f835be6eddf662ffdeb70eb1ab94d583f71bcfe629eab1167b3": {
       "candidate": {
-        "age_hours": 41.93042668722222,
+        "age_hours": 42.305771014166666,
         "body_verified": true,
         "counter": "FCC 문서라도 회의 공지, 데이터 수집, 보고 양식 정비는 고충격 재료가 아닐 수 있습니다.",
         "decision_answer": "시간표, 수급",
@@ -553,7 +553,7 @@
     },
     "5e36e0a57c3dcf5cb698d59b73bf18c967c491e5d8f9e26e33a72ff6ba512488": {
       "candidate": {
-        "age_hours": 1.6095933538888887,
+        "age_hours": 1.9849376808333332,
         "body_verified": true,
         "counter": "발언은 행정명령·관보·부처 공고가 아니므로 실제 정책 범위가 축소되거나 일정이 밀릴 수 있습니다. 단순 정치 발언이면 하루짜리 수급으로 끝날 수 있습니다.",
         "decision_answer": "매출·마진·현금흐름, 밸류에이션/할인율, 수급, 시간표",
@@ -701,6 +701,27 @@
       "reason": "HTTPError",
       "status": "delivered"
     },
+    "91610f132794320ef75c9f196987bc30865f5ec8bbb5d1838ac545e6a7cd3a75": {
+      "candidate": {
+        "fingerprint": "094d2ebf63fc636fc4049c37",
+        "items": [
+          {
+            "description": "Copper miners rise as Trump announces tariffs on refined copper imports Reuters",
+            "link": "https://news.google.com/rss/articles/CBMiswFBVV95cUxQWXpIMlZpQVJEd0Z3Rm10UmxQY3Awd2JFejFxdHR3cTlrazg3VzdGMjFFRzhVcDU5M2xWOWVjbHdFekhRb2dQSDFUNllibXBBWWNCX3cyaTJKakYyWlJIMWFaTzVRdURSLUhoNDg5amh2Q29XZHdiRGljY0hFQWhCM2hpWGlWSVE2alljVkhsZUF4UjZEVFJZdHFmRlhsbG1YUXhYRDVMMUtYNjVOR1ZUQVd6MA?oc=5",
+            "priority": 1,
+            "published_kst": "2027-01-01T00:52:36+09:00",
+            "source": "Reuters",
+            "title": "Copper miners rise as Trump announces tariffs on refined copper imports - Reuters"
+          }
+        ],
+        "key": "trump_direct_policy_remarks_watch",
+        "status": "공식 확인 전",
+        "title": "트럼프 대통령 직접 발언, 시장 영향 정책 신호"
+      },
+      "lane": "khs_trusted_policy_news",
+      "reason": "fresh_source_unavailable",
+      "status": "pending"
+    },
     "a24ac1b0bc27d1b367c2a12a6d7718003975b6c684622786e6c53b5a3f7094a2": {
       "candidate": {
         "age_hours": 62.98560147222222,
@@ -759,7 +780,7 @@
     },
     "a8d7fde1f7572f910b979c0834c79034df03c6cef5ab077659df99786716a29a": {
       "candidate": {
-        "age_hours": 49.623482242777776,
+        "age_hours": 49.998826569722226,
         "counter": "인사 발표만으로 예산·법안·규제 시행이 확정된 것은 아닙니다.",
         "decision_answer": "시간표",
         "decision_classification": "시간표",
