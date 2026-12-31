@@ -47,11 +47,26 @@ ACTION = re.compile(
     re.I,
 )
 OPERATIVE = re.compile(
-    r"\b(?:shall|must|prohibit\w*|restrict\w*|suspend\w*|extend\w*|adopt\w*|"
+    r"\b(?:shall|must|impos\w*|levy|levies|ban\w*|prohibit\w*|restrict\w*|suspend\w*|extend\w*|adopt\w*|"
     r"approv\w*|requir\w*|propos\w*|amend\w*|rescind\w*|determin\w*|announce\w*|sign\w*)\b|"
     r"금지하|제한하|허가하|승인|의결|공표|공포|시행하|유예하|발의|결정|발표|"
     r"发布|宣布|调整|暂停|禁止|规定|延长|实施",
     re.I,
+)
+DIRECT_ACTION = re.compile(
+    r"\b(?:imposes?|levies|bans?|prohibits?|restricts?|exempts?|suspends?|extends?|"
+    r"requires?|shall|must|amends?|rescinds?)\b|부과합니다|금지합니다|제한합니다|"
+    r"면제합니다|시행합니다|추가관세|暂停加征|不征收|禁止|规定", re.I,
+)
+BACKGROUND = re.compile(
+    r"\bover decades\b|\bin his first term\b|\bhas long recognized\b|"
+    r"\bsince returning to office\b|\blevel playing field\b|"
+    r"\bthis industrial buildout\b|\bhas secured trillions\b|"
+    r"\bnotwithstanding the benefits\b|\bexisting duties\b", re.I,
+)
+SCOPE = re.compile(
+    r"scope|coverage|appl(?:y|ies|icable)|covered|means|imports? of|exports? of|"
+    r"대상|범위|수입품|수출품|适用|原产于|进口商品", re.I,
 )
 CONDITION = re.compile(
     r"\b(?:if|unless|except\w*|exempt\w*|provided|subject to|only|threshold|"
@@ -315,11 +330,15 @@ def material_blocks(document: dict) -> dict[str, list[str]]:
         raise ValueError("no_concrete_market_policy")
     # Preserve the complete containing paragraph/list/table row. Never cut a
     # condition after OR, AND, except, or a percentage/company pair.
+    direct = [value for _, value in blocks if DIRECT_ACTION.search(value) and not BACKGROUND.search(value)]
+    primary = set(direct[:2])
     required = []
     for index, (heading, value) in enumerate(blocks):
+        if BACKGROUND.search(value) and not DIRECT_ACTION.search(value):
+            continue
         if re.search(r"win.win|互利共赢|有利于进一步|더욱.*협력.*도움", value, re.I) and not numbers(value):
             continue
-        is_core = bool(OPERATIVE.search(value)) and len(sections["core"]) < 1
+        is_core = value in primary or (not primary and bool(OPERATIVE.search(value)) and not sections["core"])
         context = heading + " " + value
         if is_core:
             key = "core"
@@ -327,7 +346,7 @@ def material_blocks(document: dict) -> dict[str, list[str]]:
             key = "timeline"
         elif CONDITION.search(context) or re.search(r"exception|eligib|condition|예외|조건|资格", heading, re.I):
             key = "conditions"
-        elif re.search(r"scope|coverage|appl(?:y|ies|icable)|covered|means|대상|범위|适用|原产于|进口商品", context, re.I):
+        elif SCOPE.search(context):
             key = "scope"
         elif ACTION.search(context) or re.search(r"\d", value):
             key = "details"
@@ -340,7 +359,7 @@ def material_blocks(document: dict) -> dict[str, list[str]]:
             sections["timeline"].append(value)
         if CONDITION.search(context) and key != "conditions":
             sections["conditions"].append(value)
-        if re.search(r"scope|coverage|appl(?:y|ies|icable)|covered|means|대상|범위|适用|原产于|进口商品", context, re.I) and key != "scope":
+        if SCOPE.search(context) and key != "scope":
             sections["scope"].append(value)
         required.append(value)
     if not sections["core"]:
@@ -360,10 +379,16 @@ def material_blocks(document: dict) -> dict[str, list[str]]:
     return sections
 
 
+def delivery_material_digest(lane: dict, route: str, legacy_digest: str) -> str:
+    if not lane:
+        return legacy_digest
+    return digest([route, sorted(c["version_key"] for c in lane["contracts"])])[:20]
+
+
 def numbers(value: str) -> set[str]:
     for index, name in enumerate(("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"), 1):
         value = re.sub(r"\b" + name + r"\b", str(index), value, flags=re.I)
-    return set(re.findall(r"(?<![A-Za-z])\d+(?:[.,]\d+)*", value))
+    return set(re.findall(r"(?<![A-Za-z\d])(?:\d{1,3}(?:,\d{3})+(?!\d)|\d+)(?:\.\d+)?", value))
 
 
 def translate(value: str) -> str:
@@ -381,6 +406,12 @@ def translate(value: str) -> str:
         return marker
     prepared = re.sub(r"(20\d{2})[年년](\d{1,2})[月월](\d{1,2})[日일]",
                       lambda m: keep(m.group(), f"{m[1]}년 {int(m[2])}월 {int(m[3])}일"), value)
+    try:
+        from khs_policy_telegram_formatter import extract_foreign_amounts
+    except ImportError:
+        from scripts.khs_policy_telegram_formatter import extract_foreign_amounts
+    for amount in reversed(extract_foreign_amounts(prepared)):
+        prepared = prepared[:amount["start"]] + keep(amount["raw"], amount["raw"]) + prepared[amount["end"]:]
     # Ordinary-language translation must not change a controlled product or date.
     glossary = {"菜籽粕": "카놀라박(菜籽粕)", "油菜籽粕": "카놀라박(油菜籽粕)", "油渣饼": "유박(油渣饼)",
                 "象拔蚌": "코끼리조개(象拔蚌)", "暂停加征": "추가관세 부과를 중단",
@@ -446,14 +477,16 @@ def readable_sections(sections: dict, pairs: list[dict]) -> tuple[dict, list[dic
     for pair in pairs:
         for sentence in re.split(r"(?<=[다요][.!?])\s+", pair["korean"]):
             if sentence in used:
+                if pair["section"] in {"scope", "conditions", "timeline"} and sentence not in result[pair["section"]]:
+                    result[pair["section"]].append(sentence)
                 continue
             used.add(sentence)
-            if re.search(r"\d{4}년|공개시각|게재 후|시행일|발효일|마감|기한|일 이내", sentence):
-                key = "timeline"
-            elif re.search(r"따라.*발표|법령과 국제법|다음과 같이 발표", sentence):
+            if re.search(r"따라.*발표|법령과 국제법|다음과 같이 발표", sentence):
                 key = "details"
-            elif pair["section"] == "core" and not result["core"] and not re.match(r"이는|다만|단,|그러나", sentence):
+            elif pair["section"] == "core" and not re.match(r"이는|다만|단,|그러나", sentence):
                 key = "core"
+            elif re.search(r"\d{4}년\s*\d{1,2}월|공개시각|게재 후|시행일|발효일|마감|기한|일 이내", sentence):
+                key = "timeline"
             elif re.search(r"적용 대상|적용 범위|대상은|원산지|캐나다산|한국산|중국산", sentence):
                 key = "scope"
             elif CONDITION.search(sentence):
@@ -470,6 +503,19 @@ def readable_sections(sections: dict, pairs: list[dict]) -> tuple[dict, list[dic
                 result["core"].append(result[key].pop(0))
                 break
     return result, evidence
+
+
+def source_bound_headline(title: str, core: list[str], url: str) -> str:
+    if not core or not re.search(r"\d+(?:\.\d+)?%", core[0]) or re.search(r"\d+(?:\.\d+)?%", title):
+        return title
+    headline = core[0]
+    host = urlsplit(url).hostname or ""
+    if host == "whitehouse.gov" or host.endswith(".whitehouse.gov"):
+        headline = re.sub(r"^(?:이|해당|본)\s*(?:선언문|포고문|행정명령|규칙|공고)(?:은|는)\s*", "미국, ", headline)
+    for full, short in (("부과합니다.", "부과"), ("제한합니다.", "제한"), ("시행합니다.", "시행")):
+        if headline.endswith(full):
+            headline = headline[:-len(full)] + short
+    return headline if len(headline) <= 140 else title
 
 
 def build_contract(item: dict, folder: Path, fetch=fetch_document, translator=translate) -> dict:
@@ -496,7 +542,7 @@ def build_contract(item: dict, folder: Path, fetch=fetch_document, translator=tr
             translated[key].append(result)
             pairs.append({"section": key, "original": value, "korean": result})
     translated, pairs = readable_sections(translated, pairs)
-    title = translator(document["title"])
+    title = source_bound_headline(translator(document["title"]), translated["core"], document["url"])
     if len(title) > 200:
         raise ValueError("headline_requires_editorial_review")
     if generic_reason(title, " ".join(translated["core"])):
@@ -559,7 +605,7 @@ def render_contract(contract: dict, index: int) -> str:
                     lines.append("  • " + value)
                     displayed[value] = label
             if references:
-                lines.append("  • " + "·".join(sorted(references)) + " 항목의 해당 원문 내용과 함께 적용됩니다.")
+                lines.append("  • " + "·".join(sorted(references)) + "에 명시한 대상·요율·일정을 함께 확인하십시오.")
         elif key in missing:
             lines.append(f"- {label}: {missing[key]}")
         lines.append("")
@@ -656,7 +702,7 @@ def run(root: Path = ROOT, *, fetch=fetch_document, translator=translate, budget
                         continue
                     # Freeze the prepared wording across partial-send retries.
                     old = state.get("prepared", {}).get(contract["version_key"], {})
-                    if old.get("block"):
+                    if partial_first and old.get("block"):
                         block = re.sub(r"^\d+\.", f"{len(contracts)+1}.", old["block"], count=1)
                     state.setdefault("prepared", {})[contract["version_key"]] = {"block": block}
                     contract["queue_key"] = queue_key
