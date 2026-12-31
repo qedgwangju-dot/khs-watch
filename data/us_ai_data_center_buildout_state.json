@@ -1,8 +1,8 @@
 {
   "initialized": true,
   "version": 5,
-  "dataset_updated": "Dec 30, 2026",
-  "source_hash": "7de0e78d44237bcf00aa0a540782c484a7471ddd35a71aef6dc21ba4090fc140",
+  "dataset_updated": "Dec 31, 2026",
+  "source_hash": "8dc2cf11b72034f5ae06fe3e1fcba3f2ef3de504472e07db412a54a962c16f93",
   "snapshot_hash": "658454f8cfbce50a4e69433f15072ac56505c5c3f86911c0eed8db3fcc66d72e",
   "projects": [
     {
@@ -457,10 +457,10 @@
   ],
   "last_changes": [],
   "source_errors": [],
-  "updated_at_utc": "2026-12-31T03:15:21+00:00",
+  "updated_at_utc": "2026-12-31T09:33:26+00:00",
   "dataset_dates": {
-    "metadata": "Dec 30, 2026",
-    "timeline": "Dec 30, 2026"
+    "metadata": "Dec 31, 2026",
+    "timeline": "Dec 31, 2026"
   },
   "alert_reference_projects": [
     {
@@ -920,5 +920,5 @@
     "QTS Cedar Rapids (IA) MW 품질 미래 계획 IT전력·현재 추정 0MW→현재 추정 IT전력·부분 가동/건설 병행"
   ],
   "last_check_status": "no_meaningful_change",
-  "last_checked_at_utc": "2026-12-31T03:15:21+00:00"
+  "last_checked_at_utc": "2026-12-31T09:33:26+00:00"
 }
