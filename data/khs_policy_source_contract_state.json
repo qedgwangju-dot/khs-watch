@@ -187,7 +187,7 @@
   "pending": {
     "104849bc3a0aa5510150faa734488ede2c0a6f125ae001f684ad857de4cab817": {
       "candidate": {
-        "age_hours": 30.446778206944444,
+        "age_hours": 30.687449986944443,
         "body_verified": true,
         "fingerprint": "db615647e9cf6223",
         "impacts": [
@@ -230,6 +230,86 @@
         "summary": "中国商务部正式公告: 公布《出口许可证管理货物目录（2027年）》",
         "title": "公布《出口许可证管理货物目录（2027年）》",
         "title_ko": "중국 상무부, 해당 품목 무역 관련 조치 공식 공고"
+      },
+      "lane": "khs_policy_watch",
+      "reason": "translation_numeric_fidelity",
+      "status": "pending"
+    },
+    "1484fa403a6b162c9fe2b13b205cf8274453e0062598af1ff561dc2e0f595104": {
+      "candidate": {
+        "age_hours": 0.07828332027777778,
+        "body_verified": true,
+        "counter": "품목코드, 예외 조항, 유예 기간이 확인되지 않으면 개별 종목 영향 추정은 과대해석일 수 있습니다.",
+        "decision_answer": "매출·마진·현금흐름, 밸류에이션/할인율, 수급, 시간표",
+        "decision_classification": "매출·마진·현금흐름, 밸류에이션/할인율, 수급, 시간표",
+        "decision_question": "이 뉴스가 매출·마진·현금흐름, 밸류에이션/할인율, 수급, 시간표 중 무엇을 바꾸는가?",
+        "document_type": "Fact Sheet",
+        "failure_signal": "공식 세율·품목·시행일이 나오지 않거나 기업 가격전가/수주 변화가 확인되지 않으면 실패입니다.",
+        "fingerprint": "a55027738e2f0058",
+        "impacts": [
+          "돈 버는 능력",
+          "할인율",
+          "수급",
+          "시간표"
+        ],
+        "importance": "상",
+        "investment_view": "품목·국가·세율·시행일이 확인되면 해당 밸류체인의 매출총이익률과 주문 이전 기대가 바로 바뀝니다.",
+        "korea_market_impact": "한국장에서는 미국향 수출주, 중국 대체 공급망, 관세 민감 소비재·산업재, 물류비 민감 업종을 선별 확인합니다.",
+        "korea_value_chain": [
+          "철강/강관",
+          "EU·미국향 수출주",
+          "자동차강판/조선후판",
+          "통신장비",
+          "위성통신",
+          "네트워크 장비",
+          "관세 민감 수출주",
+          "소비재·산업재",
+          "물류/공급망"
+        ],
+        "link": "https://www.whitehouse.gov/fact-sheets/2026/12/fact-sheet-president-donald-j-trump-takes-action-to-bolster-the-american-automobile-sector-by-increasing-tariffs-on-canadian-passenger-vehicles-and-core-automobile-parts/",
+        "matched": {
+          "china_trade_controls": [
+            "tariff",
+            "tariffs"
+          ],
+          "final_rule": [
+            "implementation"
+          ],
+          "presidential_action": [
+            "proclamation",
+            "fact sheet",
+            "president donald j. trump",
+            "president trump",
+            "trump administration"
+          ],
+          "sanctions_tariffs_export": [
+            "tariff",
+            "section 232"
+          ]
+        },
+        "paths": [
+          "이익",
+          "공급망",
+          "정책 타임라인",
+          "수급"
+        ],
+        "policy_plain_summary": "관세·통관 집행 변화는 수입 원가, 가격전가, 공급망 재배치, 수출주 마진을 바꿀 수 있는 정책 변수입니다.",
+        "presidential_document_type": "Fact Sheet",
+        "priced_in": "낮음~중간. 단순 발언은 빨리 소멸하지만 관보·행정명령·USTR 문서로 확정되면 재평가 여지가 있습니다.",
+        "published_kst": "2027-01-01T06:36:33+09:00",
+        "sectors": [
+          "관세/수출주",
+          "소비재·산업재",
+          "물류/공급망"
+        ],
+        "source": "White House fact sheets",
+        "source_abstract": "ADVANCING AMERICA’S ECONOMIC AND NATIONAL SECURITY: Today, President Donald J. Trump signed a proclamation that will increase tariffs on Canadian",
+        "source_title": "Fact Sheet: President Donald J. Trump Takes Action to Bolster the American Automobile Sector By Increasing Tariffs on Canadian Passenger Vehicles and Core Automobile Parts",
+        "status": "확정",
+        "summary": "ADVANCING AMERICA’S ECONOMIC AND NATIONAL SECURITY: Today, President Donald J. Trump signed a proclamation that will increase tariffs on Canadian Fact Sheets Fact Sheet: President Donald J. Trump Takes Action to Bolster the American Automobile Sector By Increasing Tariffs on Canadian Passenger Vehicles and Core Automobile Parts The White House December 31, 2026 ADVANCING AMERICA’S ECONOMIC AND NATIONAL SECURITY: Today, President Donald J. Trump signed a proclamation that will increase tariffs on Canadian passenger vehicles and core automobile parts imported from Canada in response to actions taken by Canada that undermine the national security of the American automotive industry. Tariffs on Canadian passenger vehicles will increase from 25 percent to 35 percent ad valorem. Canadian core automobile parts will be tariffed at 35 percent ad valorem. For Canadian passenger vehicles and core automobile parts that qualify for preferential treatment under the U.S.-Mexico-Canada Agreement (USMCA), the tariff will only apply to the value of the non-U.S. content in the vehicle or part. The tariffs will become effective within one week of publication of a Federal Register notice from the Department of Commerce. These tariff increases build upon the strong actions already taken by President Trump under Section 232 of the Trade Expansion Act of 1962 (Section 232) to strengthen American automotive manufacturing and safeguard U.S. national security. ADDRESSING CANADA’S RETALIATORY TARIFFS: President Trump is taking action to protect our national security and address Canada’s retaliatory tariffs targeting the American automotive industry. Canada’s retaliatory measures threaten to undermine the effectiveness of President Trump’s robust action under Section 232 in strengthening domestic automotive production. Today’s action is intended to preserve the effectiveness of the President’s action, support the continued revitalization of American automotive manufacturing, and further safeguard U.S. national security. BUILDING ON A RECORD OF STRENGTHENING U.S. INDUSTRIES: President Trump has long recognized that America’s national security and economic strength depend on restoring key sectors of our industrial base. In his first term, President Trump revolutionized international trade by employing Section 232 to address decades of short-sighted, globalist trade policies that had allowed our domestic steel and aluminum industries to weaken, impairing our national security. Since returning to office, President Trump has continued taking actions under Section 232 to protect and strengthen domestic manufacturing critical for the United States’ national and economic security, including imposing and strengthening tariffs on key goods, such as steel, aluminum, copper, automobiles, trucks, timber and lumber, semiconductors, pharmaceuticals, polysilicon, and drones. President Trump’s implementation of Section 232 tariffs on imported automobiles and automobile parts in April 2025 has been key to domestic and foreign automobile companies’ ability to expand production in the United States, spurring the reindustrialization of America. The Trump Administration has also taken decisive action to support the U.S. auto industry and lower costs by removing costly regulatory burdens, rescinding regulations concerning greenhouse gas emissions for light-, medium-, and heavy-duty vehicles, and promoting Freedom to Fix policies. Through negotiations with foreign trading partners and the strategic use of tariffs, President Trump has secured trillions of dollars in private and foreign investment to bring American jobs and manufacturing back to the United States while diversifying global supply chains, leveling the playing field for American production, and reducing dependence on foreign trading partners. This industrial buildout — and the continued health of these vital American industries — is only possible through the continued implementation and strengthening of the President’s Section 232 tariff programs. These tariffs ensure domestic producers and workers can compete on a level playing field.",
+        "title": "Fact Sheet: President Donald J. Trump Takes Action to Bolster the American Automobile Sector By Increasing Tariffs on Canadian Passenger Vehicles and Core Automobile Parts",
+        "title_ko": "백악관, 수리권 확대·생활비 절감 정책 발표",
+        "whitehouse_story_key": "takes-action-to-bolster-the-american-automobile-sector-by-increasing-tariffs-on-canadian-passenger-vehicles-and-core-automobile-parts"
       },
       "lane": "khs_policy_watch",
       "reason": "translation_numeric_fidelity",
@@ -301,7 +381,7 @@
     },
     "50d2cdedde492f835be6eddf662ffdeb70eb1ab94d583f71bcfe629eab1167b3": {
       "candidate": {
-        "age_hours": 46.75372265138889,
+        "age_hours": 46.99439443138889,
         "body_verified": true,
         "counter": "FCC 문서라도 회의 공지, 데이터 수집, 보고 양식 정비는 고충격 재료가 아닐 수 있습니다.",
         "decision_answer": "시간표, 수급",
@@ -427,7 +507,7 @@
     },
     "5e36e0a57c3dcf5cb698d59b73bf18c967c491e5d8f9e26e33a72ff6ba512488": {
       "candidate": {
-        "age_hours": 6.4328893180555555,
+        "age_hours": 6.673561098055555,
         "body_verified": true,
         "counter": "발언은 행정명령·관보·부처 공고가 아니므로 실제 정책 범위가 축소되거나 일정이 밀릴 수 있습니다. 단순 정치 발언이면 하루짜리 수급으로 끝날 수 있습니다.",
         "decision_answer": "매출·마진·현금흐름, 밸류에이션/할인율, 수급, 시간표",
@@ -740,7 +820,7 @@
     },
     "a8d7fde1f7572f910b979c0834c79034df03c6cef5ab077659df99786716a29a": {
       "candidate": {
-        "age_hours": 54.446778206944444,
+        "age_hours": 54.68744998694444,
         "counter": "인사 발표만으로 예산·법안·규제 시행이 확정된 것은 아닙니다.",
         "decision_answer": "시간표",
         "decision_classification": "시간표",
@@ -1529,6 +1609,10 @@
       "korean": "트럼프 행정부는 또한 비용이 많이 드는 규제 부담을 제거하고 경차, 중형차, 대형차에 대한 온실가스 배출에 관한 규제를 폐지하고 수리 자유 정책을 장려함으로써 미국 자동차 산업을 지원하고 비용을 낮추기 위한 결정적인 조치를 취했습니다.",
       "saved_at_utc": "2026-12-31T21:30:19.495916+00:00"
     },
+    "27ddb952613e8bf2c7fe3fe411550287c0b6c3bef7073cc1f7922618b60d507e": {
+      "korean": "캐나다 승용차에 대한 관세는 종가 25%에서 35%로 인상됩니다. 캐나다의 핵심 자동차 부품에는 종가 35%의 관세가 부과됩니다.",
+      "saved_at_utc": "2026-12-31T21:44:37.790872+00:00"
+    },
     "2c3dd1e0adea2d2d033e8d1c8f85ca9ca2a791887c1f31f128daff6cf1408e88": {
       "korean": "장관은 기업이 약속을 실질적으로 위반하는 경우 소급 적용을 포함하여 관세 혜택을 중단, 수정 또는 취소할 수 있습니다.",
       "saved_at_utc": "2026-12-31T21:30:08.871760+00:00"
@@ -1540,6 +1624,14 @@
     "384ca9f57e835bdb15a080721c0f1c2dcd2b3358e2cf19b4751966a7fb17e86f": {
       "korean": "미국의 자동차 산업 기반 강화: 오늘 도널드 J. 트럼프 대통령은 미국 자동차 제조에 대한 새로운 대규모 투자를 가속화하고 자동차 및 자동차 부품의 국내 생산 능력을 강화함으로써 국가 안보를 보호하기 위한 무역 선언문에 서명했습니다.",
       "saved_at_utc": "2026-12-31T21:30:11.423891+00:00"
+    },
+    "419d77f5b7fb44be9df1426e59f590e3b783c206a63a4e0531eb8d143108556f": {
+      "korean": "미국의 경제 및 국가 안보 증진: 오늘 도널드 J. 트럼프 대통령은 미국 자동차 산업의 국가 안보를 훼손하는 캐나다의 조치에 대응하여 캐나다 승용차 및 캐나다에서 수입되는 핵심 자동차 부품에 대한 관세를 인상하는 선언문에 서명했습니다.",
+      "saved_at_utc": "2026-12-31T21:44:35.661691+00:00"
+    },
+    "42e15ac707ca8e6eae9eabe825c36b05c822ee7d3f87f1e1f2ddb26058bdd9ce": {
+      "korean": "미국-멕시코-캐나다 협정(USMCA)에 따라 특혜 자격을 갖춘 캐나다 승용차 및 핵심 자동차 부품의 경우 관세는 차량 또는 부품에 포함된 미국 외 콘텐츠의 가치에만 적용됩니다.",
+      "saved_at_utc": "2026-12-31T21:44:36.795854+00:00"
     },
     "4cc2a159573fc07b480e6a9d0409e583b58f06ffb5ac03228bc904e20ab8da57": {
       "korean": "2025년 3월 자동차 및 자동차 부품 수입에 대해 트럼프 대통령이 부과한 관세는 미국 자동차 제조에 대한 역사적인 투자를 불러일으켰고, 국가 안보를 강화했으며, 수십억 달러의 새로운 투자 약속을 촉진하고, 미국 자동차 산업의 미래에 대한 신뢰를 새롭게 했습니다.",
@@ -1588,6 +1680,10 @@
     "dd33c2d3dd5eb4d9ec288607e7a2100a3c74f1e762d31604951ddb3e3a8426aa": {
       "korean": "10월에 2026, Audi는 조지아에 있는 최초의 미국 제조 공장에 대한 $4 billion 투자를 발표했습니다. 이는 미국 자동차 산업 현대 역사상 가장 큰 투자로, 매년 200,000대의 자동차를 생산하고 4,500개의 미국 일자리를 창출할 것입니다.",
       "saved_at_utc": "2026-12-31T21:30:13.906344+00:00"
+    },
+    "e8f38d84b8939dbf65506ea6912de4d99fa1f542f605ea65bde876da860789ef": {
+      "korean": "원문 공개시각(원문 메타데이터 표기): 2026-12-31T21:36:33+00:00",
+      "saved_at_utc": "2026-12-31T21:44:37.790931+00:00"
     },
     "ecf35c039bc74a0e040ec541c73bbfb0cae895be1278bf599c47dd1b3e7be9c6": {
       "korean": "본 명령에 설명된 국가 비상 상황을 처리하기 위해 본인은 이 명령의 섹션 2에 설명된 지급 및 송금을 금지하는 것이 필요하고 적절하다고 판단합니다. 본인의 판단으로는 이러한 지급 및 송금 금지는 행정명령 13536호에 선언되고 행정명령 13620호 및 본 명령에서 추가로 다루어지는 국가 비상사태를 해결하기 위해 취해진 기타 조치를 유지하는 것 외에도 행정명령 13536호에 선언되고 행정명령 13620 및 본 명령에서 추가로 다루어지는 국가 비상사태를 더욱 효과적으로 처리할 것입니다.",
