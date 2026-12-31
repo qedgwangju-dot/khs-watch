@@ -1,7 +1,7 @@
 {
-  "last_alert_at_kst": "2026-12-31T09:04:31+09:00",
-  "last_event_kind": "eia_weekly_stock_balance",
-  "last_event_id": "eia_weekly_stock_balance:2026-12-25",
+  "last_alert_at_kst": "2026-12-31T21:22:10+09:00",
+  "last_event_kind": "saudi_lpg_cp",
+  "last_event_id": "saudi_lpg_cp:2027-01:700:750",
   "alerted_events": {
     "regional_export_recovery:66183575fab99015": "2026-10-13T21:23:53+09:00",
     "sts_reroute_expansion:a5a5b34c0694d3fd": "2026-10-13T21:11:24+09:00",
@@ -36,7 +36,8 @@
     "eia_weekly_stock_balance:2026-12-04": "2026-12-10T06:43:54+09:00",
     "eia_weekly_stock_balance:2026-12-11": "2026-12-20T22:45:03+09:00",
     "eia_weekly_stock_balance:2026-12-18": "2026-12-24T08:31:42+09:00",
-    "eia_weekly_stock_balance:2026-12-25": "2026-12-31T09:04:31+09:00"
+    "eia_weekly_stock_balance:2026-12-25": "2026-12-31T09:04:31+09:00",
+    "saudi_lpg_cp:2027-01:700:750": "2026-12-31T21:22:10+09:00"
   },
   "last_market": {
     "oil": {
