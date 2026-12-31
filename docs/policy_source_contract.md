@@ -35,6 +35,9 @@ change.
 - Added conditions, exceptions, numbers and legal stages are not automatically
   suppressed merely because the issuer or topic is the same.
 - A duplicate of an unacknowledged peer remains pending until actual delivery.
+- State persistence merges record keys, not nested lists of message IDs, parts
+  or contracts. Each delivery snapshot stays atomic; a completed receipt cannot
+  regress to a partial retry, and the first confirmed event receipt is retained.
 - Source failure, translation failure, unsupported long documents, missing
   annexes and budget deferral remain recorded as pending, not sent or no news.
 - Corrupt history and missing/modified preflight manifests block sending.

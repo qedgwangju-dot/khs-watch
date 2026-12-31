@@ -93,6 +93,48 @@ class SourceContractTests(unittest.TestCase):
     def test_modal_may_is_not_a_fifth_month_or_missing_number(self):
         self.assertEqual(c.numbers("The Secretary may issue licenses. May the agency act?"), set())
         self.assertEqual(c.numbers("May 6, 2027; in May 2028 the agency may act."), {"5", "6", "2027", "2028"})
+
+    def test_persistence_keeps_delivery_bundles_atomic(self):
+        old = {"status": "complete", "recorded_at_utc": "2026-12-31T09:35:00+00:00",
+               "receipt": {"digest": "old", "confirmed_message_ids": [841]},
+               "parts": ["old text"], "lane": {"contracts": [{"version_key": "old"}]}}
+        new = {"status": "partial", "recorded_at_utc": "2026-12-31T10:26:00+00:00",
+               "receipt": {"digest": "new", "confirmed_message_ids": [842]},
+               "parts": ["new part 1", "new part 2"], "lane": {"contracts": [{"version_key": "new"}]}}
+        base = {"partial": {"body.md": old}, "sent": {"old": {"message_ids": [841]}}}
+        pending = {"partial": {"body.md": new}, "sent": {"new": {"message_ids": [842]}}}
+        merged = c.merge_persisted_state(base, pending)
+        self.assertEqual(merged["partial"]["body.md"], new)
+        self.assertEqual(set(merged["sent"]), {"old", "new"})
+        self.assertEqual(base["partial"]["body.md"], old)
+        self.assertEqual(c.merge_persisted_state(merged, pending), merged)
+
+    def test_persistence_does_not_regress_completed_bundle_or_rewrite_receipt(self):
+        complete = {"status": "complete", "recorded_at_utc": "2026-12-31T10:26:00+00:00",
+                    "receipt": {"digest": "same", "confirmed_message_ids": [842, 843]},
+                    "parts": ["one", "two"]}
+        retry = {**complete, "status": "partial", "recorded_at_utc": "2026-12-31T10:27:00+00:00",
+                 "receipt": {"digest": "same", "confirmed_message_ids": [842]}}
+        base = {"partial": {"body.md": complete}, "sent": {"event": {"message_ids": [842, 843]}}}
+        pending = {"partial": {"body.md": retry}, "sent": {"event": {"message_ids": [999]}}}
+        result = c.merge_persisted_state(base, pending)
+        self.assertEqual(result, base)
+        self.assertEqual(c.merge_persisted_state({"partial": {"body.md": retry}},
+                                                {"partial": {"body.md": complete}})["partial"]["body.md"], complete)
+
+    def test_persistence_rejects_older_bundle_and_replaces_queue_record(self):
+        recent = {"status": "partial", "recorded_at_utc": "2026-12-31T10:26:00+00:00", "receipt": {"digest": "recent"}}
+        old = {"status": "complete", "recorded_at_utc": "2026-12-31T09:00:00+00:00", "receipt": {"digest": "old"}}
+        base = {"partial": {"body.md": recent}, "pending": {"url": {"status": "pending", "candidate": {"items": ["old"]}}}}
+        queued = {"status": "delivered", "candidate": {"items": ["new"]}}
+        result = c.merge_persisted_state(base, {"partial": {"body.md": old}, "pending": {"url": queued}})
+        self.assertEqual(result["partial"]["body.md"], recent)
+        self.assertEqual(result["pending"]["url"], queued)
+
+    def test_workflow_uses_atomic_source_contract_state_merge(self):
+        workflow = (c.ROOT / ".github/workflows/khs-policy-watch.yml").read_text(encoding="utf-8")
+        self.assertIn('if pending_path.name == "khs_policy_source_contract_state.json":', workflow)
+        self.assertIn("merged = merge_persisted_state(base, pending)", workflow)
         self.assertEqual(c.validate_translation("The Secretary may issue licenses.", "장관은 허가를 발급할 수 있습니다."),
                          "장관은 허가를 발급할 수 있습니다.")
         with self.assertRaisesRegex(ValueError, "translation_numeric_fidelity"):
