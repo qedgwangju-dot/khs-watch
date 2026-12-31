@@ -830,7 +830,7 @@ _TIMELINE_CALENDAR = re.compile(
     r"20\d{2}-\d{2}-\d{2}|(?:20\d{2}\s*년\s*)?\d{1,2}\s*월\s*\d{1,2}\s*일|"
     r"20\d{2}\s*(?:회계연도|년)"
 )
-_TIMELINE_OPEN = re.compile(r"미확인|미공개|미확정|미정|확인 필요|별도 확인")
+_TIMELINE_OPEN = re.compile(r"미확인|미공개|미확정|미정|확인 필요|별도 확인|명시되지|\d+\s*일\s*이내|게재\s*후|서명\s*후|제정일로부터")
 _EXPLICIT_POLICY_DATES = re.compile(
     r"^\s*-\s*(?P<stage>서명일|의결일|채택일|발표일|공고일|공개일|보도일|"
     r"공식 발표일|공식 공개일|관보 게재일|연방관보 게시일|"

@@ -1,0 +1,326 @@
+import copy
+import json
+import re
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from scripts import khs_policy_source_contract as c
+from scripts.khs_policy_telegram_formatter import format_policy_message, prepare_telegram_messages, validate_final_policy_message
+
+
+TITLE = "한국산 강관 반덤핑 행정재심 예비결과와 의견서 제출 일정"
+CORE = "미 상무부는 한국산 강관의 반덤핑 행정재심 예비결과를 공표했습니다. 이는 상계관세 결정이 아닙니다."
+SCOPE = "적용 대상은 한국산 용접 송유관이며 전체 한국산 제품에는 적용하지 않습니다."
+CONDITION = "현대스틸파이프 1.11%, 세아제강 0.59%이며 새 예치율은 최종결과 게재 이후 수입 신고분에만 적용됩니다."
+EXCEPTION = "예외: 0.50% 미만의 최종마진에는 현금예치율 0%를 적용하며 이전에 수입한 물량에는 새 예치율을 적용하지 않습니다."
+TIMELINE = "2026년 12월 30일 예비결과 게재, 게재 후 30일 이내 의견서를 제출합니다. 최종결과 날짜는 미정입니다."
+URL = "https://www.federalregister.gov/documents/2026/12/30/2026-26505/example"
+
+
+def document(url=URL):
+    return {"title": TITLE, "url": url, "canonical_url": url, "links": [],
+            "blocks": [("Summary", CORE), ("Scope", SCOPE), ("Conditions", CONDITION),
+                       ("Exceptions", EXCEPTION), ("Dates", TIMELINE)],
+            "evidence": [{"url": url, "status": 200, "sha256": "test-only"}]}
+
+
+def fetch(url, folder):
+    return document(url)
+
+
+class SourceContractTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        (self.root / "out").mkdir()
+
+    def contract(self, url=URL):
+        return c.build_contract({"link": url}, self.root, fetch, lambda x: x)
+
+    def prepare(self, *, other_lane=False):
+        snapshot = {"khs_policy_watch": {"items": [{"link": URL, "fingerprint": "first"}]}}
+        if other_lane:
+            snapshot["khs_trusted_policy_news"] = {"items": [{"items": [{"link": "https://news.example/reprint"}], "fingerprint": "second"}]}
+        c.write_json(self.root / "out/khs_policy_source_candidates.json", snapshot)
+        return c.run(self.root, fetch=fetch, translator=lambda x: x)
+
+    def test_all_required_sections_include_complete_source_conditions(self):
+        item = self.contract()
+        body = c.render_contract(item, 1)
+        for value in [CORE, SCOPE, CONDITION, EXCEPTION, TIMELINE]:
+            for sentence in re.split(r"(?<=[다요][.!?])\s+", value):
+                self.assertIn(sentence, body)
+        for label in ["핵심", "적용 대상", "조건·예외", "타임라인"]:
+            self.assertIn(label, body)
+        self.assertNotIn("상계관세 예비결정 공표", body)
+
+    def test_timestamp_never_becomes_effective_date(self):
+        doc = document()
+        doc["blocks"] = [("", CORE), ("", SCOPE)]
+        doc["published"] = "2026-12-30T10:00:00-05:00"
+        sections = c.material_blocks(doc)
+        self.assertIn("원문 공개시각", sections["timeline"][0])
+        self.assertNotIn("시행", sections["timeline"][0])
+
+    def test_source_is_fetched_not_trusted_from_input(self):
+        with patch.object(c, "fetch_document") as wrong:
+            contract = c.build_contract({"link": URL, "source_body": "틀린 본문", "title_ko": "틀린 제목"}, self.root, fetch, lambda x: x)
+        self.assertEqual(contract["headline"], TITLE)
+        self.assertNotIn("틀린", json.dumps(contract, ensure_ascii=False))
+        wrong.assert_not_called()
+
+    def test_no_generic_or_title_only_send(self):
+        doc = document()
+        doc["blocks"] = [("", "통신 인프라 정책 시간표를 보는 일반적인 이야기입니다.")]
+        with self.assertRaises(ValueError):
+            c.material_blocks(doc)
+
+    def test_entertainment_ai_keyword_is_not_market_policy(self):
+        doc = document()
+        doc["title"] = "AI 박물관 전시회"
+        doc["blocks"] = [("", "AI로 옛 방송을 복원해 전시한다고 발표했습니다.")]
+        with self.assertRaisesRegex(ValueError, "no_concrete_market_policy"):
+            c.material_blocks(doc)
+
+    def test_html_is_article_specific_not_related_news(self):
+        raw = f'<html><title>{TITLE}</title><nav>관세 90% 확정</nav><article><h1>{TITLE}</h1><p>{CORE}</p><p>{SCOPE}</p><p>{CONDITION}</p><aside>다른 회사 100% 관세</aside><p>{EXCEPTION}</p><p>{TIMELINE}</p></article></html>'.encode()
+        parsed = c.parse_document(raw, "", URL)
+        body = json.dumps(parsed, ensure_ascii=False)
+        self.assertNotIn("다른 회사", body)
+        self.assertNotIn("90%", body)
+        self.assertIn(EXCEPTION, body)
+
+    def test_table_company_rate_pairs_preserved(self):
+        raw = f'<html><title>{TITLE}</title><article><p>{CORE + SCOPE + TIMELINE}</p><table><tr><td>Hyundai Steel</td><td>1.11%</td></tr><tr><td>SeAH Steel</td><td>0.59%</td></tr></table></article></html>'.encode()
+        parsed = c.parse_document(raw, "", URL)
+        self.assertIn(("", "Hyundai Steel 1.11%"), parsed["blocks"])
+        self.assertIn(("", "SeAH Steel 0.59%"), parsed["blocks"])
+
+    def test_missing_annex_blocks_publication(self):
+        doc = document()
+        doc["links"] = [("/annex.pdf", "필수 별표")]
+        with self.assertRaisesRegex(ValueError, "annex_requires_verification"):
+            c.material_blocks(doc)
+        doc["annexes_verified"] = ["https://www.federalregister.gov/annex.pdf"]
+        self.assertTrue(c.material_blocks(doc))
+
+    def test_oversized_document_not_silently_cut(self):
+        doc = document()
+        doc["blocks"].append(("Scope", SCOPE * 60))
+        with self.assertRaisesRegex(ValueError, "no_truncation"):
+            c.material_blocks(doc)
+
+    def test_translation_empty_and_fragment_fail(self):
+        for translated in ("", "중국산 로봇의 규제를..."):
+            with self.assertRaises(ValueError):
+                c.build_contract({"link": URL}, self.root, fetch, lambda x: translated)
+
+    def test_pending_not_seen_after_source_failure(self):
+        self.prepare()
+        def failed(url, folder):
+            raise ValueError("fresh_source_unavailable")
+        report = c.run(self.root, fetch=failed, translator=lambda x: x)
+        state = c.read_json(self.root / c.STATE, {})
+        self.assertEqual(state["sent"], {})
+        self.assertTrue(report["withheld"])
+        self.assertTrue(all(row["status"] == "pending" for row in state["pending"].values()))
+        self.assertFalse((self.root / "out/khs_policy_watch_alert.md").exists())
+
+    def test_new_rate_does_not_count_as_duplicate(self):
+        left = self.contract()
+        def changed(url, folder):
+            doc = document(url)
+            doc["blocks"][2] = ("Conditions", CONDITION.replace("1.11%", "2.11%"))
+            return doc
+        right = c.build_contract({"link": URL}, self.root, changed, lambda x: x)
+        self.assertFalse(c.same_event(left, right))
+
+    def test_new_exception_does_not_count_as_duplicate(self):
+        left = self.contract()
+        def changed(url, folder):
+            doc = document(url)
+            doc["blocks"].append(("Exceptions", "단, 연구 목적의 수입은 이번 규정에서 제외됩니다."))
+            return doc
+        right = c.build_contract({"link": URL}, self.root, changed, lambda x: x)
+        self.assertFalse(c.same_event(left, right))
+
+    def test_new_legal_stage_is_deliverable(self):
+        left = self.contract()
+        def changed(url, folder):
+            doc = document(url)
+            doc["blocks"][0] = ("Summary", CORE.replace("예비결과", "최종결과"))
+            return doc
+        right = c.build_contract({"link": URL}, self.root, changed, lambda x: x)
+        self.assertFalse(c.same_event(left, right))
+
+    def test_cross_lane_reprint_sends_once(self):
+        report = self.prepare(other_lane=True)
+        self.assertEqual(len(report["lanes"]), 1)
+        self.assertEqual(len(report["duplicates"]), 1)
+
+    def test_final_formatter_preserves_all_fields_and_clickable_link(self):
+        report = self.prepare()
+        lane = report["lanes"]["khs_policy_watch_alert.md"]
+        body = (self.root / "out/khs_policy_watch_alert.md").read_text(encoding="utf-8")
+        title, formatted = format_policy_message(lane["title"], body, rates={})
+        parts = prepare_telegram_messages(title, formatted)
+        self.assertEqual(validate_final_policy_message(title, formatted), [])
+        c.require_final_fields(lane, parts)
+        self.assertTrue(all(len(part) <= 4096 for part in parts))
+        self.assertIn('<a href="', " ".join(parts))
+
+    def test_final_removed_exception_is_blocked(self):
+        report = self.prepare()
+        lane = report["lanes"]["khs_policy_watch_alert.md"]
+        body = (self.root / "out/khs_policy_watch_alert.md").read_text(encoding="utf-8")
+        with self.assertRaisesRegex(RuntimeError, "field_lost"):
+            c.require_final_fields(lane, [body.replace(EXCEPTION, "")])
+
+    def test_changed_body_cannot_bypass_source_binding(self):
+        report = self.prepare()
+        lane = report["lanes"]["khs_policy_watch_alert.md"]
+        with self.assertRaises(RuntimeError):
+            c.require_contract(self.root, "khs_policy_watch_alert.md", lane["title"], "다른 본문")
+
+    def test_missing_manifest_blocks_send(self):
+        with self.assertRaises(RuntimeError):
+            c.require_contract(self.root, "khs_policy_watch_alert.md", "제목", "내용")
+
+    def test_no_duplicate_after_confirmed_delivery(self):
+        report = self.prepare()
+        lane = report["lanes"]["khs_policy_watch_alert.md"]
+        body = (self.root / "out/khs_policy_watch_alert.md").read_text(encoding="utf-8")
+        c.confirm(self.root, lane, {"confirmed_message_ids": [456]}, [body], "policy")
+        second = c.run(self.root, fetch=fetch, translator=lambda x: x)
+        self.assertEqual(len(second["lanes"]), 0)
+        self.assertEqual(len(second["duplicates"]), 1)
+        self.assertEqual(len(c.read_json(self.root / c.STATE, {})["sent"]), 1)
+
+    def test_partial_or_missing_ack_does_not_consume_state(self):
+        report = self.prepare()
+        lane = report["lanes"]["khs_policy_watch_alert.md"]
+        for ids in ([], [True], [-1]):
+            with self.assertRaises(RuntimeError):
+                c.confirm(self.root, lane, {"confirmed_message_ids": ids}, ["partial"], "policy")
+        self.assertEqual(c.read_json(self.root / c.STATE, {})["sent"], {})
+
+    def test_corrupt_history_fails_closed(self):
+        (self.root / "data").mkdir()
+        (self.root / c.STATE).write_text("{broken", encoding="utf-8")
+        with self.assertRaises(json.JSONDecodeError):
+            c.run(self.root, fetch=fetch, translator=lambda x: x)
+
+    def test_tracking_parameters_do_not_create_new_identity(self):
+        self.assertEqual(c.canonical_url(URL + "?utm_source=a"), c.canonical_url(URL + "?utm_source=b"))
+
+    def test_private_source_rejected(self):
+        for url in ("http://127.0.0.1/", "http://10.1.2.3/", "file:///tmp/source"):
+            with self.assertRaises(ValueError):
+                c.canonical_url(url)
+
+    def test_budget_deferral_keeps_pending(self):
+        self.prepare()
+        result = c.run(self.root, fetch=fetch, translator=lambda x: x, budget=-1)
+        self.assertEqual(result["lanes"], {})
+        self.assertEqual(result["withheld"][0]["reason"], "deferred_run_budget")
+
+    def test_partial_bundle_is_frozen_when_new_candidates_arrive(self):
+        report = self.prepare()
+        lane = report["lanes"]["khs_policy_watch_alert.md"]
+        body = (self.root / "out/khs_policy_watch_alert.md").read_text(encoding="utf-8")
+        c.checkpoint_contract(self.root, lane, {"status": "partial"}, [body])
+        c.write_json(self.root / "out/khs_policy_source_candidates.json", {
+            "khs_policy_watch": {"items": [{"link": "https://example.gov/new"}]},
+        })
+        result = c.run(self.root, fetch=fetch, translator=lambda x: x)
+        next_lane = result["lanes"]["khs_policy_watch_alert.md"]
+        self.assertEqual(next_lane["frozen_parts"], [body])
+        self.assertEqual((self.root / "out/khs_policy_watch_alert.md").read_text(encoding="utf-8"), body)
+
+    def test_in_batch_duplicate_is_not_acknowledged_before_peer_delivery(self):
+        self.prepare(other_lane=True)
+        pending = c.read_json(self.root / c.STATE, {})["pending"]
+        self.assertEqual({row["status"] for row in pending.values()}, {"pending"})
+
+    def test_first_real_title_survives_embedded_footer_title(self):
+        raw = f'<html><title>{TITLE}</title><div class="TRS_Editor"><p>{CORE + SCOPE + CONDITION + TIMELINE}</p></div><title>无标题文档</title><p>주소: 다른 회사 90% 관세</p></html>'.encode()
+        doc = c.parse_document(raw, "", URL)
+        self.assertEqual(doc["title"], TITLE)
+        self.assertNotIn("주소:", " ".join(x[1] for x in doc["blocks"]))
+
+    def test_metadata_with_tariff_committee_is_not_operative_core(self):
+        doc = document()
+        doc["blocks"].insert(0, ("", "2026年12月31日 来源：国务院关税税则委员会办公室"))
+        sections = c.material_blocks(doc)
+        self.assertEqual(sections["core"], [CORE])
+
+    def test_relative_timeline_not_replaced_by_generic_date(self):
+        item = self.contract()
+        item["sections"]["timeline"] = ["최종결과 게재 후 30일 이내 의견서를 제출합니다."]
+        body = c.render_contract(item, 1)
+        title, formatted = format_policy_message("정책 워치: " + TITLE, body, rates={})
+        self.assertIn(item["sections"]["timeline"][0], formatted)
+        self.assertEqual(validate_final_policy_message(title, formatted), [])
+
+    def test_ordinary_health_news_is_not_a_policy_health_notice(self):
+        with self.assertRaises(RuntimeError):
+            c.require_contract(self.root, "khs_health_news_alert.md", "뉴스", "내용")
+
+    def test_specialized_collectors_share_clarity_floor(self):
+        c.assert_specialized_policy_clarity("핵심: 메디케어 적용 조건은 아직 미확정. 2026년 12월 31일 발표. https://cms.gov/example")
+        with self.assertRaises(ValueError):
+            c.assert_specialized_policy_clarity("트럼프 대통령 발언, 시장 영향 정책 신호")
+
+    def test_legacy_market_quality_exclusions_are_not_bypassed(self):
+        def administrative(url, folder):
+            doc = document(url)
+            doc["title"] = "Petition for Reconsideration of Action in Rulemaking Proceeding"
+            return doc
+        with self.assertRaisesRegex(ValueError, "low_impact"):
+            c.build_contract({"link": URL, "source": "Federal Register FCC"}, self.root, administrative, lambda x: x)
+
+    def test_uncertain_post_outcome_never_blindly_resends(self):
+        report = self.prepare()
+        lane = report["lanes"]["khs_policy_watch_alert.md"]
+        c.begin_send(self.root, lane, "part sent but response lost")
+        second = c.run(self.root, fetch=fetch, translator=lambda x: x)
+        self.assertEqual(second["lanes"], {})
+        self.assertIn("outcome_uncertain", second["withheld"][0]["reason"])
+        self.assertEqual(c.read_json(self.root / c.STATE, {})["sent"], {})
+
+    def test_partial_ack_survives_before_old_checkpoint_file_is_written(self):
+        report = self.prepare()
+        lane = report["lanes"]["khs_policy_watch_alert.md"]
+        receipt = {"status": "partial", "route": "policy", "digest": "hash", "confirmed_message_ids": [789]}
+        c.checkpoint_contract(self.root, lane, receipt, ["part1", "part2"])
+        sent = {}
+        c.restore_partial_receipts(self.root, lane, ["part1", "part2"], "policy", sent)
+        self.assertEqual(len(sent), 1)
+        self.assertEqual(next(iter(sent.values()))["message_id"], 789)
+
+    def test_related_article_body_cannot_match_only_the_page_heading(self):
+        raw = ('<html><title>폭염 속 아파트 정전 피해</title><article><h1>폭염 속 아파트 정전 피해</h1><p>'
+               + '삼성전자 주식 매수와 금융위원회 반도체 투자 정책 발표입니다. ' * 8
+               + '</p></article></html>').encode()
+        with self.assertRaisesRegex(ValueError, "title_body_mismatch"):
+            c.parse_document(raw, "", "https://example.gov/article")
+
+    def test_health_notice_is_not_a_news_contract(self):
+        self.assertEqual(c.require_contract(self.root, "khs_policy_source_status_alert.md", "소스 점검", "오류"), {})
+
+    def test_workflow_enforces_contract_before_every_common_send(self):
+        workflow = (Path(__file__).resolve().parents[1] / ".github/workflows/khs-policy-watch.yml").read_text(encoding="utf-8")
+        self.assertIn("Capture all policy source candidates", workflow)
+        self.assertIn("Verify every policy original", workflow)
+        self.assertIn("source_contract = require_contract", workflow)
+        self.assertIn("require_final_fields(source_contract", workflow)
+        self.assertIn("confirm(pathlib.Path('.')", workflow)
+        self.assertIn("data/khs_policy_source_contract_state.json", workflow)
+        self.assertLess(workflow.index("Verify every policy original"), workflow.index("- name: Send Telegram alert"))
+
+
+if __name__ == "__main__":
+    unittest.main()

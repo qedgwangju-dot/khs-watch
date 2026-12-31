@@ -18,6 +18,8 @@ on:
       - ".github/workflows/khs-policy-watch.yml"
       - "scripts/khs_policy_watch.py"
       - "scripts/khs_policy_document_facts.py"
+      - "scripts/khs_policy_source_contract.py"
+      - "tests/test_khs_policy_source_contract.py"
       - "data/khs_policy_document_facts.json"
       - "tests/test_khs_policy_document_facts.py"
       - "scripts/khs_fcc_acam_correction.py"
@@ -149,7 +151,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: python scripts/khs_policy_runtime_patch.py
-      - run: PYTHONPATH=scripts:. python -m unittest tests.test_khs_policy_document_facts tests.test_khs_policy_fact_coverage tests.test_khs_policy_clarity tests.test_khs_supply_policy_signals tests.test_state_business_advisory tests.test_khs_china_export_controls -v
+      - run: PYTHONPATH=scripts:. python -m unittest tests.test_khs_policy_source_contract tests.test_khs_policy_document_facts tests.test_khs_policy_fact_coverage tests.test_khs_policy_clarity tests.test_khs_supply_policy_signals tests.test_state_business_advisory tests.test_khs_china_export_controls -v
 
   verify:
     if: github.event_name == 'push'
@@ -583,7 +585,7 @@ jobs:
           python-version: "3.12"
 
       - name: Install NDAA PDF parser
-        run: python -m pip install --disable-pip-version-check "pypdf==7.2.0"
+        run: python -m pip install --disable-pip-version-check "pypdf==7.2.0" -r requirements-news-decoder.txt
 
       - name: Check configuration
         run: |
@@ -688,6 +690,10 @@ jobs:
         continue-on-error: true
         run: python scripts/khs_nuclear_policy_watch.py
 
+      - name: Capture all policy source candidates before legacy presentation guards
+        if: always()
+        run: python scripts/khs_policy_source_contract.py --capture
+
       - name: Apply policy alert guardrails
         if: always()
         run: python scripts/khs_policy_alert_guardrails.py
@@ -730,6 +736,11 @@ jobs:
       - name: Apply Telegram delivery quality guard
         if: always()
         run: python scripts/khs_telegram_delivery_guard.py
+
+      - name: Verify every policy original and build source-bound readable briefs
+        if: always()
+        timeout-minutes: 6
+        run: python scripts/khs_policy_source_contract.py
 
       - name: Build source status alert
         if: always() && env.KHS_POLICY_DEC31_CORRECTIONS != 'true'
@@ -854,6 +865,7 @@ jobs:
               validate_final_policy_message,
           )
           from scripts.khs_policy_telegram_delivery import (deliver_policy_parts, validate_telegram_send_receipt)
+          from scripts.khs_policy_source_contract import require_contract, require_final_fields, confirm, checkpoint_contract, begin_send, restore_partial_receipts
 
           telegram_test = os.environ.get("TELEGRAM_TEST", "false").lower() == "true"
           telegram_dry_run = os.environ.get("TELEGRAM_DRY_RUN", "false").lower() == "true"
@@ -909,6 +921,7 @@ jobs:
               print("policy_dec31_corrections_only=true")
 
           messages = []
+          source_contracts = {}
           for title_file, body_file, fallback_title, route in lanes:
               if not body_file.exists():
                   continue
@@ -1004,7 +1017,10 @@ jobs:
                   )
                   continue
 
+              source_contract = require_contract(pathlib.Path('.'), body_file.name, title, body)
               title, body = format_policy_message(title, body)
+              require_final_fields(source_contract, prepare_telegram_messages(title, body))
+              source_contracts[(title, route)] = source_contract
               format_errors = validate_final_policy_message(title, body)
               if format_errors:
                   raise RuntimeError(f"Telegram final format failed lane={body_file}: {format_errors}")
@@ -1119,10 +1135,14 @@ jobs:
               message_ids = []
               sent_titles = []
               for title, body, digest, route in sendable:
-                  parts = prepare_telegram_messages(title, body)
+                  lane_contract = source_contracts.get((title, route), {})
+                  parts = lane_contract.get("frozen_parts") or prepare_telegram_messages(title, body)
+                  require_final_fields(lane_contract, parts)
+                  restore_partial_receipts(pathlib.Path('.'), lane_contract, parts, route, sent_state)
                   # Verify the actual Telegram bot immediately before every send.
                   token, chat_id = verify_route(route)
                   def send_part(text):
+                      begin_send(pathlib.Path('.'), lane_contract, text)
                       data = urllib.parse.urlencode({
                           "chat_id": chat_id,
                           "text": text,
@@ -1139,6 +1159,7 @@ jobs:
                       return message_id
 
                   def checkpoint_part(receipt):
+                      checkpoint_contract(pathlib.Path('.'), lane_contract, receipt, parts)
                       state_path.parent.mkdir(parents=True, exist_ok=True)
                       state_path.write_text(json.dumps(state, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
                       pathlib.Path("out/khs_telegram_delivery_partial.json").write_text(
@@ -1151,6 +1172,7 @@ jobs:
                       send=send_part, checkpoint=checkpoint_part,
                       force=title.endswith("Telegram test"),
                   )
+                  confirm(pathlib.Path('.'), source_contracts.get((title, route), {}), receipt, parts, route)
                   new_ids = receipt["new_message_ids"]
                   message_ids.extend({"route": route, "message_id": value} for value in new_ids)
                   if new_ids:
@@ -1219,6 +1241,10 @@ jobs:
             out/khs_policy_readability_*.html
             out/khs_policy_readability_verification.json
             out/policy_document_evidence/
+            out/khs_policy_source_candidates.json
+            out/khs_trusted_source_candidates.json
+            out/khs_policy_source_contract.json
+            out/policy_contract_evidence/
           if-no-files-found: ignore
           retention-days: 7
 
@@ -1227,7 +1253,7 @@ jobs:
         run: python scripts/khs_policy_seen_finalize.py
 
       - name: Commit confirmed watch and Telegram state
-        if: always() && (hashFiles('out/khs_telegram_delivery_confirmed.json') != '' || hashFiles('out/khs_telegram_delivery_partial.json') != '')
+        if: always() && (hashFiles('out/khs_telegram_delivery_confirmed.json') != '' || hashFiles('out/khs_telegram_delivery_partial.json') != '' || hashFiles('out/khs_policy_source_contract.json') != '')
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -1243,12 +1269,13 @@ jobs:
             data/khs_trusted_policy_news_seen.json
             data/khs_source_failure_seen.json
             data/khs_telegram_delivery_seen.json
+            data/khs_policy_source_contract_state.json
           )
           if [ ! -f out/khs_telegram_delivery_confirmed.json ] || [ "$KHS_FCC_ACAM_CORRECTION" = "true" ]; then
             # Partial and correction-only sends do not acknowledge other news events.
-            state_paths=(data/khs_telegram_delivery_seen.json)
+            state_paths=(data/khs_telegram_delivery_seen.json data/khs_policy_source_contract_state.json)
           elif [ "$KHS_POLICY_DEC31_CORRECTIONS" = "true" ]; then
-            state_paths=(data/khs_policy_watch_seen.json data/khs_telegram_delivery_seen.json)
+            state_paths=(data/khs_policy_watch_seen.json data/khs_telegram_delivery_seen.json data/khs_policy_source_contract_state.json)
           fi
 
           pending_dir="$RUNNER_TEMP/khs-confirmed-state"
