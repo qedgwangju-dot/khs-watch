@@ -1,10 +1,10 @@
 {
-  "last_checked_kst": "2026-12-31T19:28:34+09:00",
+  "last_checked_kst": "2027-01-01T00:01:23+09:00",
   "media_id": null,
   "cftc_date": "December 28, 2026",
   "yield_bucket": "4.50% 초과",
   "snapshot": {
-    "checked_kst": "2026-12-31T19:28:34+09:00",
+    "checked_kst": "2027-01-01T00:01:23+09:00",
     "cta_media": null,
     "cftc": {
       "report_date": "December 28, 2026",
@@ -80,9 +80,69 @@
       "source_url": "https://www.cftc.gov/dea/futures/financial_lf.htm"
     },
     "cme": {
-      "ZN": null,
-      "ZB": null,
-      "UB": null
+      "ZN": {
+        "symbol": "ZN",
+        "display_symbol": "TY/ZN",
+        "month": "MAR27",
+        "trade_date": "Wed, Dec 30, 2026",
+        "last": 105.8125,
+        "settlement": 105.8125,
+        "change": 0.109375,
+        "pct_change": 0.10347376201034737,
+        "open_interest": 6263396,
+        "oi_change": 11184,
+        "volume": 1260690,
+        "source": "https://www.cmegroup.com/daily_bulletin/current/Section09_Interest_Rate_Futures.pdf",
+        "trade_date_iso": "2026-12-30",
+        "expected_session": "2026-12-30",
+        "fresh_for_confirmation": true,
+        "source_type": "CME official Daily Bulletin",
+        "oi_source": "CME official Daily Bulletin daily OI",
+        "oi_comparable": true,
+        "oi_scope": "CME_DAILY_CONTRACT_OI"
+      },
+      "ZB": {
+        "symbol": "ZB",
+        "display_symbol": "US/ZB",
+        "month": "MAR27",
+        "trade_date": "Wed, Dec 30, 2026",
+        "last": 105.28125,
+        "settlement": 105.28125,
+        "change": -0.0625,
+        "pct_change": -0.05932957579353308,
+        "open_interest": 1875024,
+        "oi_change": 5571,
+        "volume": 338342,
+        "source": "https://www.cmegroup.com/daily_bulletin/current/Section09_Interest_Rate_Futures.pdf",
+        "trade_date_iso": "2026-12-30",
+        "expected_session": "2026-12-30",
+        "fresh_for_confirmation": true,
+        "source_type": "CME official Daily Bulletin",
+        "oi_source": "CME official Daily Bulletin daily OI",
+        "oi_comparable": true,
+        "oi_scope": "CME_DAILY_CONTRACT_OI"
+      },
+      "UB": {
+        "symbol": "UB",
+        "display_symbol": "WN/UB",
+        "month": "MAR27",
+        "trade_date": "Wed, Dec 30, 2026",
+        "last": 106.375,
+        "settlement": 106.375,
+        "change": -0.21875,
+        "pct_change": -0.20521841102316035,
+        "open_interest": 2468626,
+        "oi_change": -3516,
+        "volume": 300636,
+        "source": "https://www.cmegroup.com/daily_bulletin/current/Section09_Interest_Rate_Futures.pdf",
+        "trade_date_iso": "2026-12-30",
+        "expected_session": "2026-12-30",
+        "fresh_for_confirmation": true,
+        "source_type": "CME official Daily Bulletin",
+        "oi_source": "CME official Daily Bulletin daily OI",
+        "oi_comparable": true,
+        "oi_scope": "CME_DAILY_CONTRACT_OI"
+      }
     },
     "yield10": {
       "date": "2026-12-30",
@@ -110,33 +170,33 @@
         }
       },
       "source_years": [
-        2025,
-        2026
+        2026,
+        2027
       ]
     },
     "repo": {
       "SOFR": {
-        "date": "2026-12-29",
-        "rate": 4.21,
-        "volume_bn": 3277,
-        "previous_date": "2026-12-28",
-        "previous_rate": 4.22,
+        "date": "2026-12-30",
+        "rate": 4.2,
+        "volume_bn": 3247,
+        "previous_date": "2026-12-29",
+        "previous_rate": 4.21,
         "change_bp": -1.0
       },
       "BGCR": {
-        "date": "2026-12-29",
-        "rate": 4.19,
-        "volume_bn": 1308,
-        "previous_date": "2026-12-28",
-        "previous_rate": 4.2,
+        "date": "2026-12-30",
+        "rate": 4.18,
+        "volume_bn": 1294,
+        "previous_date": "2026-12-29",
+        "previous_rate": 4.19,
         "change_bp": -1.0
       },
       "TGCR": {
-        "date": "2026-12-29",
-        "rate": 4.19,
-        "volume_bn": 1281,
-        "previous_date": "2026-12-28",
-        "previous_rate": 4.2,
+        "date": "2026-12-30",
+        "rate": 4.18,
+        "volume_bn": 1272,
+        "previous_date": "2026-12-29",
+        "previous_rate": 4.19,
         "change_bp": -1.0
       }
     },
@@ -156,19 +216,19 @@
         "scope": "CFTC TFF NASDAQ MINI 전체시장 주간"
       },
       "nq_price": {
-        "price": 28020.75,
-        "previous_close": 28184.75,
-        "pct_change": -0.581874950105997,
-        "change_points": -164.0,
-        "open_interest": 256700,
-        "oi_change": -3419,
+        "price": 27819.25,
+        "previous_close": 28020.75,
+        "pct_change": -0.7191099453083876,
+        "change_points": -201.5,
+        "open_interest": 257238,
+        "oi_change": 538,
         "oi_scope": "CME EMINI NASD FUT total product daily",
         "source": "CME Daily Bulletin PG11 official settlement/OI",
         "official": true,
         "basis": "previous trade date settlement + total product daily OI",
-        "trade_date": "2026-12-29",
+        "trade_date": "2026-12-30",
         "month": "MAR27",
-        "url": "https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf?download=1&_=2026123105"
+        "url": "https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf?download=1&_=2026123110"
       },
       "history_3y": {
         "basis": "CFTC TFF NASDAQ MINI futures-only",
@@ -278,10 +338,10 @@
       "nq_crosscheck_reason": null,
       "nq_price_up": false,
       "nq_price_official": true,
-      "nq_price_fresh": false,
+      "nq_price_fresh": true,
       "nq_price_expected_session": "2026-12-30",
       "nq_weekly_oi_down": false,
-      "nq_daily_oi_change": -3419,
+      "nq_daily_oi_change": 538,
       "nq_daily_oi_down": false,
       "nq_oi_down": false,
       "nq_short_cover": true,
@@ -307,7 +367,7 @@
       "ten_year_short_oi_share": 52.590172354617806,
       "event_key": null,
       "source_mode": "CFTC TFF live HTML",
-      "report_age_days": 3
+      "report_age_days": 4
     }
   },
   "format_revision": 14,
