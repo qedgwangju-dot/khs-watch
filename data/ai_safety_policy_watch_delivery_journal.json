@@ -648,6 +648,22 @@
       "expected_chunks": 4,
       "id": "52953355141:1",
       "status": "confirmed"
+    },
+    {
+      "confirmed_chunks": 0,
+      "created_at": "2026-12-31T12:21:33.838397+00:00",
+      "events": [
+        {
+          "category": "BlueField 증분 장착·DPU 수익화",
+          "entity": "OpenAI",
+          "key": "fp:6a7c18c60dd01b964c6c90d6",
+          "title": "Beyond Cognitive Organization: From AI Intention to Controlled External Agency - OpenAI Developer Community",
+          "url": "https://news.google.com/rss/articles/CBMitwFBVV95cUxPbklKZUxZYVZaMnhZVVJ6ZlV3MXFnMTVtMC1pdE1NWlJTYVBrbUJ1akN1Q0dHLW43WDNZMDR4WWhXU3NQVlRYQWNkSVRxV3ZrZUFCcjBFMUZNYm92VjlyRXpYcGhVc2YtcHJIcUxLQkdJcEdIMnRvekJsLUZvZVBvTDV2MWY3SGwycUZobDdoamJXckluV216azBKV08wX0YwdTJhbFlVOW5nbGRYbWllRHVZNjdYdmM?oc=5"
+        }
+      ],
+      "expected_chunks": 2,
+      "id": "52963403144:1",
+      "status": "in_flight"
     }
   ],
   "version": 1
