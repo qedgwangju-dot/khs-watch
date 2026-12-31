@@ -1,5 +1,5 @@
 {
-  "updated_at_kst": "2026-12-31T03:08:42+09:00",
+  "updated_at_kst": "2026-12-31T09:02:36+09:00",
   "seen_ids": [
     "000995565dd9a2b106e25df4",
     "00315ac822df3f19f0f17bfd",
@@ -98,6 +98,7 @@
     "2847eca316c9c175ff93bcec",
     "2872fa2bb1c83add8b95dbb6",
     "290a5dcdc7521abb85180c74",
+    "29607990288ab32000ed47d4",
     "2a652921fb182efa3706fce4",
     "2b939f56287ecd7e580d3744",
     "2bbcf7558c4c7a8dec5398c4",
@@ -194,6 +195,7 @@
     "4ceefc3851649dafdb4a9850",
     "4d2782305d25b8d0cb92de3e",
     "4d6b3e75273924248c11b1c1",
+    "4ee8300d41f33cb68cf85dea",
     "4f31d6e6f4960d1f087e21a0",
     "4f388104aba9d4a7d8a7685d",
     "4fa207acfc7ae228b4576093",
@@ -365,6 +367,7 @@
     "91f80bd100cd8ec35f195057",
     "929f9a220aa59ef4585afa3b",
     "92a9488842a3f019af6ec9e9",
+    "93784954c9605618efefe0b6",
     "938a3ca7a8d5c62207b3659e",
     "93e064d8e34490fdcaab83e0",
     "93fb949d175c6972d86223c8",
@@ -460,6 +463,7 @@
     "b7a9ea191f0d39046caeeb6d",
     "b7adf7dac16b7668f6d88af9",
     "b817f0d267c45c2bec3c78b1",
+    "b8a7a45597ba8c1307121074",
     "b91a73cf6d20898da3ac69fe",
     "ba4575f59c582694b678693a",
     "bacc72fbc89dc5689bb2103c",
@@ -654,6 +658,7 @@
     "fbd346ec2e698447578eec42",
     "fbd920db100fb7204a37af3d",
     "fc64c461e47236eb691fde3e",
+    "fc8fc9f283c0f246ab77b0b3",
     "fd0ab513604f145f508ff4dd",
     "fd36137055c2d9d0ae814b3e",
     "fd46cdfa5f51cd8f49603276",
@@ -686,17 +691,23 @@
     "rubin_ultra_spec_192gb_288gb_1tb",
     "skhynix_indiana_hbm4e_2029"
   ],
-  "last_unseen_raw_count": 0,
+  "last_unseen_raw_count": 5,
   "last_verified_event_count": 0,
   "last_send_event_count": 0,
   "freshness_hours": 72,
   "usdkrw": {
     "rate": 1333.4,
-    "date": "2026-12-30 일일 기준 · ECB/Frankfurter · 조회 2026-12-31 03:08 KST · 보조 API 2026-12-30 · 차이 0.15% · 일중 기준시각 차이 가능",
+    "date": "2026-12-30 일일 기준 · ECB/Frankfurter · 조회 2026-12-31 09:02 KST · 보조 API 2026-12-30 · 차이 0.15% · 일중 기준시각 차이 가능",
     "source": "ECB/Frankfurter",
     "error": ""
   },
-  "errors": [],
+  "errors": [
+    "hbm_supply_allocation/en: HTTPError: HTTP Error 429: Too Many Requests",
+    "원문 URL 확인 실패: ET Telecom | SK Hynix starts HBM4E chip production as Samsung rivalry intensifies - ET Telecom",
+    "원문 URL 확인 실패: ksdaily.co.kr | 교보證 “삼성전자, HBM・DDR5 판매 확대...4분기 역대 최대 실적 전망” - ksdaily.co.kr",
+    "원문 URL 확인 실패: 인사이트코리아 | SK Hynix Bets on World’s First HBM4E Mass Production as Samsung Narrows Market Share Gap - 인사이트코리아",
+    "원문 URL 확인 실패: EDN - Voice of the Engineer | SK hynix ramps up 32-GB HBM4E production - EDN - Voice of the Engineer"
+  ],
   "ai_component_leadtime": {
     "as_of": "2026-12-21",
     "source": "https://insights.trendforce.com/p/weekly-radar-015",
@@ -833,7 +844,7 @@
       "https://www.trendforce.com/news/",
       "https://www.trendforce.com/research"
     ],
-    "last_checked_at_kst": "2026-12-31T03:09:00+09:00",
+    "last_checked_at_kst": "2026-12-31T09:02:55+09:00",
     "candidate_count": 3,
     "source_health": {
       "rss_success_count": 10,
@@ -1276,14 +1287,14 @@
             "balanced": "12"
           }
         },
-        "last_checked_at_kst": "2026-12-31T03:09:00+09:00",
+        "last_checked_at_kst": "2026-12-31T09:02:55+09:00",
         "source_health": "checked"
       }
     ]
   },
   "structure_baseline_version": 3,
   "delivery_check": {
-    "checked_at_kst": "2026-12-31T03:09:21+09:00",
+    "checked_at_kst": "2026-12-31T09:03:41+09:00",
     "status": "no_message_due"
   },
   "last_successful_delivery_kst": "2026-12-22T01:06:18+09:00",
@@ -1374,7 +1385,7 @@
       "https://www.amd.com/en/blogs/2026/agentic-ai-changes-the-cpu-gpu-equation.html"
     ],
     "last_validation_cutoff": "2026-12-31",
-    "last_checked_at_kst": "2026-12-31T03:09:09+09:00",
+    "last_checked_at_kst": "2026-12-31T09:03:06+09:00",
     "cpu_structure": {
       "bnpp_public": {
         "as_of": "2026-10-05",
@@ -1433,7 +1444,7 @@
       ],
       "cpu_xpu_ratio_alert_sent": true,
       "scan_health": {
-        "checked_at_kst": "2026-12-31T03:09:09+09:00",
+        "checked_at_kst": "2026-12-31T09:03:06+09:00",
         "rss_attempts": 11,
         "rss_successes": 11,
         "rss_failures": 0,
@@ -1442,7 +1453,7 @@
         "rss_coverage_unavailable": false
       },
       "primary_source_audit": {
-        "checked_at_kst": "2026-12-31T03:01:08+09:00",
+        "checked_at_kst": "2026-12-31T09:03:06+09:00",
         "sources": {
           "bnpp_public": {
             "status": "retrieval_unavailable",
@@ -1511,7 +1522,7 @@
       "https://www.samsungsem.com/kr/newsroom/news/view.do?id=10501"
     ],
     "last_checked_cutoff": "2026-12-31",
-    "last_checked_at_kst": "2026-12-31T03:09:14+09:00",
+    "last_checked_at_kst": "2026-12-31T09:03:32+09:00",
     "candidate_count": 0
   },
   "abf_cpu_monetization": {
@@ -1555,7 +1566,7 @@
       "https://www.xxquant.com/en/institution/institutional-research/b7354d4184725eb0c616cb00da83d87e",
       "https://www.xxquant.com/en/institution/institutional-research/e9049647f76459043c0fe4af2e72ff82"
     ],
-    "last_checked_at_kst": "2026-12-31T03:09:15+09:00",
+    "last_checked_at_kst": "2026-12-31T09:03:34+09:00",
     "candidate_count": 0,
     "event_count": 0,
     "area_structure": {
@@ -1679,7 +1690,7 @@
       "milestones": {}
     },
     "nvidia_substrate_source_checks": {
-      "checked_at_kst": "2026-12-31T03:09:15+09:00",
+      "checked_at_kst": "2026-12-31T09:03:34+09:00",
       "nvidia": "verified",
       "samsung": "verified",
       "fully_verified": true
@@ -2006,7 +2017,7 @@
     "last_official_stage_change_at": null
   },
   "feed_checks": 52,
-  "feed_healthy": 52,
+  "feed_healthy": 51,
   "nvhbm_foundry_track_version": 1,
   "nvhbm_foundry_strategy": {
     "source_editorial": "TrendForce News 편집 기사(독자 취재/독립 원출처로 중복 계산 금지)",
@@ -2119,7 +2130,7 @@
   },
   "hbm_material_event_watch": {
     "version": 1,
-    "checked_at_kst": "2026-12-31T03:09:03+09:00",
+    "checked_at_kst": "2026-12-31T09:03:00+09:00",
     "seen_keys": [
       "20261112_intel_hbmfree_lpddr_inference_proposal",
       "20261112_intel_kai_23_company_alliance",
@@ -2179,28 +2190,28 @@
     "hbm_price_volume": {
       "observations": {},
       "last_audit": {
-        "checked_at_kst": "2026-12-31T03:09:03+09:00",
+        "checked_at_kst": "2026-12-31T09:03:00+09:00",
         "feed_ok": 2,
         "feed_errors": 0,
         "body_errors": 8,
         "held_candidates": 0,
         "verified_keys": [],
-        "candidates": 40,
+        "candidates": 41,
         "bodies_checked": 8,
         "status": "partial"
       }
     },
     "huawei_followup": {
-      "checked_at_kst": "2026-12-31T03:09:03+09:00",
-      "feed_ok": 1,
-      "feed_errors": 1,
+      "checked_at_kst": "2026-12-31T09:03:00+09:00",
+      "feed_ok": 2,
+      "feed_errors": 0,
       "body_errors": 0,
       "verified_keys": [],
       "held_candidates": 0,
-      "status": "partial"
+      "status": "checked"
     },
     "starmind_memory_followup": {
-      "checked_at_kst": "2026-12-31T03:09:03+09:00",
+      "checked_at_kst": "2026-12-31T09:03:00+09:00",
       "feed_ok": 4,
       "feed_errors": 0,
       "body_errors": 0,
