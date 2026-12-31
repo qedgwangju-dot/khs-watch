@@ -1,5 +1,5 @@
 {
-  "updated_at_kst": "2027-01-01T06:03:06+09:00",
+  "updated_at_kst": "2027-01-01T06:20:04+09:00",
   "circle": {
     "date": "2026-12-28",
     "circulation_usd_b": 67.9,
@@ -80,10 +80,10 @@
     "official": true,
     "crosscheck": "Yahoo Finance 1,330.55원, 차이 0.17%"
   },
-  "crcl_last_alerted_close_date": "2026-12-30",
+  "crcl_last_alerted_close_date": "2026-12-31",
   "correction_pending": false,
   "errors": [
     "treasury: Treasury curve table could not be parsed",
-    "crcl: CRCL cross-source close discrepancy: ChartExchange=43.97 Yahoo=43.88"
+    "crcl: CRCL cross-source close discrepancy: ChartExchange=43.97 Yahoo=43.89"
   ]
 }
