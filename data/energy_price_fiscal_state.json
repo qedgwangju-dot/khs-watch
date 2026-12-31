@@ -7,7 +7,8 @@
       "motir:ATCL3f49a5a8c:172481",
       "motir:ATCL3f49a5a8c:172532",
       "motir:ATCL3f49a5a8c:172541",
-      "motir:ATCL3f49a5a8c:172585"
+      "motir:ATCL3f49a5a8c:172585",
+      "motir:ATCL3f49a5a8c:172610"
     ],
     "motir_clarification": [
       "motir:ATCLe0854704d:172160",
@@ -67,25 +68,7 @@
     },
     "complete": false
   },
-  "pending_delivery": {
-    "motir:ATCL3f49a5a8c:172610": {
-      "document": {
-        "id": "motir:ATCL3f49a5a8c:172610",
-        "title": "(참고자료)휘발유 최고가격, 2027년 1월 1일부로 해제",
-        "url": "https://www.motir.go.kr/kor/article/ATCL3f49a5a8c/172610/view?mno=&pageIndex=1",
-        "source": "motir_press",
-        "category": "oil_cap",
-        "list_date": null,
-        "published": "2026-12-31",
-        "stage": "정유사 주유소 공급가격 상한(소비자 주유소 가격 아님)",
-        "prices": {}
-      },
-      "status": "sending",
-      "discovered_at_kst": "2026-12-31T21:12:33+09:00",
-      "attempt_run_id": "52962373097",
-      "last_attempt_kst": "2026-12-31T21:12:59+09:00"
-    }
-  },
+  "pending_delivery": {},
   "delivery_receipts": {
     "motir:ATCL3f49a5a8c:172481": {
       "confirmed_at_kst": "2026-12-01T19:48:58+09:00",
@@ -128,6 +111,13 @@
       "message_id_present": true,
       "receipt_sha256": "c19a5ee6d9c68da1a3768b4b7bfb5448b4894251011594df7e1d6dc42278f79a",
       "run_id": "52766659847"
+    },
+    "motir:ATCL3f49a5a8c:172610": {
+      "confirmed_at_kst": "2026-12-31T21:13:01+09:00",
+      "chat_match": true,
+      "message_id_present": true,
+      "receipt_sha256": "c1561b329f9bdbdd285c98080a367bb749c3cafb56e0e3a6f0a8ba7071a37818",
+      "run_id": "52962373097"
     }
   }
 }
