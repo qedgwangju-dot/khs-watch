@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "last_date": "2026-12-29",
-  "digest": "bbbbef977e22d2527a86adb7",
+  "last_date": "2026-12-30",
+  "digest": "5d74fffeef578513703edafc",
   "format_version": 3,
   "sector_history": [
     {
@@ -1051,22 +1051,33 @@
         "자동차·자율주행": 0.0
       },
       "buy_rows": {}
+    },
+    {
+      "date": "2026-12-30",
+      "digest": "5d74fffeef578513703edafc",
+      "complete": true,
+      "buy_complete": true,
+      "sell_complete": true,
+      "buy_usd": {
+        "우주·방산": 4366612.72522
+      },
+      "sell_usd": {
+        "우주·방산": 4735553.0994
+      },
+      "buy_rows": {
+        "우주·방산": 2
+      }
     }
   ],
-  "updated_at": "2026-12-30T02:05:44.285006+00:00",
+  "updated_at": "2026-12-31T07:01:56.364004+00:00",
   "last_delivery": {
-    "last_date": "2026-12-29",
-    "digest": "bbbbef977e22d2527a86adb7",
+    "last_date": "2026-12-30",
+    "digest": "5d74fffeef578513703edafc",
     "message_ids": [
-      196
+      197
     ],
     "chat_id": "1551003698",
     "bot": "khs887988798879_bot",
-    "confirmed_at": "2026-12-30T02:05:49.347196+00:00"
-  },
-  "pending_delivery": {
-    "last_date": "2026-12-30",
-    "digest": "5d74fffeef578513703edafc",
-    "reserved_at": "2026-12-31T07:01:58.542686+00:00"
+    "confirmed_at": "2026-12-31T07:02:01.639145+00:00"
   }
 }
