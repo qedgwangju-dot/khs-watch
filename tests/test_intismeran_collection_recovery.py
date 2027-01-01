@@ -707,6 +707,76 @@ class CollectionRecoveryTests(unittest.TestCase):
         self.assertEqual(len(result[-1]), 1)
         self.assertNotIn(other.key, result[1])
 
+
+    def test_direct_undated_reference_needs_exact_registry_checkpoint(self):
+        page = ("A Phase 3 study of subcutaneous pembrolizumab and berahyaluronidase alfa "
+                "in Stage I Non-Small Cell Lung Cancer INTerpath-014 NCT07513376")
+        payload = {"protocolSection": {"identificationModule": {"nctId": "NCT07513376",
+                   "officialTitle": "INTerpath-014 berahyaluronidase alfa"},
+                   "statusModule": {"studyFirstPostDateStruct": {"date": "2026-04-07"},
+                                    "lastUpdatePostDateStruct": {"date": "2026-12-17"},
+                                    "overallStatus": "RECRUITING"},
+                   "designModule": {"enrollmentInfo": {"count": 876}}}}
+        rec = watch.registry_reference_014(page, payload)
+        self.assertIsNone(rec["publication"])
+        state = {"trials": {"NCT07513376": {"firstPosted": "2026-04-07", "lastUpdate": "2026-12-17",
+                                           "overallStatus": "RECRUITING", "enrollment": 876}}}
+        self.assertTrue(watch.same_registry_reference(rec, state))
+        self.assertFalse(watch.same_registry_reference(rec, {}))
+        with self.assertRaises(ValueError):
+            watch.registry_reference_014(page.replace("NCT07513376", "NCT07513377"), payload)
+        item = watch.candidate_from_record(next(x["observation"] for x in watch.DIRECT_SOURCE_ALIASES if x["kind"] == "registry"))
+        state["deferred_candidates"] = [watch.deferred_candidate(item, "ValueError", "2027-01-03T00:00:00Z")]
+        related = {}
+        with patch.object(watch, "prepare_candidate", return_value=watch.PriorityEvidence(rec)):
+            result = watch.prepare_independent_batch(state, [], dt.datetime(2027, 1, 2, tzinfo=dt.timezone.utc), related)
+        self.assertFalse(result[0] or result[-1])
+        self.assertTrue(watch.previous_related_matches(item, related[item.key], state))
+        self.assertFalse(related[item.key]["delivered_as_new_event"])
+        self.assertIsNone(watch.direct_source_alias(watch.Item(item.source, item.title, item.url, item.published, "changed content")))
+
+    def test_paper_detail_requires_independent_endpoint_and_safety_evidence(self):
+        primary = ("Intismeran melanoma NCT05933577. Recurrence-free survival was 82.2% and 70.0%. "
+                   "Distant metastasis-free survival was 88.5% and 80.2%. Grade 3 adverse events "
+                   "occurred in 23.6% and 20.3%.")
+        secondary = ("Intismeran INTerpath-001 melanoma. 1137 patients, 24.6 months follow-up, 755 and 380 treated. "
+                     "Overall survival did not meet the boundary (HR, 0.77; 95% CI, 0.45-1.31; P = .33). "
+                     "Grade 3 to 5 adverse effects were 23.6% and 20.3%. Treatment-related AEs were 14.2% and 13.4%. "
+                     "Discontinuation was 16.6% and 9.5%. Fatal AEs occurred in 8 patients (1.1%) vs none. "
+                     "Of these deaths, 5 preceded the initial intismeran dose. "
+                     "Investigators did not attribute any deaths to intismeran.")
+        self.assertTrue(watch.verify_paper_details(primary, secondary))
+        self.assertFalse(watch.verify_paper_details(primary, secondary.replace("16.6%", "6.6%")))
+        self.assertFalse(watch.verify_paper_details(primary.replace("82.2%", "8.2%"), secondary))
+        self.assertFalse(watch.verify_paper_details(primary, secondary.replace("did not meet", "met")))
+        with patch.object(watch, "direct_body", return_value="Access denied"), \
+             patch.object(watch, "fetch", return_value="not a paper"):
+            with self.assertRaises(ValueError):
+                watch.verified_paper_detail()
+
+    def test_paper_detail_does_not_consume_pending_receipt_or_repeat(self):
+        row = next(x for x in watch.DIRECT_SOURCE_ALIASES if x["kind"] == "paper")
+        item = watch.candidate_from_record(row["observation"])
+        rec = {"key": watch.PAPER_DETAIL_KEY, "kind": "historical_clinical_detail",
+               "source": watch.PAPER_ONCLIVE, "publication": "2026-11-11"}
+        article = watch.VerifiedArticle("흑색종 기존 상세 안전성 자료 보완", rec)
+        now = dt.datetime(2027, 1, 2, tzinfo=dt.timezone.utc)
+        with patch.object(watch, "prepare_candidate", return_value=article), \
+             patch.object(watch, "event_key", return_value=None):
+            result = watch.prepare_independent_batch({}, [item], now, {}, {})
+            self.assertFalse(result[0])
+            self.assertEqual(result[-1][0]["reason"], "prior_priority_receipt_unverified")
+            state = {"verified_regulatory_events": {guard.PRIORITY_001_KEY: {}}}
+            updates = {}
+            result = watch.prepare_independent_batch(state, [item], now, {}, updates)
+            self.assertEqual(len(result[0]), 1)
+            self.assertIn(watch.PAPER_DETAIL_KEY, updates)
+            self.assertNotIn("delivered_original_articles", state)
+            self.assertTrue(result[-2])
+            state["delivered_original_articles"] = updates
+            result = watch.prepare_independent_batch(state, [item], now, {}, {})
+            self.assertFalse(result[0] or result[-1])
+
     @contextlib.contextmanager
     def isolated(self, initialized=True):
         with tempfile.TemporaryDirectory() as tmp, contextlib.ExitStack() as stack:

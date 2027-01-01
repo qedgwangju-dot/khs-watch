@@ -444,7 +444,7 @@ def collect() -> list[Item]:
             except Exception as exc:
                 if engine == "Merck 공식":
                     ISSUER_QUERY_OK = False
-                SOURCE_ERRORS.append(f"{engine} {q}: {type(exc).__name__}")
+                SOURCE_ERRORS.append(f"{engine} {q}: {safe_candidate_error(exc)}")
     unique = {item.key: item for item in items}
     if SOURCE_ERRORS:
         OUT.mkdir(parents=True, exist_ok=True)
@@ -683,7 +683,7 @@ def audited_jan02_source(item: Item, state: dict, row: dict) -> dict | None:
 def previous_related_matches(item: Item, record: dict, state: dict) -> bool:
     return (isinstance(record, dict)
             and record.get("fingerprint") == source_observation_fingerprint(item)
-            and record.get("event") in confirmed_event_keys(state))
+            and (record.get("event") in confirmed_event_keys(state) or same_registry_reference(record, state)))
 
 
 
@@ -769,6 +769,10 @@ def safe_candidate_error(exc: Exception) -> str:
             "verified article summary empty",
             "no verified material clinical or business statement",
             "material statement numeric translation incomplete",
+            "direct publisher identity mismatch", "direct publisher body unavailable",
+            "undated registry reference identity mismatch", "clinical paper identity incomplete",
+            "clinical paper congress identity incomplete", "clinical paper details cross-check incomplete",
+            "clinical paper timeline identity incomplete",
         }
         if str(exc) in known:
             return "ValueError:" + str(exc)
@@ -1087,8 +1091,174 @@ def build_source_fact_report(article: VerifiedArticle) -> str:
     return "\n".join(lines)
 
 
+
+# Direct publisher alternatives for precisely identified observations. An
+# undated hospital listing is not a dated clinical event. A clinical-paper
+# supplement is not a new readout; it still requires verified source data.
+DIRECT_SOURCE_REVISION = "20270102-direct-source-v1"
+DIRECT_SOURCE_ALIASES = json.loads(r'''[{"observation":{"source":"Bing News","title":"A Study of V940 With or Without MK-3475A in People With Lung Cancer","url":"http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b2ccedae8ff4f1cbc624ce77df43b65&url=https%3a%2f%2fwww.mskcc.org%2fcancer-care%2fclinical-trials%2f26-398&c=14642171022892284395&mkt=en-us","published":"Mon, 21 Dec 2026 14:03:00 GMT","text":"Full Title A Phase 3, Randomized, Placebo-Controlled Study of Adjuvant Intismeran Autogene Plus Subcutaneous Pembrolizumab and Berahyaluronidase Alfa (MK-3475A) or Intismeran Autogene Monotherapy ..."},"url":"https://www.mskcc.org/cancer-care/clinical-trials/26-398","kind":"registry"},{"observation":{"source":"Google News","title":"FDA Grants Priority Review to Intismeran/Pembrolizumab in Melanoma - OncLive","url":"https://news.google.com/rss/articles/CBMimwFBVV95cUxPaWpnSWlEWVNCYkdXakZBM3dnWGxLaU5mZFVSWHhEbXVWc1VwYzBBb094Q1gxcmg4T3liLWY5bk1LTV9mWVQzMWJNLTFQQ0d3cWNWUF95T095WmczS3BUYlV3cjhrUVVXaDMxREdFRmg2REFGWjRLSHROUHhtLXA0R2c1aE9TdG0yOE1xMGtVZHF6ZVpnUUJxOVFFOA?oc=5","published":"Tue, 22 Dec 2026 19:01:45 GMT","text":"FDA Grants Priority Review to Intismeran/Pembrolizumab in Melanoma OncLive"},"url":"https://www.onclive.com/view/fda-grants-priority-review-to-intismeran-pembrolizumab-in-melanoma","kind":"paper"},{"observation":{"source":"Google News","title":"Intismeran mRNA therapy plus pembrolizumab Phase 3 melanoma results published in NEJM - NewsBreak: Local News & Alerts","url":"https://news.google.com/rss/articles/CBMiV0FVX3lxTE9xT2lSbkNBZ29WMURVMzctbkVEY1RPZmVuLVVXU0xHbHpjdl9UdTdzYmhLOFlxc1ZOYWFrS3dCekRPSDN2Zmx4WVV0TlpqUDVOemloZWNlZw?oc=5","published":"Thu, 24 Dec 2026 13:20:22 GMT","text":"Intismeran mRNA therapy plus pembrolizumab Phase 3 melanoma results published in NEJM NewsBreak: Local News & Alerts"},"url":"https://www.newsbreak.com/live/e/ev_1ILNa4q3","kind":"paper"}]''')
+PAPER_URL = "https://www.nejm.org/doi/abs/10.1056/NEJMoa2609762"
+PAPER_PUBMED_API = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&id=43013837&retmode=xml"
+PAPER_ONCLIVE = "https://www.onclive.com/view/fda-grants-priority-review-to-intismeran-pembrolizumab-in-melanoma"
+PAPER_CONGRESS = "https://www.esmo.org/insights-by-esmo/all-news/first-positive-phase-iii-trial-data-for-an-individualised-mrna-based-neoantigen-therapy"
+PAPER_TARGETED = "https://www.targetedonc.com/view/esmo-2026-presidential-symposium-i-late-breaking-recap"
+PAPER_DETAIL_KEY = "intismeran|NCT05933577|NEJMoa2609762|detailed_safety_os_v1"
+HOSPITAL_014 = "https://www.mskcc.org/cancer-care/clinical-trials/26-398"
+
+
+def direct_source_alias(item: Item) -> dict | None:
+    fingerprint = source_observation_fingerprint(item)
+    return next((row for row in DIRECT_SOURCE_ALIASES
+                 if fingerprint == source_observation_fingerprint(candidate_from_record(row["observation"]))), None)
+
+
+def direct_body(url: str) -> str:
+    from qlex_telegram_send import fetch_response
+    page, final, kind = fetch_response(url, timeout=10)
+    def identity(value):
+        p = urllib.parse.urlsplit(value)
+        return ((p.hostname or "").lower().removeprefix("www."), p.path.rstrip("/"))
+    if identity(final or url) != identity(url):
+        # Allow only the identical journal DOI, not a different document.
+        if not (url == PAPER_URL and identity(final)[0] == "nejm.org"
+                and identity(final)[1].lower().endswith("/10.1056/nejmoa2609762")):
+            raise ValueError("direct publisher identity mismatch")
+    body = strip_html(page)
+    if len(body) < 100:
+        raise ValueError("direct publisher body unavailable")
+    return body
+
+
+def registry_reference_014(page: str, payload: dict) -> dict:
+    low = clinical_guard.normalize_text(page)
+    if not all(x in low for x in ("interpath-014", "nct07513376", "subcutaneous pembrolizumab",
+                                  "berahyaluronidase alfa", "stage i non-small cell lung cancer")):
+        raise ValueError("undated registry reference identity mismatch")
+    p = payload["protocolSection"]
+    ident = p["identificationModule"]
+    title = clinical_guard.normalize_text(ident.get("officialTitle", ""))
+    if ident.get("nctId") != "NCT07513376" or "interpath-014" not in title or "berahyaluronidase alfa" not in title:
+        raise ValueError("undated registry reference identity mismatch")
+    s = p["statusModule"]
+    first = s["studyFirstPostDateStruct"]["date"]
+    updated = s["lastUpdatePostDateStruct"]["date"]
+    dt.date.fromisoformat(first)
+    dt.date.fromisoformat(updated)
+    return {"key": "registry_reference|NCT07513376|" + updated, "registry_reference": True,
+            "trial": "NCT07513376", "status": "verified_undated_registry_reference",
+            "source": HOSPITAL_014, "publication": None, "first_posted": first,
+            "registry_update": updated, "registry_status": s["overallStatus"],
+            "enrollment": p["designModule"]["enrollmentInfo"]["count"],
+            "registry_source": "https://clinicaltrials.gov/study/NCT07513376",
+            "context": "Undated hospital trial listing; not evidence of a new enrollment start or first patient dose."}
+
+
+def same_registry_reference(record: dict, state: dict) -> bool:
+    snap = (state.get("trials") or {}).get(record.get("trial"), {})
+    return bool(record.get("registry_reference") and record.get("trial") == "NCT07513376"
+                and snap.get("firstPosted") == record.get("first_posted")
+                and snap.get("lastUpdate") == record.get("registry_update")
+                and snap.get("overallStatus") == record.get("registry_status")
+                and snap.get("enrollment") == record.get("enrollment"))
+
+
+def paper_pair(body: str, label: str, first: str, second: str) -> bool:
+    low = clinical_guard.normalize_text(body)
+    return bool(re.search(r"(?:" + label + r").{0,200}?" + re.escape(first)
+                          + r"(?=%|\s|[),;]).{0,250}?" + re.escape(second)
+                          + r"(?=%|\s|[),;])", low))
+
+
+def verify_paper_details(primary: str, clinical: str, extra: str = "") -> bool:
+    p, q, e = map(clinical_guard.normalize_text, (primary, clinical, extra))
+    if not all(x in p for x in ("intismeran", "melanoma")) or not all(x in q for x in ("intismeran", "interpath-001")):
+        return False
+    efficacy = (paper_pair(p, r"recurrence[- ]free survival", "82.2", "70.0")
+                and paper_pair(p, r"distant[- ]metastasis.{0,8}free survival", "88.5", "80.2"))
+    primary_safety = paper_pair(p, r"grade 3", "23.6", "20.3")
+    if not primary_safety:
+        primary_safety = (bool(e) and paper_pair(e, r"grade 3", "23.6", "20.3")
+                          and paper_pair(e, r"discontinuation", "16.6", "9.5")
+                          and "0.77" in e)
+    # Each numeric detail is tied to the appropriate clinical endpoint.
+    os_ok = bool(re.search(r"overall survival.{0,350}?\bhr\s*[,=:]?\s*0\.77\b"
+                           r".{0,100}?0\.45\s*-\s*1\.31.{0,80}?\bp\s*[=:]?\s*0?\.33\b", q))
+    safety = (paper_pair(q, r"grade 3", "23.6", "20.3")
+              and paper_pair(q, r"treatment[- ]related", "14.2", "13.4")
+              and paper_pair(q, r"discontinuation", "16.6", "9.5")
+              and bool(re.search(r"(?:fatal|death).{0,100}\b8 patients\b.{0,100}\b(?:none|0)\b", q))
+              and "5 preceded the initial intismeran dose" in q
+              and "did not attribute any deaths to intismeran" in q)
+    identities = ("24.6 months" in q and ("1137" in q or "1,137" in q)
+                  and "755" in q and "380" in q and "1.1%" in q)
+    return bool(efficacy and primary_safety and os_ok and safety and identities
+                and ("did not meet" in q or "did not reach" in q))
+
+
+def verified_paper_detail() -> VerifiedArticle:
+    primary_url = PAPER_URL
+    extra = ""
+    try:
+        p = direct_body(PAPER_URL)
+        low = clinical_guard.normalize_text(p)
+        if not all(x in low for x in ("nejmoa2609762", "november 11, 2026", "nct05933577")):
+            raise ValueError("clinical paper identity incomplete")
+    except Exception:
+        try:
+            root = ET.fromstring(fetch(PAPER_PUBMED_API, timeout=10))
+            if root.findtext(".//MedlineCitation/PMID") != "43013837":
+                raise ValueError("clinical paper identity incomplete")
+            ids = ["".join(x.itertext()).lower() for x in root.findall(".//ArticleId")]
+            if "10.1056/nejmoa2609762" not in ids:
+                raise ValueError("clinical paper identity incomplete")
+            p = " ".join(" ".join(x.itertext()) for x in root.findall(".//Abstract/AbstractText"))
+            if "nct05933577" not in p.lower():
+                raise ValueError("clinical paper identity incomplete")
+            primary_url = "https://pubmed.ncbi.nlm.nih.gov/43013837/"
+        except Exception:
+            p = direct_body(PAPER_CONGRESS)
+            if "interpath-001" not in p.lower():
+                raise ValueError("clinical paper congress identity incomplete")
+            extra = direct_body(PAPER_TARGETED)
+            primary_url = PAPER_CONGRESS
+    q = direct_body(PAPER_ONCLIVE)
+    if "december 22, 2026" not in q.lower() or not verify_paper_details(p, q, extra):
+        raise ValueError("clinical paper details cross-check incomplete")
+    report = "\n\n".join([
+        "**흑색종 3상 상세 자료 보완 — 기존 결과, 신규 발표 아님**",
+        "■ 시험: INTerpath-001(NCT05933577), 무작위 배정 1,137명, 중앙 추적관찰기간 24.6개월. 논문 온라인 공개 2026-11-11, 학술지 게재 2026-12-17.",
+        "■ 24개월 무재발생존율: 병용군 82.2%·대조군 70.0%, 12.2%포인트 차이. 원격전이 없는 생존율 88.5%·80.2%, 8.3%포인트 차이.",
+        "■ 전체생존기간: 중간 위험비 0.77, 95% 신뢰구간 0.45~1.31, 유의확률 0.33. 사전 설정 통계 기준에 미달해 생존 연장 확정이 아닙니다.",
+        "■ 안전성 분석: 병용군 755명·대조군 380명. 3~5등급 이상반응 23.6%·20.3%(3.3%포인트 차이), 3~5등급 치료 관련 이상반응 14.2%·13.4%(0.8%포인트 차이).",
+        "■ 이상반응에 따른 하나 이상의 시험약 중단: 16.6%·9.5%(7.1%포인트 차이).",
+        "■ 치명적 이상반응: 병용군 8명(1.1%)·대조군 0명. 병용군 8명 중 5명은 인티스메란 첫 투여 전 발생했고 연구진은 인티스메란에 직접 기인한 사망은 없다고 판단했습니다.",
+        "■ 해석: 기존 효능·우선심사 발표의 위험 정보 보완입니다. 최종 전체생존기간·안전성·허가 결정은 별도 추적합니다.",
+        "■ 검증: " + ("학회 공식 자료와 두 전문매체 원문 대조. 학술지 전문 직접 확인 전." if extra else "학술지 초록과 전문매체 원문 대조."),
+        "- 원문: " + primary_url, "- 원문: " + PAPER_ONCLIVE,
+    ] + (["- 원문: " + PAPER_TARGETED] if extra else []))
+    from bio_korean_guard_strict_v2 import ensure_korean_text
+    report = ensure_korean_text(report)
+    return VerifiedArticle(report, {"key": PAPER_DETAIL_KEY, "kind": "historical_clinical_detail",
+         "source": primary_url, "publication": "2026-11-11", "trial": "NCT05933577",
+         "body_sha256": hashlib.sha256((p + q + extra).encode("utf-8")).hexdigest(),
+         "secondary_source": PAPER_ONCLIVE})
+
+
+def prepare_direct_alias(alias: dict):
+    if alias["kind"] == "registry":
+        return PriorityEvidence(registry_reference_014(direct_body(alias["url"]), clinical_trial("NCT07513376")))
+    if "newsbreak.com" in alias["url"]:
+        text = clinical_guard.normalize_text(direct_body(alias["url"]))
+        if not all(x in text for x in ("intismeran", "interpath-001", "1,137", "dec 24, 2026", "this event has gone quiet", "2 updates")):
+            raise ValueError("clinical paper timeline identity incomplete")
+    return verified_paper_detail()
+
+
 def prepare_candidate(item: Item) -> str | PriorityEvidence | VerifiedArticle:
     import intismeran_structured_telegram_send as sender
+    alias = direct_source_alias(item)
+    if alias:
+        return prepare_direct_alias(alias)
     # The issuer collector has already obtained the official released article,
     # date, publisher and full body through its validated first-party API.
     if item.source == "Merck 공식" and clinical_guard.host_group(item.canonical) == "merck.com" and len(item.text) >= 120:
@@ -1274,7 +1444,8 @@ def prepare_independent_batch(state: dict, items: list[Item], now: dt.datetime, 
             continue
         queue[key] = row
         retry = parse_published(row.get("retry_at", ""))
-        if retry and retry > now:
+        direct_due = bool(direct_source_alias(item) and row.get("direct_source_revision") != DIRECT_SOURCE_REVISION)
+        if retry and retry > now and not direct_due:
             continue
         eligible.append((item, row))
     ready_to_check = candidate_selection(eligible)
@@ -1317,6 +1488,14 @@ def prepare_independent_batch(state: dict, items: list[Item], now: dt.datetime, 
                 error = rendered[key][1]
         if not error and isinstance(report, PriorityEvidence):
             key = report.record["key"]
+            if report.record.get("registry_reference"):
+                if same_registry_reference(report.record, state):
+                    related[item.key] = {**report.record, "event": key,
+                        "fingerprint": source_observation_fingerprint(item), "observation": queue[item.key],
+                        "delivered_as_new_event": False}
+                    queue.pop(item.key, None)
+                    continue
+                error = "registry_reference_checkpoint_changed"
             also = report.record.get("also_related_event")
             if key in regulatory_events and (not also or also in regulatory_events):
                 related[item.key] = {"event": key, "status": report.record.get("status", "verified_same_regulatory_event"),
@@ -1326,13 +1505,19 @@ def prepare_independent_batch(state: dict, items: list[Item], now: dt.datetime, 
                                      **{k: report.record[k] for k in ("also_related_event", "context", "audit_source") if k in report.record}}
                 queue.pop(item.key, None)
                 continue
-            error = "official_regulatory_event_pending"
+            error = error or "official_regulatory_event_pending"
+        if (not error and isinstance(report, VerifiedArticle)
+                and report.record.get("kind") == "historical_clinical_detail"
+                and clinical_guard.PRIORITY_001_KEY not in regulatory_events):
+            error = "prior_priority_receipt_unverified"
         if error:
             attempts = int(queue[item.key].get("attempt_count") or 0) + 1
             delay = min(24*60, RETRY_MINUTES * 2**min(attempts-1, 6))
             queue[item.key] = carry_retry_metadata(deferred_candidate(
                 item, error, (now + dt.timedelta(minutes=delay)).isoformat(timespec="seconds")), queue[item.key])
             queue[item.key]["attempt_count"] = attempts
+            if direct_source_alias(item):
+                queue[item.key]["direct_source_revision"] = DIRECT_SOURCE_REVISION
             continue
         original = report.record if isinstance(report, VerifiedArticle) else None
         if original is not None:
@@ -1350,10 +1535,11 @@ def prepare_independent_batch(state: dict, items: list[Item], now: dt.datetime, 
                 accepted.append(item.key)
                 continue
             report = rendered[original_key][0]
-        ekey = event_key(item)
+        detail = bool(original and original.get("kind") == "historical_clinical_detail")
+        ekey = None if detail else event_key(item)
         # Multiple independently read copies in this batch may share one
         # clinical-event key; only the reported one advances it on receipt.
-        if item.semantic_key in semantic or (ekey and ekey in events):
+        if not detail and (item.semantic_key in semantic or (ekey and ekey in events)):
             accepted.append(item.key)
             continue
         prepared.append(report)
@@ -1671,7 +1857,8 @@ def main() -> int:
     state["source_health"] = {"news_succeeded": SOURCE_SUCCEEDED, "news_failed": len(SOURCE_ERRORS),
                               "trial_failed": trial_errors, "bladder_005": recovery_status,
                               "candidate_retry": retry_health, "context_005": context_status,
-                              "regulatory_priority": priority_status, "issuer_list_verified": ISSUER_QUERY_OK}
+                              "regulatory_priority": priority_status, "issuer_list_verified": ISSUER_QUERY_OK,
+                              "news_error_details": list(SOURCE_ERRORS)}
     observe_registry_clock(state, current_trials, trial_errors, now, state["source_health"])
     state.pop("verified_report_sha256", None)
     if not ALERT.exists() and (remaining or SOURCE_SUCCEEDED == 0 or SOURCE_ERRORS or trial_errors
