@@ -1139,6 +1139,38 @@ def _qualify_risk_tag(stage, row, block):
             if (' KST' in line or line.lstrip().startswith('└')) else line for line in block]
 
 
+def _source_faithful_bookend_headline(row):
+    # The publisher uses "bookends" for attacks on either side of ceasefires.
+    # The stored Korean translation incorrectly reads it as making a booking.
+    original = ' '.join(str(row.get('title_original') or '').split())
+    if re.fullmatch(r'Russia bookends ceasefires with attacks so Ukraine gets no respite[.!]?', original, re.I):
+        return '러시아, 휴전 앞뒤로 공격…우크라이나에 쉴 틈 없어'
+    return None
+
+
+_FOREIGN_AMOUNT = re.compile(
+    r'(?<![0-9A-Za-z_.,])(?:'
+    r'\d+(?:,\d{3})*(?:\.\d+)?\s*(?:(?:조|억|만|천|million|billion|trillion)\s*)?'
+    r'(?:미국\s*달러|달러|유로|위안|파운드|엔화|USD|EUR|JPY|CNY|GBP)'
+    r'|(?:US\$|\$|€|£|¥|USD\s*|EUR\s*|JPY\s*|CNY\s*|GBP\s*)'
+    r'\d+(?:,\d{3})*(?:\.\d+)?)(?![A-Za-z0-9])', re.I)
+_FX_UNAVAILABLE = ' (원화 환산 확인 불가)'
+
+
+def _mark_unconverted_currency(text):
+    # This presentation has no verified FX operands. Keep source amounts and
+    # annotate the limitation. Never modify HTML attributes or linked URLs.
+    parts = re.split(r'(<[^>]+>)', text)
+    for i, part in enumerate(parts):
+        if i % 2:
+            continue
+        def mark(match):
+            suffix = part[match.end():]
+            return match.group() if suffix.startswith(_FX_UNAVAILABLE) else match.group() + _FX_UNAVAILABLE
+        parts[i] = _FOREIGN_AMOUNT.sub(mark, part)
+    return ''.join(parts)
+
+
 def project(stage, semantic_text, semantic_evidence, proof, snapshot):
     """Deterministic presentation of already selected and verified sources."""
     receipt = copy.deepcopy(semantic_evidence)
@@ -1170,6 +1202,9 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
         if len(candidates) != 1 or candidates[0]['id'] in matched:
             _fail('source not uniquely matched')
         row = candidates[0]
+        corrected = _source_faithful_bookend_headline(row)
+        if corrected:
+            block[1] = row['title_ko'] = corrected
         matched.append(row['id'])
         color = direction(stage, row)
         swap_ceasefire = color == 'green' and _verified_prisoner_swap_ceasefire_report(row)
@@ -1554,7 +1589,7 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
     if tail:
         output += [tail, '']
     output += [_summary(colors, background_reference, general_reference)]
-    text = '\n'.join(output).strip() + '\n'
+    text = _mark_unconverted_currency('\n'.join(output).strip() + '\n')
     visible = html.unescape(re.sub(r'<[^>]+>', '', text))
     if len(visible.encode('utf-16-le')) // 2 > 4000:
         _fail('final display exceeds existing message budget')
