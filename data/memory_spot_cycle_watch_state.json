@@ -2677,10 +2677,22 @@
       "source": "Yahoo Finance",
       "published_kst": "2027-01-01T22:40:00+09:00",
       "first_seen_kst": "2027-01-02T01:29:21+09:00"
+    },
+    "bfd8d8add7e6f2e5a811d6bd": {
+      "title": "Consumer SSDs set to get cheaper in early 2027 as NAND flash faces oversupply — independent SSD makers slash prices to clear inventory as PC shipments lag - Tom's Hardware",
+      "source": "Tom's Hardware",
+      "published_kst": "2027-01-01T22:40:00+09:00",
+      "first_seen_kst": "2027-01-02T03:28:00+09:00"
+    },
+    "05dd10f108c027ce2ed8b4f5": {
+      "title": "Used DDR4 memory prices plunge over 60% in China for some modules as demand weakens - TweakTown",
+      "source": "TweakTown",
+      "published_kst": "2027-01-01T03:46:26+09:00",
+      "first_seen_kst": "2027-01-02T03:28:00+09:00"
     }
   },
-  "updated_at_kst": "2027-01-02T01:29:21+09:00",
-  "last_scan_count": 33,
+  "updated_at_kst": "2027-01-02T03:28:00+09:00",
+  "last_scan_count": 34,
   "last_new_count": 1,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
@@ -2741,29 +2753,29 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2027-01-02T01:29:57+09:00",
+  "last_successful_delivery_kst": "2027-01-02T03:28:30+09:00",
   "telegram_message_ids": [
-    863,
-    864
+    865,
+    866
   ],
-  "telegram_message_id": 864,
+  "telegram_message_id": 866,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      863,
-      864
+      865,
+      866
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2027-01-02T01:29:57+09:00",
-    "alert_signature": "8e3edc0ddf1e455b165d3cf905544c208bd706dfd663c51365e24bca0a399536",
+    "confirmed_at_kst": "2027-01-02T03:28:30+09:00",
+    "alert_signature": "e5b622e536917a03654789fac5bef5fa3e7192828cb596dcd6d96ca9ecee21c2",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      863,
-      864
+      865,
+      866
     ],
     "photo_count": 2
   },
@@ -3982,10 +3994,10 @@
     "jpm_2027_grade": "two_dated_attributed_reports_and_user_chart_bank_original_unverified"
   },
   "last_scan_coverage": {
-    "started_at_kst": "2027-01-02T01:24:47+09:00",
+    "started_at_kst": "2027-01-02T03:22:51+09:00",
     "rss_error_count": 0,
-    "run_id": "53165000032",
-    "finished_at_kst": "2027-01-02T01:30:01+09:00",
+    "run_id": "53179074392",
+    "finished_at_kst": "2027-01-02T03:28:33+09:00",
     "complete": false,
     "source_held": true
   },
