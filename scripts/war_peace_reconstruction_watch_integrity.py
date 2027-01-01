@@ -928,11 +928,14 @@ def _attack_plan_spans(title):
 
 def _attack_plan_status(title):
     spans = _attack_plan_spans(title)
-    if any(span.lastgroup == 'planned' and not re.match(
-            r'\s*(?:부인|사실무근|하지\s*않|안\s*했)', title[span.end():]) for span in spans):
+    active = [span for span in spans if span.lastgroup == 'planned' and not re.match(
+        r'\s*(?:부인|사실무근|하지\s*않|안\s*했)', title[span.end():])]
+    if any('검토' not in span.group() for span in active):
         return 'planned'
     if any(span.lastgroup == 'held' for span in spans):
         return 'held'
+    if active:
+        return 'review'
     return 'denied' if spans else None
 
 
@@ -1069,7 +1072,7 @@ def _primary_topic(row):
                   ('이란', r'이란|\biran\b')) if re.search(pattern, title)]
         return ('·'.join(actors) or _diplomatic_group(title)) + ' · 공습·공격 재개 가능성 해설'
     if kind == 'military_discussion' and _attack_plan_status(title):
-        label = {'held': '공습·공격 계획 보류·반대', 'denied': '공습·공격 계획 부인', 'planned': '공습·공격 계획·추진'}[_attack_plan_status(title)]
+        label = {'held': '공습·공격 계획 보류·반대', 'denied': '공습·공격 계획 부인', 'planned': '공습·공격 계획·추진', 'review': '공습·공격 검토 보도'}[_attack_plan_status(title)]
         return _diplomatic_group(title) + ' · ' + label
     if kind == 'commodity_market':
         return '금시장 · ' + KIND_LABELS[kind]
@@ -2273,7 +2276,7 @@ def _headline_event_label(row, kind):
     if kind == 'military_analysis' and _prospective_attack_question_spans(title):
         return '공습·공격 재개 가능성 해설'
     if kind == 'military_discussion' and _attack_plan_status(title):
-        return {'held': '공습·공격 계획 보류·반대', 'denied': '공습·공격 계획 부인', 'planned': '공습·공격 계획·추진'}[_attack_plan_status(title)]
+        return {'held': '공습·공격 계획 보류·반대', 'denied': '공습·공격 계획 부인', 'planned': '공습·공격 계획·추진', 'review': '공습·공격 검토 보도'}[_attack_plan_status(title)]
     if kind in ('diplomatic_position', 'diplomatic_plan') and _talks_stage_label(title):
         return _talks_stage_label(title)
     if kind == 'diplomatic_plan' and _peace_plan_discussion_headline(title):
