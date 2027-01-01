@@ -1,6 +1,9 @@
 # FCC Recovery Fixtures
 
-Official public documents freshly retrieved on 2027-01-01 UTC. These extracted
+Official public documents freshly retrieved on 2027-01-01 UTC. PDF text is
+extracted with pypdf 7.2.0, matching the pinned production workflow. The raw PDFs
+are unchanged; pypdf 6.18.0 produces different text layout, not different policy.
+These extracted
 text fixtures are for offline regression tests only; production must fetch both
 the GovInfo original and the linked FCC PDF afresh before using a reviewed profile.
 The production profiles bind the complete normalized text of both sources, not
