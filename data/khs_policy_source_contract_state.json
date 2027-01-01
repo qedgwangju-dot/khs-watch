@@ -187,7 +187,7 @@
   "pending": {
     "104849bc3a0aa5510150faa734488ede2c0a6f125ae001f684ad857de4cab817": {
       "candidate": {
-        "age_hours": 32.6769780625,
+        "age_hours": 33.01487162083333,
         "body_verified": true,
         "fingerprint": "db615647e9cf6223",
         "impacts": [
@@ -232,12 +232,12 @@
         "title_ko": "중국 상무부, 해당 품목 무역 관련 조치 공식 공고"
       },
       "lane": "khs_policy_watch",
-      "reason": "translation_numeric_fidelity",
+      "reason": "translation_http_429",
       "status": "pending"
     },
     "1484fa403a6b162c9fe2b13b205cf8274453e0062598af1ff561dc2e0f595104": {
       "candidate": {
-        "age_hours": 2.0678113958333335,
+        "age_hours": 2.4057049541666666,
         "body_verified": true,
         "counter": "품목코드, 예외 조항, 유예 기간이 확인되지 않으면 개별 종목 영향 추정은 과대해석일 수 있습니다.",
         "decision_answer": "매출·마진·현금흐름, 밸류에이션/할인율, 수급, 시간표",
@@ -312,7 +312,7 @@
         "whitehouse_story_key": "takes-action-to-bolster-the-american-automobile-sector-by-increasing-tariffs-on-canadian-passenger-vehicles-and-core-automobile-parts"
       },
       "lane": "khs_policy_watch",
-      "reason": "translation_numeric_fidelity",
+      "reason": "translation_http_429",
       "status": "pending"
     },
     "1c505f96ad933e6f64d29bc674429e791235a163695267bac3ab6d9d73e8815d": {
@@ -381,7 +381,7 @@
     },
     "50d2cdedde492f835be6eddf662ffdeb70eb1ab94d583f71bcfe629eab1167b3": {
       "candidate": {
-        "age_hours": 48.983922506944445,
+        "age_hours": 49.32181606527778,
         "body_verified": true,
         "counter": "FCC 문서라도 회의 공지, 데이터 수집, 보고 양식 정비는 고충격 재료가 아닐 수 있습니다.",
         "decision_answer": "시간표, 수급",
@@ -507,7 +507,7 @@
     },
     "5e36e0a57c3dcf5cb698d59b73bf18c967c491e5d8f9e26e33a72ff6ba512488": {
       "candidate": {
-        "age_hours": 8.66308917361111,
+        "age_hours": 9.000982731944445,
         "body_verified": true,
         "counter": "발언은 행정명령·관보·부처 공고가 아니므로 실제 정책 범위가 축소되거나 일정이 밀릴 수 있습니다. 단순 정치 발언이면 하루짜리 수급으로 끝날 수 있습니다.",
         "decision_answer": "매출·마진·현금흐름, 밸류에이션/할인율, 수급, 시간표",
@@ -1119,12 +1119,12 @@
         "title": "트럼프 대통령 직접 발언, 시장 영향 정책 신호"
       },
       "lane": "khs_trusted_policy_news",
-      "reason": "translation_numeric_fidelity",
+      "reason": "translation_http_429",
       "status": "pending"
     },
     "e2dc8b4d046db0bf49afd44b3c1a4fd2dccdcc157a7b554134df4121d6a0db87": {
       "candidate": {
-        "age_hours": 1.6703113958333335,
+        "age_hours": 2.0082049541666667,
         "body_verified": true,
         "counter": "FCC 문서라도 회의 공지, 데이터 수집, 보고 양식 정비는 고충격 재료가 아닐 수 있습니다.",
         "decision_answer": "시간표, 수급",
