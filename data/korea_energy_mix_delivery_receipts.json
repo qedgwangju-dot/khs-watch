@@ -267,5 +267,22 @@
         "receiver_verified": true
       }
     ]
+  },
+  "b31cd401ef078d3885e557fbef389cd782e9831d867c3951067ad1111ea71760": {
+    "fingerprint": "079c26dc3a6f60e61c60cc131c1e665e8d4d9377252702965ccf5473e87140cb",
+    "event": "12th-plan|gas-flexibility|kogas-role-proposal",
+    "level": 1,
+    "complete": false,
+    "parts": [
+      {
+        "status": "sending",
+        "kind": "text",
+        "attempts": 1
+      },
+      {
+        "status": "ready",
+        "kind": "photo"
+      }
+    ]
   }
 }
