@@ -1,5 +1,5 @@
 {
-  "updated_at_kst": "2027-01-01T20:48:47+09:00",
+  "updated_at_kst": "2027-01-01T21:08:26+09:00",
   "correction_pending": false,
   "buyback": {
     "sha256": "fb510b050dab3504e1291e77b8763449675924b6d6eed10cb18bbd3203ec5941",
@@ -16,25 +16,24 @@
   ],
   "btc_etf": {
     "date": "2026-12-31",
-    "total_usd_m": -25.7,
+    "total_usd_m": -32.4,
     "status": "partial",
-    "reported_funds": 10,
-    "missing_funds": 2,
+    "reported_funds": 11,
+    "missing_funds": 1,
     "missing_tickers": [
-      "IBIT",
       "BRRR"
     ],
     "prev_date": "2026-12-30",
     "prev_total_usd_m": 53.2,
-    "day_change_usd_m": -78.9,
-    "day_change_pct": -148.3,
+    "day_change_usd_m": -85.6,
+    "day_change_pct": -160.9,
     "source_latest_date": "2026-12-31",
     "source_latest_status": "partial",
     "pending_date": null,
-    "latest_recomputed_total_usd_m": -25.7,
+    "latest_recomputed_total_usd_m": -32.4,
     "latest_total_gap_usd_m": 0.0,
     "latest_total_validated": true,
-    "last5_usd_m": 444.3,
+    "last5_usd_m": 437.6,
     "last5_dates": [
       "2026-12-24",
       "2026-12-28",
@@ -47,7 +46,7 @@
       147.8,
       -12.7,
       53.2,
-      -25.7
+      -32.4
     ],
     "prev5_usd_m": -350.9,
     "prev5_dates": [
@@ -65,7 +64,7 @@
       19.8
     ],
     "five_day_compare_valid": true,
-    "five_day_change_usd_m": 795.2,
+    "five_day_change_usd_m": 788.5,
     "five_day_change_pct": null,
     "five_day_direction": "순유출→순유입 전환",
     "windows": {
@@ -82,7 +81,7 @@
         "partial_dates": [
           "2026-12-31"
         ],
-        "value_usd_m": -1536.4,
+        "value_usd_m": -1543.1,
         "prev_start": "2026-10-31",
         "prev_end": "2026-11-30",
         "prev_trading_days": 20,
@@ -91,10 +90,10 @@
         "prev_expected_trading_days": 20,
         "prev_missing_trading_dates": [],
         "prev_value_usd_m": -6203.6,
-        "change_usd_m": 4667.2,
+        "change_usd_m": 4660.5,
         "direction": "순유출 축소",
         "status": "잠정",
-        "avg_usd_m_per_session": -69.8,
+        "avg_usd_m_per_session": -70.1,
         "prev_avg_usd_m_per_session": -310.2
       },
       "2m": {
@@ -110,7 +109,7 @@
         "partial_dates": [
           "2026-12-31"
         ],
-        "value_usd_m": -7740.0,
+        "value_usd_m": -7746.7,
         "prev_start": "2026-09-01",
         "prev_end": "2026-10-31",
         "prev_trading_days": 43,
@@ -119,10 +118,10 @@
         "prev_expected_trading_days": 43,
         "prev_missing_trading_dates": [],
         "prev_value_usd_m": 2131.8,
-        "change_usd_m": -9871.8,
+        "change_usd_m": -9878.5,
         "direction": "순유입→순유출 전환",
         "status": "잠정",
-        "avg_usd_m_per_session": -184.3,
+        "avg_usd_m_per_session": -184.4,
         "prev_avg_usd_m_per_session": 49.6
       },
       "3m": {
@@ -138,7 +137,7 @@
         "partial_dates": [
           "2026-12-31"
         ],
-        "value_usd_m": -8255.9,
+        "value_usd_m": -8262.6,
         "prev_start": "2026-07-01",
         "prev_end": "2026-09-30",
         "prev_trading_days": 64,
@@ -150,10 +149,10 @@
         "prev_expected_trading_days": 64,
         "prev_missing_trading_dates": [],
         "prev_value_usd_m": 6359.6,
-        "change_usd_m": -14615.5,
+        "change_usd_m": -14622.2,
         "direction": "순유입→순유출 전환",
         "status": "잠정",
-        "avg_usd_m_per_session": -129.0,
+        "avg_usd_m_per_session": -129.1,
         "prev_avg_usd_m_per_session": 99.4
       }
     },
@@ -167,6 +166,13 @@
         "reported_funds": 10,
         "missing_funds": 2,
         "coverage": "10/12"
+      },
+      {
+        "observed_at_kst": "2027-01-01T21:08:26+09:00",
+        "total_usd_m": -32.4,
+        "reported_funds": 11,
+        "missing_funds": 1,
+        "coverage": "11/12"
       }
     ]
   },
@@ -181,13 +187,13 @@
     "rates: HTTP Error 404: Not Found"
   ],
   "last_delivery": {
-    "event_id": "162f434fa2a660621ed6507c2679cf248f65c1de7480823939a5138cd3096ee6",
-    "photo_message_id": 678,
-    "run_id": "53132280394",
+    "event_id": "d4063564d17358a2092bda6fa3b4e71f6a7785c3a9f120e20d9f7f79632bfea3",
+    "photo_message_id": 680,
+    "run_id": "53136252719",
     "expected_text_parts": 1,
     "status": "confirmed",
     "text_message_ids": [
-      679
+      681
     ]
   }
 }
