@@ -2583,11 +2583,16 @@ def final_color(row):
 
 
 def _title_only_iran_without_hormuz(row):
-    # A publisher-verified body does not make Hormuz the subject of an Iran
-    # headline. Keep the headline's explicit scope in its displayed topic.
     title = _headline(row)
-    return bool(re.search(r'이란|\biran(?:ian)?\b', title, re.IGNORECASE)
-                and not re.search(r'호르무즈|\bhormuz\b', title, re.IGNORECASE))
+    if not (re.search(r'이란|\biran(?:ian)?\b', title, re.IGNORECASE)
+            and not re.search(r'호르무즈|\bhormuz\b', title, re.IGNORECASE)):
+        return False
+    if not row.get('body_verified'):
+        return True
+    # Preserve verified body context when it names Hormuz. If the verified
+    # body is unavailable to a replay, do not infer its contents.
+    body = str(row.get('article_text') or '').strip()
+    return bool(body and not re.search(r'호르무즈|\bhormuz\b', body, re.IGNORECASE))
 
 
 def topic_label(row):
