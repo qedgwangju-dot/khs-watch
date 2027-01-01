@@ -500,7 +500,7 @@
       "state_applied_at_kst": "2027-01-01T14:42:44+09:00"
     },
     "53148276002:1:1b9b54d4118f4f921286fd2bac5a6490f2a9eaee36489ea195e15612ff4f1a96": {
-      "status": "intent",
+      "status": "confirmed",
       "bot_username": "khs887900887900_bot",
       "article_ids": [
         "83c0223c6dc066471ea0",
@@ -523,14 +523,24 @@
       "alert_sha256": "1b9b54d4118f4f921286fd2bac5a6490f2a9eaee36489ea195e15612ff4f1a96",
       "pending_sha256": "aa29284f8256ae5501cd0c15a7dfbc2c335aa91ed170782e6c4168823c5945fa",
       "evidence_sha256": "042b8ec4873b499d0bc31445c1f22ba77436a5b9594de40835e8ea156a1381bb",
-      "chunks": [],
-      "message_ids": [],
-      "target_chat_verified": false,
+      "chunks": [
+        {
+          "index": 1,
+          "sha256": "1b9b54d4118f4f921286fd2bac5a6490f2a9eaee36489ea195e15612ff4f1a96",
+          "message_id": 624,
+          "confirmed_at_kst": "2027-01-01T23:01:49+09:00"
+        }
+      ],
+      "message_ids": [
+        624
+      ],
+      "target_chat_verified": true,
       "created_at_kst": "2027-01-01T23:01:45+09:00",
       "run_id": "53148276002",
       "run_attempt": "1",
       "code_sha": "8b51cba3ddb593a6f23f2f2aee25033c6c193eb0",
-      "chunk_count": 1
+      "chunk_count": 1,
+      "confirmed_at_kst": "2027-01-01T23:01:49+09:00"
     }
   }
 }
