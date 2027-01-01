@@ -1,8 +1,13 @@
 {
   "schema": "us-fund-flow-chart-delivery-v1",
-  "parent": null,
-  "reason": "verified_source_update",
-  "run_id": "53190998161",
+  "parent": {
+    "type": "daily_status",
+    "message_ids": [
+      5542
+    ]
+  },
+  "reason": "acknowledged_report",
+  "run_id": "53206914708",
   "signature_sha256": "7bf607a934b0be18a4f7ea99dfc36c17c970c17885f570c0a6cf072913a69647",
   "sources": {
     "combined": {
@@ -193,26 +198,26 @@
       }
     }
   },
-  "sha256": "f0aafb583005438ac87871bce7bb0a554b07e877df92e40cebf87749a22a94ba",
+  "sha256": "e5aee4ab8f860d25c2a11c75801ee49f146266f16be64ae7a28dec6744247e7f",
   "method": "sendPhoto",
   "pages": [
     {
       "page": 1,
       "filename": "us_fund_flow_chart.png",
-      "sha256": "f0aafb583005438ac87871bce7bb0a554b07e877df92e40cebf87749a22a94ba",
-      "message_id": 5541,
-      "telegram_date": 1798833754
+      "sha256": "e5aee4ab8f860d25c2a11c75801ee49f146266f16be64ae7a28dec6744247e7f",
+      "message_id": 5543,
+      "telegram_date": 1798841832
     }
   ],
   "status": "acknowledged",
-  "message_id": 5541,
+  "message_id": 5543,
   "message_ids": [
-    5541
+    5543
   ],
-  "telegram_date": 1798833754,
+  "telegram_date": 1798841832,
   "telegram_dates": [
-    1798833754
+    1798841832
   ],
   "bot_username": "khs887900887900008879_bot",
-  "caption": "🇺🇸 미국 증시 자금흐름 | 원천별 추세 갱신\n새 공식 원자료 기준을 반영했습니다.\n사진을 눌러 각 지표의 기준일과 원화 환산 기준을 확인하세요."
+  "caption": "🇺🇸 미국 증시 자금흐름 | 원천별 추세\n사진을 눌러 각 지표의 기준일과 원화 환산 기준을 확인하세요."
 }
