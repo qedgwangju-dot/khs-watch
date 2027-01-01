@@ -144,6 +144,16 @@
       "sent_at_utc": "2026-09-29T08:44:03.418263Z",
       "title": "정책 워치: [상] FCC, 통신·주파수·위성 규제 문서 공표"
     },
+    "1bc76a27bb6230af8ed8": {
+      "message_id": 855,
+      "message_ids": [
+        855
+      ],
+      "preview": "정책 워치 점검 · 2027년 01월 01일 14:31 KST 접속 실패와 원문 검증 보류를 구분한 감시 상태 알림입니다. 정책 뉴스 전체가 없거나 감시 전체가 중단됐다는 뜻은 아닙니다. - 점검 범위: 국외 정책 원문·신뢰외신 - 송출 기준: 같은 점검 항목은 하루 1회만 알림 1. BIS remote-access current rule - 상태: 이번 실행에서 접속 실패 - 조회시각: 2",
+      "route": "policy",
+      "sent_at_utc": "2027-01-01T05:31:52.190242Z",
+      "title": "정책 워치: 일부 공식 소스 접속 지연"
+    },
     "1bcd79bd7c250abcc51e": {
       "message_id": 593,
       "message_ids": [
@@ -3545,6 +3555,15 @@
       "route": "policy",
       "sent_at_utc": "2026-12-31T10:26:05.327833Z",
       "title": "정책 워치: 미국, 소말리아행 직·간접 지급·송금 금지…허가받은 인도지원·상업활동은 예외 외 1건"
+    },
+    "part-e5f42983f780fd2b346d25f5": {
+      "message_id": 855,
+      "parent_digest": "1bc76a27bb6230af8ed8",
+      "part_count": 1,
+      "part_index": 1,
+      "route": "policy",
+      "sent_at_utc": "2027-01-01T05:31:52.190242Z",
+      "title": "정책 워치: 일부 공식 소스 접속 지연"
     },
     "part-e6086c3700aba5d490aaa34f": {
       "message_id": 810,

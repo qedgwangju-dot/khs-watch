@@ -26,9 +26,9 @@
     },
     "trusted_policy|federalregister.gov": {
       "lane": "trusted_policy",
-      "last_seen_kst": "2027-01-01T14:05:00+09:00",
+      "last_seen_kst": "2027-01-01T14:31:51+09:00",
       "source": "BIS remote-access current rule",
-      "streak": 1
+      "streak": 2
     },
     "trusted_policy|federalregister.gov|publication_unverified|/api/v1/documents/2026-23529.json": {
       "lane": "trusted_policy",
@@ -591,6 +591,17 @@
       ],
       "sources": [
         "BIS remote rule official publication"
+      ]
+    },
+    "95719ae334c4179b": {
+      "failure_count": 1,
+      "first_seen_kst": "2027-01-01T14:31:51+09:00",
+      "logical_failure_count": 1,
+      "logical_keys": [
+        "trusted_policy|federalregister.gov"
+      ],
+      "sources": [
+        "BIS remote-access current rule"
       ]
     },
     "992ac4d4f9c49ba6": {
