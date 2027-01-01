@@ -947,7 +947,8 @@ def test_jan1_gas_source_requires_real_proposal_and_event_date(tmp_path,monkeypa
 def test_unconfirmed_photo_is_held_without_new_success_state(monkeypatch):
     e=energy_runner
     key="12th-plan|fact|ambiguous-old"
-    row={"id":"article","title":"12차 전기본 전력시장 정책 발표","official":False,"event_key":key,"members":[{"id":"article"}]}
+    row={"id":"article","title":"12차 전기본 전력시장 제도 변경","official":False,"event_key":key,"members":[{"id":"article"}]}
+    assert e.semantic_event_level(row)==1
     journal={"old":{"event":key,"level":1,"complete":False,"parts":[{"status":"confirmed"},{"status":"sending"}]}}
     assert e._ambiguous_event(journal,key,1)
     monkeypatch.setattr(e,"_delivery_journal",lambda:journal)
