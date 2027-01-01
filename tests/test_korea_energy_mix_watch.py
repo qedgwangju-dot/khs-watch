@@ -957,3 +957,30 @@ def test_unconfirmed_photo_is_held_without_new_success_state(monkeypatch):
     found,ids,events=e.verify_source_dates_before_notify([row],set(),{})
     assert found==[] and ids==set() and events=={}
     assert not e._generic_extract("[인천=뉴시스] 발전소 굴뚝에서 수증기가 뿜어져 나오고 있다.")
+
+
+def test_workforce_correction_never_resends_old_photo(tmp_path,monkeypatch):
+    from datetime import datetime
+    from PIL import Image
+    e=energy_runner
+    body=("석탄발전 노동자 고용안정 업무협약을 체결했다. 발전 5사와 노동부 산하 6개 기관 등 11개 기관 참여. "
+          "2027년 하동 보령 삼천포 7기 및 2040년 총 60기 폐지. 특별법 9월 시행 예정. "
+          "직무전환 재배치 고용정보 구축 직무훈련 재취업 창업 지원.")
+    assert e._workforce_core(body)
+    assert not e._workforce_core(body.replace("7기","8기"))
+    def source(ref,check):
+        assert check(body)
+        return {"publisher":ref[0],"url":ref[1],"day":ref[2],"official":ref[3],"body":body,"evidence":{"published":ref[2]}}
+    monkeypatch.setattr(e,"_policy_document",source)
+    journal={"old":{"event":e.COAL_WORKFORCE_LEGACY_KEY,"parts":[{"kind":"text","status":"confirmed","receiver_verified":True},{"kind":"photo","status":"sending"}]}}
+    assert not e._workforce_correction_rows(datetime(2027,1,1),{},[],{})
+    rows=e._workforce_correction_rows(datetime(2027,1,1),{},[],journal)
+    assert len(rows)==1 and rows[0]["event_key"]==e.COAL_WORKFORCE_KEY
+    assert journal["old"]["parts"][1]["status"]=="sending"
+    report=e._delivery_report(rows[0])
+    assert "핵심 판정" in report and "7기" in report and "60기" in report and "원문 대조" in report
+    assert "투자 판단 포인트" not in report
+    charts=e.visual.render(rows[0],report,tmp_path/"coal","특별법")
+    assert charts[0]["bars"]>=1
+    with Image.open(charts[0]["path"]) as im:im.verify()
+    assert not e._workforce_correction_rows(datetime(2027,1,1),{e.COAL_WORKFORCE_KEY:1},[],journal)

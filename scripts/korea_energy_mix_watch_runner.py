@@ -253,10 +253,19 @@ def _plan_lines(row):
             "• 실제 발언: 2026년 12월 31일 홍의락 한국가스공사 사장 공개 글; 아시아경제 보도: 2027년 1월 1일 16:06.",
             "• 원전은 기저전원, 재생에너지는 확대, 가스발전은 빠른 출력 조절로 두 전원을 보완하자는 제안.",
             "• 원전 출력조정 제약·재생에너지 변동성과 고립계통 문제를 함께 해결하자는 취지.",
-            "• 신규 LNG 발전용량·발전비중·발주·정부 채택은 확정되지 않음.",
+            "• 미확정: 신규 액화천연가스(LNG) 발전용량·발전비중·발주·정부안 반영 여부.",
+            "• 산업 영향(조건부): 가스의 조정력 가치가 커질 수 있으나 가스 가격·발전량·계통 보상에 따라 실제 매출과 이익은 달라짐.",
             "• 다음 확인: 제12차 전기본 정부안의 LNG 설비용량·발전량·유연성 보상 및 석탄 대체전원.",
         ]
-        if f.get("official_support"):lines.append("• 가스공사 12월 31일 공식자료에서 계통 안정·재생 변동 대응 방향을 추가 확인; 정부 결정 근거는 아님.")
+        if f.get("official_support"):lines.append("• 가스공사 12월 31일 공식자료(별도 간담회)는 재생 변동 대응 방향을 뒷받침하지만 12월 31일 공개 글 자체나 정부 결정을 입증하는 자료는 아님.")
+    elif f["kind"]=="coal-workforce":
+        lines=[
+            "• 정정·보충: 2026년 12월 30일 기후부·고용노동부와 발전 5사, 노동부 산하 6개 기관 등이 석탄발전 노동자 고용안정 업무협약을 체결.",
+            "• 신규 실행 단계: 폐지 일정 사전 안내, 발전사·협력사 고용정보 데이터베이스 구축, 공동 직무전환·재배치, 직무훈련·재취업·창업 지원 및 지역 협력체계 운영.",
+            "• 기존 일정 재확인: 2027년 하동·보령·삼천포 7기 폐지, 2040년까지 60기 폐지 목표; 2027년 9월 노동자·폐지지역 지원 특별법 시행 예정.",
+            "• 산업 영향: 발전소 전환 전 고용·지역 지원체계 마련; 대체 발전설비 발주·보상 규모·개별 폐지 일정의 신규 확정은 아님.",
+            "• 다음 확인: 특별지구 선정, 발전기별 폐지 및 대체전원 계획, 지원 집행·실제 발주.",
+        ]
     elif f["kind"]=="jan-minister":
         lines=[
             "• 원전·재생에너지 조화 방향을 12차 전기본에 반영할 계획; 신규 원전 기수·발전비중 미확정.",
@@ -427,8 +436,8 @@ JAN_GAS_KEY = "12th-plan|gas-flexibility|kogas-role-proposal"
 JAN_GAS_REF = ("아시아경제", "https://view.asiae.co.kr/article/2027010116060036680", "2027-01-01", False)
 JAN_GAS_SUPPORT = (
     ("한국가스공사 공식 보도자료", "https://www.kogas.or.kr/site/koGas/bbs/View.do?Key=1010202000000&boardIdx=47973&cbIdx=41", "2026-12-31", True),
-    ("가스신문", "https://www.gasnews.com/news/articleView.html?idxno=128422", "2027-01-01", False),
-    ("에너지신문", "https://www.energy-news.co.kr/news/articleView.html?idxno=231099", "2027-01-01", False),
+    ("가스신문", "https://www.gasnews.com/news/articleViewAmp.html?idxno=128412", "2026-12-31", False),
+    ("투데이에너지", "https://www.todayenergy.kr/news/articleView.html?idxno=307722", "2026-12-31", False),
 )
 JAN_MINISTER_REFS = (
     ("뉴스1", "https://www.news1.kr/economy/trend/6404844", "2027-01-01", False),
@@ -566,7 +575,7 @@ def _jan_policy_rows(now,seen,errors,journal):
             raise ValueError("independent corroboration missing")
         facts={"event_day":"2026-12-31","official_support":official_support}
         row=_policy_row("jan-gas",JAN_GAS_KEY,"한국가스공사, 원전·재생·가스 역할 재설계 제안",
-            "공기업 사장 정책 건의 (정부 미채택)","가스발전·전원믹스",docs,facts)
+            "공기업 사장 정책 건의 (정부안 반영 미확인)","가스발전·전원믹스",docs,facts)
         # The official KOGAS statement supports the general flexibility
         # position; it is not the government's 12th-plan decision.
         row["official"]=False;row["members"]=[dict(row)]
@@ -576,6 +585,53 @@ def _jan_policy_rows(now,seen,errors,journal):
         errors.append("가스공사 12차 전기본 제안 원문/교차검증 보류: "+type(exc).__name__)
         print("energy_jan_gas_held=true")
     return rows
+
+
+
+COAL_WORKFORCE_KEY = "12th-plan|coal-workforce|agreement-20261230|verified-correction"
+COAL_WORKFORCE_LEGACY_KEY = "12th-plan|fact|a38c56797e0c8b2c"
+COAL_WORKFORCE_REFS = (
+    ("고용노동부 공식 보도자료", "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156796058", "2026-12-30", True),
+    ("기후에너지환경부 공식 보도자료", "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156796053", "2026-12-30", True),
+    ("전기신문", "https://www.electimes.com/news/articleView.html?idxno=376798", "2026-12-30", False),
+    ("매일노동뉴스", "https://www.labortoday.co.kr/news/articleView.html?idxno=238506", "2026-12-31", False),
+)
+
+def _workforce_core(body):
+    s=_compact_plan(body)
+    return (all(x in s for x in ("석탄","고용안정","업무협약","발전5사","6개","11개","하동","보령","삼천포","7기","2040년","60기","직무전환","재배치","고용정보","9월","특별법"))
+        and any(x in s for x in ("직무훈련","교육훈련"))
+        and any(x in s for x in ("창업","재취업","이전직"))
+        and any(x in s for x in ("체결","서명")))
+
+def _workforce_correction_rows(now,seen,errors,journal):
+    from datetime import date
+    if not 0 <= (now.date()-date(2026,12,30)).days <= PLAN_RECOVERY_DAYS:return []
+    if int(seen.get(COAL_WORKFORCE_KEY,0))>=1:return []
+    # The archived prior report contained only an irrelevant caption. The
+    # existing delivery intent is NOT cleared. This is a content correction,
+    # not a resend of that incomplete original bundle.
+    prior=any(x.get("event")==COAL_WORKFORCE_LEGACY_KEY and
+        any(p.get("kind")=="text" and p.get("status")=="confirmed" and p.get("receiver_verified") for p in x.get("parts",[]))
+        for x in journal.values() if isinstance(x,dict))
+    if not prior:return []
+    docs=[]
+    for ref in COAL_WORKFORCE_REFS:
+        try:docs.append(_policy_document(ref,_workforce_core))
+        except Exception as exc:print("energy_workforce_source_unavailable="+ref[0]+":"+type(exc).__name__)
+        if any(x["official"] for x in docs) and any(not x["official"] for x in docs):break
+    if not (any(x["official"] for x in docs) and any(not x["official"] for x in docs)):
+        errors.append("석탄 고용협약 정정: 공식 원문·독립 보도 대조 부족")
+        return []
+    # At least one source must explicitly attest that the agreement was signed.
+    if not any(re.search(r"(?:업무협약.{0,18}체결했|업무협약.{0,18}체결하였|협약.{0,18}서명했)",_compact_plan(x["body"])) for x in docs):
+        errors.append("석탄 고용협약 체결 완료 확인 보류")
+        return []
+    docs.sort(key=lambda x:not x["official"])
+    row=_policy_row("coal-workforce",COAL_WORKFORCE_KEY,"석탄발전 고용안정 협약 핵심 내용 정정·보충",
+        "업무협약 체결 (지원 집행 전)","석탄발전·전원믹스",docs,{"event_day":"2026-12-30"})
+    print("energy_workforce_correction_verified=true")
+    return [row]
 
 
 def _president_nuclear_headline(title: str) -> bool:
@@ -1050,7 +1106,12 @@ def _generic_extract(body: str) -> list[str]:
             score += 2
         if score > 0:
             scored.append((score, -idx, sentence))
-    best = sorted(scored, reverse=True)[:5]
+    # Keep all distinct material numeric/dated facts; cap only ordinary background.
+    unique={}
+    for item in scored:unique.setdefault(re.sub(r"\s+","",item[2]),item)
+    material=[x for x in unique.values() if re.search(r"\d[\d,.]*\s*(?:gw|mw|twh|gwh|%|기|억\s*원|조\s*원|만\s*대|년|개월|월|일)",x[2],re.I)]
+    background=[x for x in unique.values() if x not in material]
+    best=material+sorted(background,reverse=True)[:5]
     return [html.escape(x[2]) for x in sorted(best, key=lambda x: -x[1])]
 
 
@@ -1680,25 +1741,44 @@ def collect_with_verified_aidc_reference() -> tuple[list[dict[str, Any]], list[s
     plan_rows.extend(_new_plan_rows(plan_candidates,now.astimezone(watch.KST),prior,errors))
     journal=_delivery_journal()
     jan_rows=_jan_policy_rows(local_now,prior,errors,journal)
-    rows = jan_rows + plan_rows + solar_rows + kept
+    correction_rows=_workforce_correction_rows(local_now,prior,errors,journal)
+    rows = jan_rows + correction_rows + plan_rows + solar_rows + kept
     return rows, errors
 
 
+def _delivery_report(row):
+    # Structured facts are already verified. Do not wrap them again in a
+    # generic headline/interpretation template with duplicate conclusions.
+    if row.get("_plan_policy"):
+        f=row["_plan_policy"]
+        ev=row.get("_timeline_evidence",{})
+        pub=ev.get("published") or ""
+        title=html.escape(str(row["title"]))
+        stage=html.escape(str(row["plan_stage"]))
+        day=html.escape(str(f["event_day"]))
+        date_text=original_korean_date(pub) if pub else "원문 게시일 미확인"
+        return "\n".join(["<b>한국 전기본·전원믹스 | "+title+"</b>",
+            "<b>핵심 판정</b> "+stage,
+            "사건일 "+day+" · 원문 게시일 "+html.escape(date_text),"",_plan_lines(row)])+"\n"
+    return render_with_linked_source([row])
+
+
 def render_for_delivery(rows):
-    import json
+    import hashlib,json
     from pathlib import Path
     manifest=[]
     for i,row in enumerate(rows[:5],1):
-        report=render_with_linked_source([row])
+        report=_delivery_report(row)
         k=semantic_event_key(row)
         checkpoint=watch.next_checkpoint(str(row.get("plan_stage","")),str(row.get("category","")))
         charts=visual.render(row,report,watch.OUT_DIR/f"korea_energy_mix_visual_{i}",checkpoint)
+        for chart in charts:chart["sha256"]=hashlib.sha256(Path(chart["path"]).read_bytes()).hexdigest()
         manifest.append({"key":k,"level":semantic_event_level(row),"report":report,"charts":charts,
                          "member_ids":[str(x.get("id")) for x in row.get("members") or [row] if x.get("id")]})
     p=watch.OUT_DIR/"korea_energy_mix_visual_manifest.json"
     p.write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     watch.set_output("manifest_path",str(p))
-    return render_with_linked_source(rows)
+    return "\n\n".join(entry["report"].strip() for entry in manifest)+"\n"
 
 
 def main() -> int:

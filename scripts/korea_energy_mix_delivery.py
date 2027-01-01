@@ -1,7 +1,8 @@
 """Dedicated Telegram delivery with durable per-part acknowledgement journal.
 No token, chat ID, or chat username is written to the journal."""
 from __future__ import annotations
-import hashlib, json, os, re, subprocess, tempfile, time
+import hashlib, io, json, os, re, subprocess, tempfile, time
+from PIL import Image
 from pathlib import Path
 import requests
 
@@ -84,6 +85,14 @@ def parts(entry):
     for chart in entry["charts"]:
         data=Path(chart["path"]).read_bytes()
         if not data.startswith(b"\x89PNG\r\n\x1a\n"):raise ValueError("non-PNG report")
+        if chart.get("sha256") and chart["sha256"]!=digest(data):raise ValueError("PNG differs from verified manifest")
+        if int(chart.get("bars",0))+int(chart.get("flows",0))<1:raise ValueError("no verified chart or flow")
+        with Image.open(io.BytesIO(data)) as im:
+            w,h=im.size
+            if im.format!="PNG" or w!=1080 or not 0<h<=4800 or w+h>10000 or max(w,h)/min(w,h)>20:
+                raise ValueError("invalid chart dimensions")
+            im.verify()
+        if len(data)>10*1024*1024:raise ValueError("Telegram photo too large")
         out.append(("photo",data))
     if not any(t=="photo" for t,d in out):raise ValueError("missing chart PNG")
     return out
@@ -93,7 +102,13 @@ def deliver_event(journal,session,token,chat,cid,entry):
     sig=digest(json.dumps([(kind,digest(data)) for kind,data in bundle]).encode())
     k=digest((entry["key"]+"|"+str(entry["level"])).encode())
     old=journal.refresh().get(k)
-    if old and old.get("complete") and all(p.get("status")=="confirmed" for p in old["parts"]):
+    if old and old.get("parts") and all(p.get("status")=="confirmed" and p.get("receiver_verified") and p.get("receipt_digest") for p in old["parts"]):
+        # A crash after the final acknowledgement but before the complete bit
+        # is safe to reconcile; never send the already acknowledged bundle.
+        if not old.get("complete"):
+            old["complete"]=True
+            journal.write(k,old)
+        entry["_archive_verified"]=old.get("fingerprint")==sig
         print("energy_delivery_already_confirmed=true event="+k[:12]);return True
     if old and old.get("fingerprint")!=sig:
         print("energy_delivery_held=true reason=changed_bundle_after_attempt event="+k[:12]);return False
@@ -126,6 +141,7 @@ def deliver_event(journal,session,token,chat,cid,entry):
             print("energy_delivery_held=true reason="+p["status"]+" event="+k[:12]);return False
     row["complete"]=True
     journal.write(k,row)
+    entry["_archive_verified"]=True
     print("energy_delivery_confirmed=true text_and_png=true event="+k[:12])
     return True
 
@@ -149,17 +165,26 @@ def main():
     session=requests.Session()
     try:cid=destination(session,token,chat,expected)
     except Exception as exc:raise RuntimeError("Telegram destination verification failed: "+type(exc).__name__) from None
-    journal=Journal();success=0
+    journal=Journal();success=0;confirmed_reports=[]
     try:
         for entry in entries:
             try:ok=deliver_event(journal,session,token,chat,cid,entry)
             except Exception as exc:
                 print("energy_delivery_held=true error="+type(exc).__name__);ok=False
-            if ok:success+=1
+            if ok:
+                success+=1
+                if entry.get("_archive_verified"):confirmed_reports.append(entry["report"])
             else:rollback(state,old,entry)
     finally:journal.close()
     # Persist only confirmed events; preserve unconfirmed keys and IDs for retry.
     STATE.write_text(json.dumps(state,ensure_ascii=False,indent=2)+"\n")
+    # The audit report must not include held text/PNG as delivered content.
+    # Keep the previous archive when the only success was receipt reconciliation.
+    report_path=Path(os.environ["REPORT_PATH"])
+    if confirmed_reports:
+        report_path.write_text("\n\n".join(x.strip() for x in confirmed_reports)+"\n",encoding="utf-8")
+    elif success:
+        report_path.write_bytes(subprocess.check_output(["git","show","HEAD:"+str(report_path)]))
     with open(os.environ["GITHUB_OUTPUT"],"a") as handle:
         handle.write("delivered="+str(success==len(entries)).lower()+"\n")
         handle.write("state_ready="+str(success>0).lower()+"\n")

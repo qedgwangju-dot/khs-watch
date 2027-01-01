@@ -163,11 +163,18 @@ def plan_policy_page(row,prefix):
     f=row["_plan_policy"];c=Canvas()
     if f["kind"]=="jan-gas":
         c.title("가스공사 전원믹스 역할 제안")
-        c.txt("2026.12.31 발언 | 정부 미채택",39,TEAL,True)
+        c.txt("2026.12.31 발언 | 정부안 반영 미확인",39,TEAL,True)
         c.flow("제안된 역할 분담",["원전: 기저전원, 출력 조정 제약","재생에너지: 확대, 기상에 따른 변동","가스발전: 빠른 기동·출력 조정으로 보완"])
         c.rule();c.txt("신규 LNG 발전용량·비중·발주 미확정",35,RED,True)
         c.flow("다음 확인",["12차 전기본 정부안","가스발전 설비량·유연성 보상","실제 발주·계통 접속"])
         c.txt("고립계통·전력수요 변동에 대응하자는 정책 건의. 실제 발전량 확대를 보장하지 않음.",30,SUB)
+    elif f["kind"]=="coal-workforce":
+        c.title("석탄발전 고용안정 협약")
+        c.txt("2026.12.30 업무협약 체결",42,TEAL,True)
+        c.bar("협력기관 구성 (중앙부처·지방관서 별도)",["발전공기업","노동부 산하기관"],[5,6],"개 기관",[BLUE,TEAL])
+        c.txt("2027년 7기 폐지 / 2040년까지 총 60기 (기존 로드맵)",34,INK,True)
+        c.flow("실행 절차",["폐지 일정 사전 안내","고용정보 구축·공동 재배치","직무훈련·재취업·창업 지원","2027년 9월 특별법 시행 예정"])
+        c.txt("협약 체결은 지원체계 마련 단계. 대체 발전설비 발주·보상액 확정과 구분.",30,SUB)
     elif f["kind"]=="jan-minister":
         c.title("2027년 전원믹스 추진 방향")
         c.txt("장관 신년사 | 정부안 미확정",39,TEAL,True)
@@ -210,7 +217,7 @@ def plan_policy_page(row,prefix):
         c.flow("다음 확인",["정부 로드맵","발전기별 폐지 및 대체전원 확정","입법·재원·실제 발주"])
         c.txt("LNG·양수·ESS 전환 방향과 실제 계약·준공 시점은 별도.",30,SUB)
     c.txt("정책 원문 발표일: "+f["event_day"],25,SUB)
-    return [c.save(str(prefix)+"_1.png",f["kind"] in ("nuclear","coal") or bool(f.get("ranges")) or bool(f.get("ev_budget_verified")))]
+    return [c.save(str(prefix)+"_1.png",f["kind"] in ("nuclear","coal","coal-workforce") or bool(f.get("ranges")) or bool(f.get("ev_budget_verified")))]
 
 def render(row,report,prefix,checkpoint):
     prefix=Path(prefix);prefix.parent.mkdir(parents=True,exist_ok=True)

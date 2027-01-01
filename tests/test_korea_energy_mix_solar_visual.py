@@ -73,3 +73,43 @@ def test_exact_comparison_and_official_result_chart(tmp_path):
     row={"title":"선정 결과","plan_stage":"선정","_solar_facts":{"metrics":{"응찰용량 (MW)":990,"선정용량 (MW)":900}}}
     result=visual.render(row,"공식 자료",tmp_path/"result","실제 계약")
     assert result[0]["bars"]>=1
+
+
+def test_png_preflight_and_receipt_resume(tmp_path):
+    import hashlib
+    import pytest
+    row={"title":"정책 검토","plan_stage":"검토"}
+    chart=visual.render(row,"검토",tmp_path/"receipt","정부안")[0]
+    chart["sha256"]=hashlib.sha256(Path(chart["path"]).read_bytes()).hexdigest()
+    entry={"key":"resume","level":1,"report":"<b>정책</b>\n검토","charts":[chart]}
+    bundle=delivery.parts(entry)
+    assert [x[0] for x in bundle]==["text","photo"]
+    signature=delivery.digest(json.dumps([(kind,delivery.digest(data)) for kind,data in bundle]).encode())
+    key=delivery.digest(b"resume|1")
+    class J:
+        def __init__(self):self.doc={key:{"fingerprint":signature,"event":"resume","level":1,"complete":False,
+            "parts":[{"kind":kind,"status":"confirmed","receipt_digest":"verified","receiver_verified":True} for kind,_ in bundle]}}
+        def refresh(self):return self.doc
+        def write(self,k,v):self.doc[k]=v
+    class NoSend:
+        def post(self,*a,**kw):raise AssertionError("confirmed parts must not be resent")
+    journal=J()
+    assert delivery.deliver_event(journal,NoSend(),"test","test",1,entry)
+    assert journal.doc[key]["complete"] and entry["_archive_verified"]
+    journal.doc[key]["complete"]=False
+    journal.doc[key]["parts"][1]["status"]="sending"
+    assert not delivery.deliver_event(journal,NoSend(),"test","test",1,entry)
+    assert journal.doc[key]["parts"][1]["status"]=="sending"
+    bad=dict(chart,sha256="wrong")
+    with pytest.raises(ValueError,match="manifest"):
+        delivery.parts(dict(entry,charts=[bad]))
+    with pytest.raises(ValueError,match="chart or flow"):
+        delivery.parts(dict(entry,charts=[dict(chart,bars=0,flows=0)]))
+    Path(chart["path"]).write_bytes(b"\x89PNG\r\n\x1a\nbroken")
+    with pytest.raises(Exception):delivery.parts(dict(entry,charts=[dict(chart,sha256=None)]))
+
+def test_semantic_chunking_preserves_all_lines():
+    report="\n".join("<b>항목 "+str(i)+"</b> "+"정확한 내용 "*90 for i in range(16))
+    parts=delivery.chunks(report)
+    assert len(parts)>1 and all(len(x)<=3400 for x in parts)
+    assert "\n".join(parts)==report
