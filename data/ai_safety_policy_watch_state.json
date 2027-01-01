@@ -1,19 +1,23 @@
 {
   "initialized": true,
   "last_collection": {
-    "all_sources_verified": true,
+    "all_sources_verified": false,
     "cyber_rolling60_sources": {
       "kev": "cached_current_window",
       "nvd": "cached_current_window"
     },
     "deferred_events": 0,
     "delivery_held_events": 0,
-    "errors": [],
-    "google_news_queries_failed": 0,
+    "errors": [
+      "Google News 실패: NIST frontier AI safety standard evaluation cybersecuri / HTTPError: HTTP Error 429: Too Many Requests",
+      "Google News 실패: \"President's Working Group on Scams and Fraud\" (third m / HTTPError: HTTP Error 429: Too Many Requests",
+      "Google News 실패: (\"전자금융거래법\" OR \"전금법\") (\"매출액\" OR \"3%\" OR \"과징금\") (시행령 OR 산 / HTTPError: HTTP Error 429: Too Many Requests"
+    ],
+    "google_news_queries_failed": 3,
     "google_news_queries_requested": 181,
-    "google_news_queries_succeeded": 181,
-    "google_news_rate_limit_429": 0,
-    "material_items": 33,
+    "google_news_queries_succeeded": 178,
+    "google_news_rate_limit_429": 3,
+    "material_items": 32,
     "new_articles": 0,
     "new_events": 0,
     "nvd_closed_months_observed": [
@@ -76,10 +80,10 @@
       "anthropic_research": "index_retrieved",
       "cirg": "statement_published_observed"
     },
-    "raw_items": 414,
+    "raw_items": 410,
     "sif_new_stages": 0,
     "sif_source_status": "feed_retrieved",
-    "source_access_limited": false,
+    "source_access_limited": true,
     "si_portal_health": "정상",
     "si_portal_known_links": 2,
     "si_portal_pending_candidates": 0,
@@ -837,11 +841,11 @@
     "digest": "5f9bfa5118c4d2f0814c64eea4cb33b3e2af12cf63ba0eb919836c86322336e6",
     "name": "2026-08-10.md",
     "title": "샌드박스 생성 556,389건 · 생성 실패율 12.0% · 행동 차단 4,220,436건 · 네트워크 이벤트 27,077,441건",
-    "updated_at": "2027-01-01T10:27:27.784568+00:00",
+    "updated_at": "2027-01-01T10:31:19.097799+00:00",
     "url": "https://github.com/NVIDIA/OpenShell/blob/main/telemetry/2026-08-10.md"
   },
   "quantum_cryptanalysis_watch": {
-    "as_of_kst": "2027-01-01T19:27:27+09:00",
+    "as_of_kst": "2027-01-01T19:31:19+09:00",
     "coverage_limited": false,
     "eu": {
       "fund_target_eur": 50000000000,
@@ -2937,11 +2941,11 @@
       "status": "The Information 2026-10-13 reported early talks; unconfirmed"
     }
   },
-  "updated_at_kst": "2027-01-01T19:27:27+09:00",
+  "updated_at_kst": "2027-01-01T19:31:19+09:00",
   "si_portal": {
     "initialized": true,
     "version": 1,
-    "last_success_at": "2027-01-01T10:28:56.848196+00:00",
+    "last_success_at": "2027-01-01T10:33:19.081913+00:00",
     "known_links": {
       "https://www.si.gov/initiatives/education": "White House Task Force SI Education Bringing SI literacy and training to K-12 students and the teachers who guide them. Explore →",
       "https://www.si.gov/initiatives/presidential-challenge": "Presidential SI Challenge"
