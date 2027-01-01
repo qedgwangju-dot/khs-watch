@@ -170,6 +170,7 @@
     "162efb787cd98e365095",
     "165b73f5b445ddf7eb85",
     "1691edf217f7579b1a23",
+    "16976dd192a24ebe48c8",
     "16bfcacd5356981eb45c",
     "16e9f2bf466f6aaa881c",
     "171df5376a8708ae8b32",
@@ -475,6 +476,7 @@
     "42bb67adcb745a0f924d",
     "42db0f26f8fe6c8ec5b4",
     "42fd599a67ccd6331fcb",
+    "4308c613165a6204c4f8",
     "43106ddda662f2c2e4a4ba99",
     "43295b1951e310f66d84",
     "434c9b8fb1ec80dee94c",
@@ -1010,6 +1012,7 @@
     "8bcb9525f219ef82705d",
     "8c236f0723d34fd93e74",
     "8c269d25916c6368e5ac",
+    "8c4149a169db53758a28",
     "8c5c425cb735a9c21de8",
     "8c6c33ec11b97bb6e4d5",
     "8c7366d3a768837af362",
@@ -1196,6 +1199,7 @@
     "a7b735bfe58132cb54532108",
     "a7d1b2d0d35741ad6691",
     "a8012da6a5a121956685",
+    "a803454a933e41b2c3a1",
     "a80b33d84dd528f07bf4",
     "a80f382db75ee831928c",
     "a8a6e63135881d41f36e",
@@ -1825,7 +1829,7 @@
       "실패모드·일정 변화"
     ]
   },
-  "last_scan_kst": "2027-01-01T18:48:59+09:00",
+  "last_scan_kst": "2027-01-02T02:50:37+09:00",
   "errors": [],
   "seen_event_keys": [
     "memory:unconfirmed",
@@ -1833,6 +1837,8 @@
     "server:reported:2or4:2029"
   ],
   "observations": [],
-  "fetch_ok": 12,
-  "fetch_errors": []
+  "fetch_ok": 11,
+  "fetch_errors": [
+    "bing_news \"Apple\" \"NVLink Fusion\": ParseError not well-formed (invalid token): line 1, column 41"
+  ]
 }
