@@ -1311,6 +1311,6 @@ iran_title = row('트럼프 "이란 추가 공습 임박 안해"…군사행동 
 iran_title['body_verified'] = True
 check('run1165-verified-iran-scope', integrity.topic_label(iran_title) == '이란')
 check('run1165-explicit-hormuz-preserved',
-      not integrity._iran_headline_without_hormuz(row('이란 호르무즈 항로 보도')))
+      not integrity._title_only_iran_without_hormuz(row('이란 호르무즈 항로 보도')))
 
 print("WAR_PEACE_OCT04_REGRESSION_OK")
