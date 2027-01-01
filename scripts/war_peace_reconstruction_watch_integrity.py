@@ -993,6 +993,8 @@ def _primary_topic(row):
         return '미국·우크라이나·러시아 · 2027년 1월 초 종전 목표 보도'
     title = _headline(row)
     kind = non_military_kind(row)
+    if kind == 'diplomatic_analysis' and _meeting_attention_headline(title):
+        return '외교 · 회담 주목 보도'
     if _verified_ceasefire_holding(row):
         return '우크라이나·러시아 · 휴전 대체로 유지 보도'
     if _cuba_attack_review_headline(row):
@@ -1932,6 +1934,15 @@ def _no_war_no_peace_stalemate_statement(title):
                                   r'(?:공습|공격|폭격|타격)(?:을|를)?\s*(?:했다|했으며|감행|실시)', title))
 
 
+def _meeting_attention_headline(title):
+    # Attention to a meeting does not establish that contact occurred.
+    attention = re.search(r'회담(?:에|을|를)?\s*(?:주목|관심)', title)
+    completed = re.search(
+        r'(?:회담|협상|대화)(?:을|를|이|가)?\s*(?:열렸|열려|개최됐|개최되|진행됐|진행되|재개됐|재개되|마쳤|끝났)|'
+        r'만났|접촉했|통화했', title)
+    return bool(attention and not completed)
+
+
 def _diplomatic_headline_kind(title):
     if _negotiation_standoff_headline(title):
         return 'diplomatic_position'
@@ -1958,6 +1969,8 @@ def _diplomatic_headline_kind(title):
                       r'\b(?:zelenskyy?|zelenskiy|ukrain\w*|trump|witkoff|kushner|iran(?:ian)?|russia\w*|putin|kremlin|lavrov)\b|\bu\.s\.', title)
     if not actor:
         return None
+    if _meeting_attention_headline(title):
+        return 'diplomatic_analysis'
     if _nuclear_talks_resumption_report(title):
         return 'diplomatic_contact'
     if _qatar_us_iran_negotiations_contact(title):
@@ -2237,6 +2250,8 @@ def _headline_event_label(row, kind):
     if _summit_venue_description_only(row):
         return '정상회담 장소 보도'
     title = _headline(row)
+    if kind == 'diplomatic_analysis' and _meeting_attention_headline(title):
+        return '회담 주목 보도'
     if _negotiation_stalling_allegation(title):
         return '협상 지연 주장·비판'
     if _pakistan_islamabad_talks_proposal(title):
@@ -2569,9 +2584,15 @@ def final_color(row):
 
 def _title_only_iran_without_hormuz(row):
     title = _headline(row)
-    return bool(not row.get('body_verified')
-                and re.search(r'이란|\biran(?:ian)?\b', title, re.IGNORECASE)
-                and not re.search(r'호르무즈|\bhormuz\b', title, re.IGNORECASE))
+    if not (re.search(r'이란|\biran(?:ian)?\b', title, re.IGNORECASE)
+            and not re.search(r'호르무즈|\bhormuz\b', title, re.IGNORECASE)):
+        return False
+    if not row.get('body_verified'):
+        return True
+    # Preserve verified body context when it names Hormuz. If the verified
+    # body is unavailable to a replay, do not infer its contents.
+    body = str(row.get('article_text') or '').strip()
+    return bool(body and not re.search(r'호르무즈|\bhormuz\b', body, re.IGNORECASE))
 
 
 def topic_label(row):
