@@ -173,7 +173,7 @@ class EquityAlignmentTest(unittest.TestCase):
             self.assertEqual(plot.call_count, 13)
             self.assertTrue(all(call.kwargs.get("monthly_ticks") is True
                                 for call in plot.call_args_list))
-            self.assertEqual(rendered["chart_format"], "treasury-credit-trends-v4-monthly-axis")
+            self.assertEqual(rendered["chart_format"], "treasury-credit-trends-v5-funding-liquidity")
             self.assertLessEqual(rendered["height"], 5600)
             with Image.open(path) as image:
                 self.assertEqual(image.format, "PNG")

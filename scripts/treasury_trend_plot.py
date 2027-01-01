@@ -28,7 +28,7 @@ LINE = "#DFE7EC"
 
 class Page:
     def __init__(self):
-        self.image = Image.new("RGB", (WIDTH, 5600), BG)
+        self.image = Image.new("RGB", (WIDTH, 7000), BG)
         self.draw = ImageDraw.Draw(self.image)
         self.fonts = {}
         self.y = 48
@@ -186,7 +186,7 @@ def monthly_date_ticks(first_day, last_day):
 
 
 def trend_plot(page, box, series, *, gap_days=4, precision=2, zero=False,
-               monthly_ticks=False):
+               monthly_ticks=False, date_format="%m/%d", line_width=5, markers=True):
     """Plot dated measurements, breaking the line at missing days or long gaps."""
     x0, y0, x1, y1 = box
     page.draw.rounded_rectangle(box, radius=12, fill="#F4F7FA")
@@ -237,8 +237,9 @@ def trend_plot(page, box, series, *, gap_days=4, precision=2, zero=False,
             px = xa + (day - first_day).days / days * (xb - xa)
             py = y(value)
             if previous and (day - previous[0]).days <= gap_days:
-                page.draw.line((previous[1], previous[2], px, py), fill=color, width=5)
-            page.draw.ellipse((px - 3, py - 3, px + 3, py + 3), fill=color)
+                page.draw.line((previous[1], previous[2], px, py), fill=color, width=line_width)
+            if markers:
+                page.draw.ellipse((px - 3, py - 3, px + 3, py + 3), fill=color)
             previous = (day, px, py)
         if previous and previous[0] == last_day:
             _, px, py = previous
@@ -246,7 +247,7 @@ def trend_plot(page, box, series, *, gap_days=4, precision=2, zero=False,
 
     if monthly_ticks:
         for index, day in enumerate(tick_days):
-            label = day.strftime("%m/%d")
+            label = day.strftime(date_format)
             label_width = page.width(label, 23)
             px = xa + (day - first_day).days / days * (xb - xa)
             if index == 0:
@@ -257,8 +258,8 @@ def trend_plot(page, box, series, *, gap_days=4, precision=2, zero=False,
                 label_x = px - label_width / 2
             page.text(label_x, y1 - 31, label, 23, MUTED)
     else:
-        page.text(xa, y1 - 31, first_day.strftime("%m/%d"), 23, MUTED)
+        page.text(xa, y1 - 31, first_day.strftime(date_format), 23, MUTED)
         if last_day != first_day:
-            last_label = last_day.strftime("%m/%d")
+            last_label = last_day.strftime(date_format)
             page.text(xb - page.width(last_label, 23), y1 - 31, last_label, 23, MUTED)
 

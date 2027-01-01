@@ -17,7 +17,7 @@ from treasury_trend_plot import (
 
 PNG_NAME = "treasury_credit_flow_chart.png"
 DATA_NAME = "treasury_credit_flow_chart_data.json"
-VERSION = "treasury-credit-trends-v4-monthly-axis"
+VERSION = "treasury-credit-trends-v5-funding-liquidity"
 FUND_LABELS = {
     "SHY": "단기 국채", "IEF": "중기 국채", "TLT": "장기 국채",
     "LQD": "투자등급 회사채", "HYG": "고수익 회사채",
@@ -111,6 +111,7 @@ def build_data(*, curve, previous, curve_history, funds, history, fx, checked_at
         "funds": current, "etf": series, "oas": oas, "fx": fx,
         "overview": extras.get("overview"),
         "repo": extras.get("repo"), "real_yield": extras.get("real_yield"),
+        "liquidity": extras.get("liquidity"),
     }
 
 
@@ -502,6 +503,8 @@ def render_image(data, path):
     _etf_section(page, data, rate)
     _credit_section(page, data)
     _funding_and_real(page, data)
+    from treasury_funding_liquidity_chart import liquidity_section
+    liquidity_section(page, data, float(rate) if rate else None)
     _equity_alignment_section(page, data)
     if rate:
         fx = data["fx"]

@@ -8,6 +8,7 @@ import requests
 
 import treasury_credit_flow_watch_marketstress as stress
 import treasury_real_yield_signal as real_yield
+import treasury_funding_liquidity as funding
 from market_time_windows import format_monthly_rate_line
 
 app = stress.app
@@ -745,6 +746,12 @@ def _compact_report(raw_text, *, chart_data=None):
     fx_line = _m(r"^환율: ([^\n]+)", raw_text)
     fx_monthly_line = _m(r"^USD/KRW 달력월 비교: ([^\n]+)", raw_text, "비교불가(월별 원자료 확인 대기)")
     fx_rate = _fx_rate_from_line(fx_line)
+    try:
+        liquidity = funding.build_snapshot()
+    except Exception as exc:
+        liquidity = {"errors": {"snapshot": type(exc).__name__}}
+    if chart_data is not None:
+        chart_data["liquidity"] = liquidity
 
     try:
         refi = get_refinancing_snapshot()
@@ -815,6 +822,8 @@ def _compact_report(raw_text, *, chart_data=None):
         real_yield_block,
         "",
         f"{repo_line}",
+        "",
+        *funding.report_lines(liquidity, fx_rate),
         f"{gr_line}",
         f"{refi_line}",
         "",
