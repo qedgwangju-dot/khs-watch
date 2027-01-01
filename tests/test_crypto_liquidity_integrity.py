@@ -120,6 +120,51 @@ class CryptoLiquidityDataIntegrityTest(unittest.TestCase):
         self.assertEqual((rates["prev_date"], rates["prev5_date"]), ("2026-12-31", "2026-12-24"))
         self.assertEqual((rates["daily_10y_bp"], rates["five_day_30y_bp"]), (6.0, -2.0))
 
+    def test_treasury_new_year_404_preserves_only_verified_prior_year(self):
+        import urllib.error
+        def http(code):
+            return urllib.error.HTTPError("https://home.treasury.gov/", code, "test", {}, None)
+        dec = treasury_feed([(f"2026-12-{day}", "5.21", "5.59") for day in (23, 24, 28, 29, 30, 31)])
+        evidence = []
+        with patch.object(watch, "fetch", side_effect=[http(404), http(404), dec, dec]):
+            rates = watch.treasury_rates(today=dt.date(2027, 1, 1), evidence=evidence)
+        self.assertEqual([x["period"] for x in evidence], ["2027", "202701", "2026", "202612"])
+        self.assertEqual([x.get("http_status") for x in evidence[:2]], [404, 404])
+        self.assertEqual(rates["date"], "2026-12-31")
+        self.assertEqual(rates["current_period_status"], "annual_and_monthly_http_404")
+        self.assertIn("보류", watch.market_read(rates, {"date": "2026-12-31", "status": "complete"}))
+
+    def test_treasury_new_year_errors_do_not_mask_other_failures(self):
+        import urllib.error
+        def http(code):
+            return urllib.error.HTTPError("https://home.treasury.gov/", code, "test", {}, None)
+        for day, responses, error in [
+            (dt.date(2027, 1, 2), [http(404)], urllib.error.HTTPError),
+            (dt.date(2027, 1, 1), [http(500)], urllib.error.HTTPError),
+            (dt.date(2027, 1, 1), [http(404), TimeoutError("timeout")], TimeoutError),
+            (dt.date(2027, 1, 1), [http(404), treasury_feed([])], ValueError),
+            (dt.date(2027, 1, 1), [http(404), http(404), http(404)], urllib.error.HTTPError),
+        ]:
+            with self.subTest(day=day, error=error), patch.object(watch, "fetch", side_effect=responses):
+                with self.assertRaises(error):
+                    watch.treasury_rates(today=day)
+
+    def test_treasury_new_year_partial_source_is_not_reported_as_recovered(self):
+        raw = treasury_feed(RATES)
+        with patch.object(watch, "fetch", return_value=raw):
+            rates = watch.treasury_rates(today=dt.date(2026, 12, 27))
+        rates["current_period_status"] = "annual_and_monthly_http_404"
+        old = {"updated_at_kst": "2026-12-27T11:00:00+09:00",
+               "errors": ["rates: HTTP Error 404: Not Found"], "rates": {},
+               "last_verified_rate_date": "2026-12-24",
+               "btc_etf": {"date": "2026-12-24", "total_usd_m": 281.7, "status": "complete"}}
+        with patch.object(watch, "treasury_rates", return_value=rates):
+            state, status, alert = self.run_treasury_poll(old, [])
+        self.assertIn("rates:", state["errors"][0])
+        self.assertIn("404", status)
+        self.assertNotIn("조회 복구: 미 국채 금리", alert)
+        self.assertEqual(state["rates"]["date"], "2026-12-24")
+
     def run_treasury_poll(self, old, responses, etf=None, etf_error=None):
         class Clock(dt.datetime):
             @classmethod
