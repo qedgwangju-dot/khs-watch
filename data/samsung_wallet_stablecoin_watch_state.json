@@ -1,17 +1,23 @@
 {
   "correction_pending": false,
-  "evidence": [],
+  "evidence": [
+    {
+      "link": "https://news.google.com/rss/articles/CBMifkFVX3lxTE1CTzcwbVdHekdXVlFGcndXMFRybl9WSGRfcXd0MnFHRXhMOF8zLVB5aVpqbnVlN2NtVENfb0dFQkxONFl2eTEtNXlpdUdpV00zSE1TR203SFJBVjJSejRLRXBxczdLZlBaeEVVZkE3VVJhbzg0QkJoWUFKM1FWUQ?oc=5",
+      "published_utc": "2026-12-29T17:16:55+00:00",
+      "source": "Google News RSS",
+      "title": "Samsung Wallet to Add Stablecoins to 241M Galaxy Phones - FinanceFeeds"
+    }
+  ],
   "official": {
     "article_confirmed": true,
     "bastion_partner_primary": false,
     "errors": [
       "samsung_insights: <urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1011)>",
-      "workday: HTTP Error 429: Too Many Requests",
       "wallet_patent_us: HTTP Error 403: Forbidden",
       "bastion_partner_primary: HTTP Error 403: Forbidden"
     ],
     "explicit_reversal_confirmed": false,
-    "job_fetch_ok": false,
+    "job_fetch_ok": true,
     "job_stablecoin_confirmed": false,
     "kbw_executive_crosscheck_confirmed": true,
     "kbw_executive_primary_confirmed": true,
@@ -28,7 +34,7 @@
     "achieved_stage": 3,
     "executive_default_feature_confirmation": true,
     "explicit_reversal_confirmed": false,
-    "job_exists": false,
+    "job_exists": true,
     "official_job_scope_now": false,
     "partner_primary_confirmed": true,
     "partner_primary_sources": [
@@ -51,5 +57,5 @@
     "wallet_patent_publication": "US20260212355A1",
     "wallet_patent_publication_date": "2026-07-23"
   },
-  "updated_at_kst": "2027-01-02T07:37:53+09:00"
+  "updated_at_kst": "2027-01-02T07:57:30+09:00"
 }
