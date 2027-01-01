@@ -282,9 +282,11 @@
         "receiver_verified": true
       },
       {
-        "status": "sending",
+        "status": "confirmed",
         "kind": "photo",
-        "attempts": 1
+        "attempts": 1,
+        "receipt_digest": "2289b221b39605c3494e7290856218e931c00af556cf7a07827108193b276511",
+        "receiver_verified": true
       }
     ]
   }
