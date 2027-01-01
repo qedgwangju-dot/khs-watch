@@ -1108,7 +1108,11 @@ china_oct_kr = row(
     description="장기연휴 후 휘발유 경유 항공유 합계 370만 톤 승인 보도",
     link="https://news.google.com/rss/articles/sample-china-reexport",
 )
-china_now = dt.datetime.now(mod.watch.KST)
+# Keep the October 2026 fixture and its scoring clock stable across year boundaries.
+china_fixture_time = dt.datetime(2026, 10, 9, 12, 0, tzinfo=mod.watch.KST)
+china_oct_reuters["published"] = format_datetime(china_fixture_time)
+china_oct_kr["published"] = format_datetime(china_fixture_time)
+china_now = china_fixture_time + dt.timedelta(minutes=10)
 check("china-fuel-reuters-report", mod._china_fuel_stage(china_oct_reuters) == "report")
 check("china-fuel-korean-report", mod._china_fuel_stage(china_oct_kr) == "report")
 check("china-fuel-repost-same-event-id", mod.item_id(china_oct_reuters) == mod.item_id(china_oct_kr))
@@ -1277,5 +1281,19 @@ qeshm_new_wave = row("미국, 이란 케슘섬 추가 공습", link="https://exa
 check("nov03-qeshm-unconfirmed-explosion-separate", not mod._us_qeshm_strike_event(qeshm_explosion))
 check("nov03-qeshm-attack-plan-separate", not mod._us_qeshm_strike_event(qeshm_plan))
 check("nov03-qeshm-additional-wave-separate", not mod._us_qeshm_strike_event(qeshm_new_wave))
+
+# Run 1159 preserved review wording without implying a plan was advanced.
+import war_peace_reconstruction_watch_integrity as integrity
+review_titles = (
+    "트럼프 '이란 재공습 검토 보도'에 유가 5%대 급등 - 연합뉴스",
+    "트럼프, 쿠바 때리고 이란 추가공습 검토…‘출구 없는 공습’에 빠지나 - 재외동포신문",
+)
+for title in review_titles:
+    item = row(title, source="연합뉴스")
+    check("run1159-review-stage", integrity._attack_plan_status(title) == "review")
+    check("run1159-review-label", integrity.topic_label(item).endswith("공습·공격 검토 보도"))
+check("run1159-plan-still-planned", integrity._attack_plan_status("공습 추진") == "planned")
+check("run1159-review-denial", integrity._attack_plan_status("공습 검토 부인") == "denied")
+check("run1159-review-held", integrity._attack_plan_status("공습 검토 후 보류") == "held")
 
 print("WAR_PEACE_OCT04_REGRESSION_OK")
