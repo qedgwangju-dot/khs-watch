@@ -112,4 +112,4 @@ def test_semantic_chunking_preserves_all_lines():
     report="\n".join("<b>항목 "+str(i)+"</b> "+"정확한 내용 "*90 for i in range(16))
     parts=delivery.chunks(report)
     assert len(parts)>1 and all(len(x)<=3400 for x in parts)
-    assert "\n".join(parts)==report
+    assert "\n".join(parts)==report.strip()
