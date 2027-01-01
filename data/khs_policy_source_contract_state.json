@@ -187,7 +187,7 @@
   "pending": {
     "104849bc3a0aa5510150faa734488ede2c0a6f125ae001f684ad857de4cab817": {
       "candidate": {
-        "age_hours": 36.40466502694444,
+        "age_hours": 36.60293061166667,
         "body_verified": true,
         "fingerprint": "db615647e9cf6223",
         "impacts": [
@@ -237,7 +237,7 @@
     },
     "1484fa403a6b162c9fe2b13b205cf8274453e0062598af1ff561dc2e0f595104": {
       "candidate": {
-        "age_hours": 5.7954983602777785,
+        "age_hours": 5.9937639449999995,
         "body_verified": true,
         "counter": "품목코드, 예외 조항, 유예 기간이 확인되지 않으면 개별 종목 영향 추정은 과대해석일 수 있습니다.",
         "decision_answer": "매출·마진·현금흐름, 밸류에이션/할인율, 수급, 시간표",
@@ -381,7 +381,7 @@
     },
     "50d2cdedde492f835be6eddf662ffdeb70eb1ab94d583f71bcfe629eab1167b3": {
       "candidate": {
-        "age_hours": 52.71160947138889,
+        "age_hours": 52.90987505611111,
         "body_verified": true,
         "counter": "FCC 문서라도 회의 공지, 데이터 수집, 보고 양식 정비는 고충격 재료가 아닐 수 있습니다.",
         "decision_answer": "시간표, 수급",
@@ -507,7 +507,7 @@
     },
     "5e36e0a57c3dcf5cb698d59b73bf18c967c491e5d8f9e26e33a72ff6ba512488": {
       "candidate": {
-        "age_hours": 12.390776138055555,
+        "age_hours": 12.589041722777777,
         "body_verified": true,
         "counter": "발언은 행정명령·관보·부처 공고가 아니므로 실제 정책 범위가 축소되거나 일정이 밀릴 수 있습니다. 단순 정치 발언이면 하루짜리 수급으로 끝날 수 있습니다.",
         "decision_answer": "매출·마진·현금흐름, 밸류에이션/할인율, 수급, 시간표",
@@ -950,15 +950,15 @@
     },
     "b652aedbe63f5c79b03a74297497dcf4833300c3ce3dc9f57e56b8ad7f0f41df": {
       "candidate": {
-        "fingerprint": "2123c85d931402516977e68a",
+        "fingerprint": "4ffb132f64643988fba93401",
         "items": [
           {
-            "description": "Iran warns it is ready for return to war as Trump said to mull resuming strikes Reuters",
+            "description": "Trump says 'nothing imminent' on Iran strikes as Tehran seeks regional talks Reuters",
             "link": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxQaU9LTlZxU2dmdEZLRnZBTWJ2RlgwZ1R4YllhUzV5NjRVN0tiTVZucGc5NXhtNVpkRjhOay1TOGt2S0d2MmVrdnR4ZHBtU3Iwa1F4MFN4TGY0dEdVWVdSV0I0Snh6UWxFR3c0Z1c3QzQ2R3BuYVMyWjYwN05BQlRjaE1DWE93SzQwUE42NnFFWE41ZlFtNzhUTTR3X3lJbkN6ZGx5NG9zUm4?oc=5",
             "priority": 1,
-            "published_kst": "2027-01-01T00:17:02+09:00",
+            "published_kst": "2027-01-01T11:59:49+09:00",
             "source": "Reuters",
-            "title": "Iran warns it is ready for return to war as Trump said to mull resuming strikes - Reuters"
+            "title": "Trump says 'nothing imminent' on Iran strikes as Tehran seeks regional talks - Reuters"
           }
         ],
         "key": "trump_direct_policy_remarks_watch",
@@ -1124,7 +1124,7 @@
     },
     "e2dc8b4d046db0bf49afd44b3c1a4fd2dccdcc157a7b554134df4121d6a0db87": {
       "candidate": {
-        "age_hours": 5.397998360277779,
+        "age_hours": 5.596263945,
         "body_verified": true,
         "counter": "FCC 문서라도 회의 공지, 데이터 수집, 보고 양식 정비는 고충격 재료가 아닐 수 있습니다.",
         "decision_answer": "시간표, 수급",
