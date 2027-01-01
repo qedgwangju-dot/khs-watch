@@ -141,6 +141,7 @@ class ConcisePolicyLayout(unittest.TestCase):
         message, = fmt.prepare_telegram_messages("", article)
         self.assertIn("<blockquote expandable>", message)
         self.assertIn("상세 조건 29", message)
+        self.assertEqual(message.count("기존 사용 장비는 제외됩니다."), 1)
         self.assertIn('href="https://example.com/policy?a=1&amp;b=2"', message)
 
     def test_multimessage_details_are_balanced_and_never_truncated(self):

@@ -90,8 +90,10 @@ class TelegramHTML(HTMLParser):
         self.text: list[str] = []
 
     def handle_starttag(self, tag: str, attrs: list) -> None:
-        if tag not in {"a", "b"}:
+        if tag not in {"a", "b", "blockquote"}:
             raise AssertionError(f"unexpected Telegram tag: {tag}")
+        if tag == "blockquote" and (attrs != [("expandable", None)] or "blockquote" in self.stack):
+            raise AssertionError("invalid expandable Telegram quote")
         self.stack.append(tag)
         if tag == "a":
             url = dict(attrs).get("href", "")

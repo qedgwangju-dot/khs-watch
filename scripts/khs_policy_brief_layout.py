@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections import Counter
 from functools import lru_cache
 from pathlib import Path
 
@@ -83,7 +84,15 @@ def article_plan(article: str) -> dict | None:
     front = "\n".join([heading, *rows])
     if len(front) >= len(article) * .8:
         return None
-    return {"front": front, "details": "\n".join(details).strip(), "footer": "\n".join(footer)}
+    # Verbatim facts already visible in the preview must not repeat in the quote.
+    promoted = Counter(rows)
+    remaining = []
+    for line in details:
+        if promoted[line]:
+            promoted[line] -= 1
+        else:
+            remaining.append(line)
+    return {"front": front, "details": "\n".join(remaining).strip(), "footer": "\n".join(footer)}
 
 
 def render_article_parts(plan: dict, render, limit: int) -> list[str]:
