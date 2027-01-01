@@ -679,6 +679,34 @@ class CollectionRecoveryTests(unittest.TestCase):
             "Is it too late to buy Moderna stock?", "The author expects intismeran might work in more cancers than melanoma.",
             "https://example.com/column", day))
 
+
+    def test_jan02_audited_backlog_requires_existing_receipt_and_exact_observation(self):
+        rows = watch.AUDITED_JAN02_ROWS
+        self.assertEqual(len(rows), 7)
+        state = {"verified_clinical_events": {guard.EVENT_005: {}},
+                 "verified_regulatory_events": {guard.PRIORITY_001_KEY: {}}}
+        items = [watch.candidate_from_record(row["observation"]) for row in rows]
+        related = {}
+        with patch.object(watch, "prepare_candidate", side_effect=AssertionError("verified exact recap must not refetch")):
+            reports, seen, _, _, retry, remaining = watch.prepare_independent_batch(
+                state, items, dt.datetime(2027, 1, 2, tzinfo=dt.timezone.utc), related)
+        self.assertFalse(reports or seen or retry or remaining)
+        self.assertEqual(len(related), len(rows))
+        self.assertTrue(all(x["delivered_as_new_event"] is False and x["confirmation_source"].startswith("https://")
+                            for x in related.values()))
+        for item in items:
+            self.assertIsNone(watch.audited_jan02_source(item, {}, watch.deferred_candidate(item)))
+            changed = watch.Item(item.source, item.title, item.url, item.published, item.text + " New adverse event data.")
+            self.assertIsNone(watch.audited_jan02_source(changed, state, watch.deferred_candidate(changed)))
+        # A different, unverified source remains eligible rather than being
+        # consumed merely for mentioning the old milestone.
+        other = watch.Item("Bing News", "New INTerpath-004 clinical trial results", "https://example.com/new",
+                           "2027-01-02T00:00:00Z")
+        with patch.object(watch, "prepare_candidate", side_effect=TimeoutError()):
+            result = watch.prepare_independent_batch(state, [other], dt.datetime(2027, 1, 2, tzinfo=dt.timezone.utc))
+        self.assertEqual(len(result[-1]), 1)
+        self.assertNotIn(other.key, result[1])
+
     @contextlib.contextmanager
     def isolated(self, initialized=True):
         with tempfile.TemporaryDirectory() as tmp, contextlib.ExitStack() as stack:
