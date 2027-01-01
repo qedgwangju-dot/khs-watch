@@ -777,6 +777,46 @@ class CollectionRecoveryTests(unittest.TestCase):
             result = watch.prepare_independent_batch(state, [item], now, {}, {})
             self.assertFalse(result[0] or result[-1])
 
+
+    def test_invalid_feed_retries_same_query_and_validates_real_xml(self):
+        import urllib.parse
+        import xml.etree.ElementTree as ET
+        malformed = "<rss><channel><item>"
+        valid = "<rss><channel><item><title>New result</title><link>https://example.com/result</link></item></channel></rss>"
+        for broken in (malformed, "<html><body>challenge</body></html>", "<rss/>"):
+            with self.subTest(broken=broken), patch.object(watch, "fetch_news_xml", side_effect=[broken, valid]) as get, \
+                 patch.object(watch, "SOURCE_RECOVERIES", []):
+                rows = watch.rss("INTerpath-001 trial", "Bing News")
+                self.assertEqual(len(rows), 1)
+                self.assertEqual(rows[0].url, "https://example.com/result")
+                self.assertEqual(get.call_count, 2)
+                first, second = [urllib.parse.parse_qs(urllib.parse.urlsplit(call.args[0]).query) for call in get.call_args_list]
+                self.assertEqual(first["q"], second["q"])
+                self.assertEqual(second["mkt"], ["en-US"])
+                self.assertTrue(watch.SOURCE_RECOVERIES[0]["validated_alternative"])
+        with patch.object(watch, "fetch_news_xml", side_effect=[malformed, malformed]) as get, \
+             patch.object(watch, "SOURCE_RECOVERIES", []):
+            with self.assertRaises(ET.ParseError):
+                watch.rss("INTerpath-001 trial", "Bing News")
+            self.assertEqual(get.call_count, 2)
+            self.assertFalse(watch.SOURCE_RECOVERIES)
+
+    def test_paper_timeline_requires_actual_confirmed_detail_and_exact_observation(self):
+        obs = watch.PAPER_TIMELINE_AUDIT["observation"]
+        item = watch.candidate_from_record(obs)
+        state = {"delivered_original_articles": {watch.PAPER_DETAIL_KEY: {}},
+                 "recipient_verified": True, "last_successful_delivery_kst": "2027-01-02T00:24:47+09:00"}
+        related = {}
+        with patch.object(watch, "prepare_candidate", side_effect=AssertionError("exact audited reference should not refetch")):
+            result = watch.prepare_independent_batch(state, [item], dt.datetime(2027, 1, 2, tzinfo=dt.timezone.utc), related)
+        self.assertFalse(result[0] or result[-1])
+        self.assertFalse(related[item.key]["delivered_as_new_event"])
+        self.assertEqual(related[item.key]["additional_context_not_sent"]["pyrexia_pct"], [52.2, 8.2])
+        self.assertIsNone(watch.audited_paper_timeline(item, {}, obs))
+        self.assertIsNone(watch.audited_paper_timeline(item, dict(state, recipient_verified=False), obs))
+        changed = watch.Item(item.source, item.title, item.url, item.published, item.text + " New results")
+        self.assertIsNone(watch.audited_paper_timeline(changed, state, obs))
+
     @contextlib.contextmanager
     def isolated(self, initialized=True):
         with tempfile.TemporaryDirectory() as tmp, contextlib.ExitStack() as stack:

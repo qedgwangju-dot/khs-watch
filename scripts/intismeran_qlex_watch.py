@@ -183,14 +183,45 @@ def fetch_news_xml(url: str) -> str:
         return fetch(url, timeout=8)
 
 
+def parse_news_feed(document: str):
+    # Never treat an HTML challenge, incomplete XML or arbitrary XML as a
+    # successful empty search. The parser receives the original feed body.
+    root = ET.fromstring(document)
+    kind = root.tag.rsplit("}", 1)[-1].lower()
+    if kind not in ("rss", "feed"):
+        raise ValueError("invalid news feed")
+    if kind == "rss" and root.find("channel") is None:
+        raise ValueError("news feed channel missing")
+    return root
+
+
+def read_news_feed(url: str, query: str, engine: str):
+    try:
+        return parse_news_feed(fetch_news_xml(url))
+    except (ET.ParseError, ValueError) as first:
+        # One alternate request for malformed responses. Preserve the query
+        # and engine. No bypass of authentication or access-denied responses.
+        if engine == "Bing News":
+            alternate = "https://www.bing.com/news/search?" + urllib.parse.urlencode(
+                {"q": query, "format": "rss", "mkt": "en-US", "setlang": "en"})
+        else:
+            alternate = url
+        try:
+            root = parse_news_feed(fetch_news_xml(alternate))
+        except (ET.ParseError, ValueError) as exc:
+            raise exc from first
+        SOURCE_RECOVERIES.append({"engine": engine, "query": query,
+                                  "initial_error": safe_candidate_error(first),
+                                  "validated_alternative": True})
+        return root
+
+
 def rss(query: str, engine: str) -> list[Item]:
     if engine == "Google News":
         url = "https://news.google.com/rss/search?" + urllib.parse.urlencode({"q": query, "hl": "en-US", "gl": "US", "ceid": "US:en"})
     else:
         url = "https://www.bing.com/news/search?" + urllib.parse.urlencode({"q": query, "format": "rss"})
-    root = ET.fromstring(fetch_news_xml(url))
-    if root.tag.rsplit("}", 1)[-1].lower() not in ("rss", "feed"):
-        raise ValueError("invalid news feed")
+    root = read_news_feed(url, query, engine)
     out: list[Item] = []
     if root.tag.rsplit("}", 1)[-1].lower() == "feed":
         for node in root.findall("{*}entry")[:30]:
@@ -418,6 +449,7 @@ def cap(values: set[str], limit: int = 5000) -> list[str]:
 
 
 SOURCE_ERRORS: list[str] = []
+SOURCE_RECOVERIES: list[dict] = []
 SOURCE_SUCCEEDED = 0
 ISSUER_QUERY_OK: bool | None = None
 
@@ -425,6 +457,7 @@ ISSUER_QUERY_OK: bool | None = None
 def collect() -> list[Item]:
     global SOURCE_SUCCEEDED, ISSUER_QUERY_OK
     SOURCE_ERRORS.clear()
+    SOURCE_RECOVERIES.clear()
     SOURCE_SUCCEEDED = 0
     ISSUER_QUERY_OK = None
     items: list[Item] = []
@@ -680,6 +713,24 @@ def audited_jan02_source(item: Item, state: dict, row: dict) -> dict | None:
     return None
 
 
+
+# Keep original search failure and manually verified original linked pages as
+# separate evidence. Only this exact archived observation can be reconciled.
+PAPER_TIMELINE_AUDIT = json.loads(r'''{"observation":{"source":"Google News","title":"Intismeran mRNA therapy plus pembrolizumab Phase 3 melanoma results published in NEJM - NewsBreak: Local News & Alerts","url":"https://news.google.com/rss/articles/CBMiV0FVX3lxTE9xT2lSbkNBZ29WMURVMzctbkVEY1RPZmVuLVVXU0xHbHpjdl9UdTdzYmhLOFlxc1ZOYWFrS3dCekRPSDN2Zmx4WVV0TlpqUDVOemloZWNlZw?oc=5","published":"Thu, 24 Dec 2026 13:20:22 GMT","text":"Intismeran mRNA therapy plus pembrolizumab Phase 3 melanoma results published in NEJM NewsBreak: Local News & Alerts"},"source":"https://www.newsbreak.com/live/e/ev_1ILNa4q3","publication":"2026-12-24","event":"intismeran|NCT05933577|NEJMoa2609762|detailed_safety_os_v1","status":"verified_paper_timeline_related_context","audit_date":"2027-01-02","source_access":"Timeline and both listed update originals opened in manual audit; server 404 retained as separate historical evidence.","supporting_sources":["https://www.onclive.com/view/dr-mehnert-on-interpath-001-efficacy-and-safety-data-with-mrna-based-intismeran-autogene-in-resected-melanoma","https://oncodaily.com/science/ali-max-erturk-melanoma-658331","https://pubmed.ncbi.nlm.nih.gov/43013837/"],"additional_context_not_sent":{"source_date":"2026-12-23","treated_denominator":[755,380],"pyrexia_pct":[52.2,8.2],"injection_site_pain_pct":[51,9.5],"influenza_like_illness_pct":[25.4,9.2],"note":"Investigator described reactogenicity tending to decrease after dose 5 or 6; potential candidates include those without major pathologic response after neoadjuvant therapy. These are historical detail and investigator opinion, not new trial results or a new indication."},"reason":"Timeline lists Dec 22 paper commentary and Dec 23 investigator explanation of the same INTerpath-001 results; actual paper detail supplement delivered Jan 2. Additional lower-grade adverse-event details retained, not falsely marked delivered."}''')
+
+
+def audited_paper_timeline(item: Item, state: dict, row: dict) -> dict | None:
+    audit = PAPER_TIMELINE_AUDIT
+    if (audit["event"] not in (state.get("delivered_original_articles") or {})
+            or state.get("recipient_verified") is not True
+            or not state.get("last_successful_delivery_kst")):
+        return None
+    if source_observation_fingerprint(item) != source_observation_fingerprint(candidate_from_record(audit["observation"])):
+        return None
+    return {**audit, "observation": row, "audit_original_observation": audit["observation"],
+            "fingerprint": source_observation_fingerprint(item), "delivered_as_new_event": False}
+
+
 def previous_related_matches(item: Item, record: dict, state: dict) -> bool:
     return (isinstance(record, dict)
             and record.get("fingerprint") == source_observation_fingerprint(item)
@@ -760,6 +811,7 @@ def safe_candidate_error(exc: Exception) -> str:
         return "HTTPError:" + str(exc.code)
     if isinstance(exc, ValueError):
         known = {
+            "invalid news feed", "news feed channel missing",
             "issuer publication date missing", "publisher original unavailable",
             "original publication date or full article unavailable",
             "resolved article trial identity mismatch",
@@ -1434,7 +1486,8 @@ def prepare_independent_batch(state: dict, items: list[Item], now: dt.datetime, 
         if previous_related_matches(item, prior, state):
             continue
         audit = (audited_piper_observation(item, state, row) or audited_related_source(item, state, row)
-                 or audited_jan02_source(item, state, row) or matching_audited_observation(item, state, row))
+                 or audited_jan02_source(item, state, row) or audited_paper_timeline(item, state, row)
+                 or matching_audited_observation(item, state, row))
         if audit is not None:
             related[key] = audit
             continue
@@ -1858,7 +1911,8 @@ def main() -> int:
                               "trial_failed": trial_errors, "bladder_005": recovery_status,
                               "candidate_retry": retry_health, "context_005": context_status,
                               "regulatory_priority": priority_status, "issuer_list_verified": ISSUER_QUERY_OK,
-                              "news_error_details": list(SOURCE_ERRORS)}
+                              "news_error_details": list(SOURCE_ERRORS),
+                              "news_schema_recoveries": list(SOURCE_RECOVERIES)}
     observe_registry_clock(state, current_trials, trial_errors, now, state["source_health"])
     state.pop("verified_report_sha256", None)
     if not ALERT.exists() and (remaining or SOURCE_SUCCEEDED == 0 or SOURCE_ERRORS or trial_errors
