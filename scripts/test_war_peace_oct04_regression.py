@@ -1306,4 +1306,11 @@ check('run1165-attention-label', integrity._headline_event_label(attention, 'dip
 check('run1165-completed-contact-preserved', not integrity._meeting_attention_headline('미국 이란 회담 열려…다음 회담 주목'))
 check('run1165-proposal-preserved', not integrity._meeting_attention_headline('미국 이란 회담 개최 추진'))
 
+# A verified publisher does not establish a Hormuz subject in this headline.
+iran_title = row('트럼프 "이란 추가 공습 임박 안해"…군사행동 여지는 남겨', source='파이낸셜뉴스')
+iran_title['body_verified'] = True
+check('run1165-verified-iran-scope', integrity.topic_label(iran_title) == '이란')
+check('run1165-explicit-hormuz-preserved',
+      not integrity._iran_headline_without_hormuz(row('이란 호르무즈 항로 보도')))
+
 print("WAR_PEACE_OCT04_REGRESSION_OK")
