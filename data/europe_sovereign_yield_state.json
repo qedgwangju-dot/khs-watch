@@ -1,5 +1,5 @@
 {
-  "gap_since_previous_check_minutes": 515,
+  "gap_since_previous_check_minutes": 373,
   "source_status": {
     "fr10": "stale",
     "de10": "stale",
@@ -10,15 +10,15 @@
     "uk_mkt": "verified"
   },
   "source_status_fail_streak": {
-    "fr10": 3,
-    "de10": 3,
-    "uk10": 36,
+    "fr10": 4,
+    "de10": 4,
+    "uk10": 37,
     "fr_mkt": 0,
     "de_mkt": 0,
     "it10": 0,
     "uk_mkt": 0
   },
-  "last_checked_kst": "2027-01-02T00:54:53+09:00",
+  "last_checked_kst": "2027-01-02T07:07:58+09:00",
   "active": {
     "fr10:above:4.5": true,
     "fr10:above:4.75": true,
@@ -956,6 +956,10 @@
       {
         "date": "2026-12-31",
         "value": 4.73
+      },
+      {
+        "date": "2027-01-01",
+        "value": 4.73
       }
     ],
     "de_mkt": [
@@ -1697,7 +1701,7 @@
     "fr10": "2026-12-30",
     "de10": "2026-12-30",
     "uk10": "2026-12-17",
-    "fr_mkt": "2026-12-31",
+    "fr_mkt": "2027-01-01",
     "de_mkt": "2026-12-31",
     "it10": "2027-01-01",
     "uk_mkt": "2026-12-31"
@@ -1815,7 +1819,7 @@
         "series_id": "IRLTLT01GBM156N",
         "source": "FRED series table",
         "source_url": "https://fred.stlouisfed.org/data/IRLTLT01GBM156N",
-        "verified_on": "2027-01-01T04:04:49+09:00",
+        "verified_on": "2027-01-02T07:07:58+09:00",
         "observations": [
           {
             "date": "2024-01-01",
@@ -1963,7 +1967,7 @@
         "series_id": "IRLTLT01FRM156N",
         "source": "FRED series table",
         "source_url": "https://fred.stlouisfed.org/data/IRLTLT01FRM156N",
-        "verified_on": "2027-01-01T04:04:49+09:00",
+        "verified_on": "2027-01-02T07:07:58+09:00",
         "observations": [
           {
             "date": "2024-01-01",
@@ -2111,7 +2115,7 @@
         "series_id": "IRLTLT01ITM156N",
         "source": "FRED series table",
         "source_url": "https://fred.stlouisfed.org/data/IRLTLT01ITM156N",
-        "verified_on": "2027-01-01T04:04:49+09:00",
+        "verified_on": "2027-01-02T07:07:58+09:00",
         "observations": [
           {
             "date": "2024-01-01",
@@ -2255,7 +2259,7 @@
         "series_id": "IRLTLT01DEM156N",
         "source": "FRED series table",
         "source_url": "https://fred.stlouisfed.org/data/IRLTLT01DEM156N",
-        "verified_on": "2027-01-01T04:04:49+09:00",
+        "verified_on": "2027-01-02T07:07:58+09:00",
         "observations": [
           {
             "date": "2024-01-01",
@@ -2402,7 +2406,7 @@
     }
   },
   "monthly_chart_status": {
-    "checked_at_kst": "2027-01-01T04:04:49+09:00",
+    "checked_at_kst": "2027-01-02T07:07:58+09:00",
     "latest_common_month": "2026-10-01",
     "last_completed_month": "2026-12-01",
     "modes": {
@@ -2453,7 +2457,6 @@
       "de_mkt": "2026-11-01"
     }
   },
-  "monthly_chart_refresh_error": null,
   "france_credit": {
     "last_official": {
       "agency": "Moody's",
@@ -2499,10 +2502,10 @@
       "sp_review_unverified_after_due:2026-11-27",
       "sp_government_notice:2026-11-28"
     ],
-    "checked_at_kst": "2027-01-02T00:54:58+09:00",
-    "source_fail_streak": 326,
+    "checked_at_kst": "2027-01-02T07:08:05+09:00",
+    "source_fail_streak": 327,
     "sp_ministry_source_status": "government_statement_verified",
-    "sp_ministry_last_checked_kst": "2027-01-02T00:54:58+09:00",
+    "sp_ministry_last_checked_kst": "2027-01-02T07:08:05+09:00",
     "source_access": "access_restricted"
   }
 }
