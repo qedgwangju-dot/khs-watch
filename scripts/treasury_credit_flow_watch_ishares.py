@@ -64,7 +64,10 @@ def parse_oas_bps(meta):
 
 
 def get_curve_pair():
-    year = dt.datetime.now(KST).year
+    # Treasury publishes on the US calendar. In early January the current
+    # year's endpoint can return 404 until the first published observation.
+    now_ny = dt.datetime.now(ZoneInfo("America/New_York"))
+    year = now_ny.year
     base_url = "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml"
 
     def fetch_year(source_year):
@@ -89,23 +92,31 @@ def get_curve_pair():
             })
         return year_rows
 
-    rows = fetch_year(year)
+    loaded_year = year
+    try:
+        rows = fetch_year(year)
+    except requests.HTTPError as exc:
+        if (now_ny.month != 1 or exc.response is None
+                or exc.response.status_code != 404):
+            raise
+        loaded_year = year - 1
+        rows = fetch_year(loaded_year)
+    if not rows and now_ny.month == 1 and loaded_year == year:
+        loaded_year = year - 1
+        rows = fetch_year(loaded_year)
     rows.sort(key=lambda x: x["date"])
     if not rows:
         raise RuntimeError("Treasury yield curve returned no rows")
     as_of = rows[-1]["date"]
     target_years = {subtract_calendar_months(as_of, months).year for months in (1, 2, 3)}
     history_errors = {}
-    for old_year in sorted(y for y in target_years if y < year):
+    for old_year in sorted(y for y in target_years if y != loaded_year):
         try:
             rows.extend(fetch_year(old_year))
         except Exception as exc:
             history_errors[str(old_year)] = type(exc).__name__
     rows.sort(key=lambda x: x["date"])
-    current_year_rows = [row for row in rows if row["date"].startswith(str(year))]
-    if not current_year_rows:
-        raise RuntimeError("Treasury current-year curve missing after history collection")
-    current = current_year_rows[-1]
+    current = next((row for row in reversed(rows) if row["date"] == as_of), None)
     previous = next((row for row in reversed(rows) if row["date"] < current["date"]), None)
     return current, previous, rows, history_errors
 
@@ -475,6 +486,14 @@ def send_exact(text):
 
 def _us_latest_weekday(now):
     local_day = now.astimezone(ZoneInfo("America/New_York")).date()
+    # ETF observations follow the US exchange calendar, including holidays.
+    # The chart dependency is already installed by the scheduled workflow.
+    try:
+        import exchange_calendars
+        calendar = exchange_calendars.get_calendar("XNYS")
+        return calendar.date_to_session(local_day.isoformat(), direction="previous").date().isoformat()
+    except ImportError:
+        pass
     while local_day.weekday() >= 5:
         local_day -= dt.timedelta(days=1)
     return local_day.isoformat()
