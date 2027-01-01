@@ -787,6 +787,21 @@ def _iran_nuclear_cooperation_background(stage, row):
                               title[background.end():]))
 
 
+def _oil_price_with_unverified_attack_rumor(row):
+    """A price headline and an unverified rumor do not establish an attack."""
+    if row.get('body_verified') is not False:
+        return False
+    title = str(row.get('title_original') or row.get('title_ko') or '')
+    rumor = r'(?:공습|공격|폭격)설'
+    if not (re.search(rumor, title) and re.search(
+            r'유가.{0,24}(?:재돌파|돌파|급등|상승|급락|하락)', title)):
+        return False
+    remaining = re.sub(rumor, '', title)
+    return not re.search(
+        r'공습|공격|폭격|포격|피격|타격|미사일|드론\s*(?:발사|공격)|'
+        r'기뢰\s*(?:충돌|폭발)|폭발|침몰|봉쇄|제재|결렬|압박', remaining)
+
+
 def _market_attention_comparison(stage, row):
     """A verified market-impact comparison does not report a new attack."""
     if not row.get('body_verified'):
@@ -804,6 +819,8 @@ def direction(stage, row):
     color = stage.final_color(row)
     title = stage._headline(row)
     tags = {str(tag).strip() for tag in row.get('tags', [])}
+    if _oil_price_with_unverified_attack_rumor(row):
+        return None
     if _iran_nuclear_cooperation_background(stage, row):
         return None
     if (_negated_russian_talks_sign(stage, row) or _iran_identity_interview(stage, row)
@@ -1276,6 +1293,7 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
         estonian_blockade = _conditional_estonian_blockade_reference(stage, row)
         economic_route = _economic_route_reference(stage, row)
         market_comparison = _market_attention_comparison(stage, row)
+        oil_rumor = _oil_price_with_unverified_attack_rumor(row)
         unexplained_crash = _unattributed_aircraft_crash(stage, row)
         conditional_g20 = _conditional_g20_summit_outlook(stage, row)
         g20_meeting_outlook = _g20_bilateral_meeting_outlook(stage, row)
@@ -1422,7 +1440,8 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
             background_reference |= context
             # The upstream section also contains neutral war reporting. Only
             # describe a reference as market news when its kind supports that.
-            market_kind = 'market_effect' if market_comparison else stage.non_military_kind(row)
+            market_kind = ('oil_market' if oil_rumor else
+                           'market_effect' if market_comparison else stage.non_military_kind(row))
             if not context and market_kind not in {'oil_market', 'commodity_market', 'market_reaction', 'market_effect'}:
                 general_reference = True
                 row['tags'] = ['참고 보도' if tag == '확전' else tag for tag in row.get('tags', [])]
@@ -1436,7 +1455,13 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
             civilian_livelihood_reference |= civilian_livelihood
             economic_route_reference |= economic_route
             statement_or_interview_reference |= negated_talks_sign or identity_interview or north_korea_outlook
-            if market_comparison:
+            if oil_rumor:
+                label = '유가 · 공습설 관련 보도'
+                row['non_military_kind'] = 'oil_market'
+                row['tags'] = ['유가·공습설 보도']
+                block = [line.replace(' · 공격·타격 관련 · ', ' · 유가·공습설 보도 · ')
+                         .replace(' · 확전 · ', ' · 유가·공습설 보도 · ') for line in block]
+            elif market_comparison:
                 label = '시장 영향 평가'
                 row['non_military_kind'] = 'market_effect'
                 row['tags'] = [label if tag in ('확전', '공격·타격 관련') else tag
