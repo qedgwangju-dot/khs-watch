@@ -1153,7 +1153,7 @@ _FOREIGN_AMOUNT = re.compile(
     r'\d+(?:,\d{3})*(?:\.\d+)?\s*(?:(?:조|억|만|천|million|billion|trillion)\s*)?'
     r'(?:미국\s*달러|달러|유로|위안|파운드|엔화|USD|EUR|JPY|CNY|GBP)'
     r'|(?:US\$|\$|€|£|¥|USD\s*|EUR\s*|JPY\s*|CNY\s*|GBP\s*)'
-    r'\d+(?:,\d{3})*(?:\.\d+)?)(?![A-Za-z0-9])', re.I)
+    r'\d+(?:,\d{3})*(?:\.\d+)?)(?:선(?=$|[\s.,…!?]|[을를은는이가의에]))?(?![A-Za-z0-9])', re.I)
 _FX_UNAVAILABLE = ' (원화 환산 확인 불가)'
 
 

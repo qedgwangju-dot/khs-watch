@@ -302,8 +302,8 @@ class TwoColorTests(unittest.TestCase):
         self.assertIn('<b>시장 참고</b>', text)
         for row in semantic['articles']:
             if row.get('rendered'):
-                self.assertIn(html.escape(row['title_original']), text)
-        self.assertIn('4115달러선', text)
+                self.assertIn(html.escape(row['title_original']), text.replace(' (원화 환산 확인 불가)', ''))
+        self.assertIn('4115달러선 (원화 환산 확인 불가)', text)
         self.assertIn('21일 푸틴에 전달', text)
         self.assertEqual(text.count('제목 기준·본문 미확인'), 4)
         self.assertIn('🔴 [신규] <b>1.', text)
