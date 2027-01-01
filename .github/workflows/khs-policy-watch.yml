@@ -875,6 +875,7 @@ jobs:
               format_policy_message,
               prepare_telegram_messages,
               validate_final_policy_message,
+              primary_policy_display_scope,
           )
           from scripts.khs_policy_telegram_delivery import (deliver_policy_parts, validate_telegram_send_receipt)
           from scripts.khs_policy_source_contract import require_contract, require_final_fields, confirm, checkpoint_contract, begin_send, restore_partial_receipts, delivery_material_digest
@@ -1030,10 +1031,12 @@ jobs:
                   continue
 
               source_contract = require_contract(pathlib.Path('.'), body_file.name, title, body)
-              title, body = format_policy_message(title, body)
-              require_final_fields(source_contract, prepare_telegram_messages(title, body))
+              primary_compact = body_file.name == 'khs_policy_watch_alert.md' and not source_contract.get('frozen_parts')
+              with primary_policy_display_scope(primary_compact):
+                  title, body = format_policy_message(title, body)
+                  require_final_fields(source_contract, prepare_telegram_messages(title, body))
+                  format_errors = validate_final_policy_message(title, body)
               source_contracts[(title, route)] = source_contract
-              format_errors = validate_final_policy_message(title, body)
               if format_errors:
                   raise RuntimeError(f"Telegram final format failed lane={body_file}: {format_errors}")
               messages.append((title, body, route))
@@ -1129,13 +1132,20 @@ jobs:
                   continue
               sendable.append((title, body, digest, route))
 
+          def final_policy_parts(title, body, route):
+              lane = source_contracts.get((title, route), {})
+              if lane.get('body_name') == 'khs_policy_watch_alert.md' and lane.get('frozen_parts'):
+                  return lane['frozen_parts']
+              with primary_policy_display_scope(lane.get('body_name') == 'khs_policy_watch_alert.md'):
+                  return prepare_telegram_messages(title, body)
+
           if telegram_dry_run:
               dry_run_path = pathlib.Path("out/khs_telegram_dry_run.md")
               dry_run_path.write_text(
                   "\n\n---\n\n".join(
                       f"[route={route}]\n{text}"
                       for title, body, route in messages
-                      for text in prepare_telegram_messages(title, body)
+                      for text in final_policy_parts(title, body, route)
                   ) + "\n",
                   encoding="utf-8",
               )
@@ -1149,7 +1159,7 @@ jobs:
               sent_titles = []
               for title, body, digest, route in sendable:
                   lane_contract = source_contracts.get((title, route), {})
-                  parts = lane_contract.get("frozen_parts") or prepare_telegram_messages(title, body)
+                  parts = lane_contract.get("frozen_parts") or final_policy_parts(title, body, route)
                   require_final_fields(lane_contract, parts)
                   restore_partial_receipts(pathlib.Path('.'), lane_contract, parts, route, sent_state)
                   # Verify the actual Telegram bot immediately before every send.

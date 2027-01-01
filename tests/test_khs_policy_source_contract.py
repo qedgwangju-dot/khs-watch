@@ -211,6 +211,47 @@ class SourceContractTests(unittest.TestCase):
         self.assertNotIn("항목의 해당 원문", body)
         self.assertNotIn("별도 대상 정의", body)
 
+    def test_primary_currency_scope_preserves_audi_and_money_precision(self):
+        from scripts import khs_policy_telegram_formatter as f
+        source = "In October 2026, Audi announced $4 billion. AUD 200 and 200 AUD."
+        with f.primary_policy_display_scope():
+            amounts = f.extract_foreign_amounts(source)
+            self.assertEqual([(x["code"], x["amount"]) for x in amounts],
+                             [("USD", 4_000_000_000), ("AUD", 200), ("AUD", 200)])
+            self.assertEqual(f.format_krw_amount(4_000_000_000 * 1330.65), "5조3,226억원")
+            text, codes = f._convert_text("2026, Audi는 $4 billion 투자", {"USD": {"value": 1330.65}})
+            self.assertIn("2026, Audi", text)
+            self.assertNotIn("Aud(", text)
+            self.assertEqual(codes, {"USD"})
+        self.assertFalse(f._PRIMARY_POLICY_DISPLAY.get())
+
+    def test_primary_compact_projection_preserves_all_operative_facts(self):
+        from scripts import khs_policy_telegram_formatter as f
+        item = self.contract()
+        metadata = "원문 공개시각(원문 메타데이터 표기): 2026-12-31T21:25:49+00:00"
+        item["pairs"].append({"section": "timeline", "original": metadata, "korean": metadata})
+        item["sections"]["timeline"].append(metadata)
+        before = copy.deepcopy(item["pairs"])
+        units = copy.deepcopy(item["source_units"])
+        item["sections"]["scope"] = [*item["sections"]["scope"], item["sections"]["core"][0]]
+        body = c.render_primary_compact_contract(item, 1)
+        self.assertNotIn(metadata, body)
+        self.assertNotIn("별도 대상 정의", body)
+        self.assertNotIn("- 세부 내용:", body)
+        self.assertEqual(item["pairs"], before)
+        self.assertEqual(item["source_units"], units)
+        self.assertEqual(body.count(item["sections"]["core"][0]), 1)
+        lane = {"body_name": "khs_policy_watch_alert.md", "contracts": [item]}
+        with f.primary_policy_display_scope():
+            title, formatted = format_policy_message("정책 워치: " + item["headline"], body, rates={})
+            parts = prepare_telegram_messages(title, formatted)
+            self.assertEqual(validate_final_policy_message(title, formatted), [])
+            c.require_final_fields(lane, parts)
+            self.assertNotIn("<blockquote expandable>", " ".join(parts))
+            with self.assertRaisesRegex(RuntimeError, "field_lost"):
+                c.require_final_fields(lane, [x.replace(EXCEPTION, "") for x in parts])
+        self.assertIn(metadata, c.render_contract(item, 1))
+
     def test_translation_retries_transient_http_errors_only(self):
         import io
         from urllib.error import HTTPError

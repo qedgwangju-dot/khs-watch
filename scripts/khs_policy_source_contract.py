@@ -665,6 +665,56 @@ def same_event(left: dict, right: dict) -> bool:
     return overlap == 1.0
 
 
+def _primary_display_pair(pair: dict, contract: dict) -> bool:
+    """Keep substantive source facts; omit redundant metadata only from the display."""
+    original = str(pair.get("original") or "")
+    if is_publication_metadata(original):
+        other_date = any(
+            p is not pair and not is_publication_metadata(str(p.get("original") or ""))
+            and re.search(r"\b20\d{2}년\s*\d{1,2}월\s*\d{1,2}일", str(p.get("korean") or ""))
+            for p in contract["pairs"]
+        )
+        return not other_date
+    return True
+
+
+def render_primary_compact_contract(contract: dict, index: int) -> str:
+    """One facts list and schedule, no duplicated source-text section.
+
+    Original pairs, source units, material digest and the historical state
+    remain unchanged. Retain all independently material facts, even when long.
+    """
+    contract["primary_compact_display"] = True
+    pairs = contract["pairs"]
+    retained = {p["korean"] for p in pairs if _primary_display_pair(p, contract)}
+    omitted = {p["korean"] for p in pairs if not _primary_display_pair(p, contract)} - retained
+    fields = contract["sections"]
+    rows, dates, shown = [], [], set()
+    for key in ("core", "scope", "conditions", "details", "timeline"):
+        for value in fields.get(key, []):
+            if value in omitted or value in shown:
+                continue
+            shown.add(value)
+            if key == "timeline" and re.fullmatch(r"\s*20\d{2}년\s*\d{1,2}월\s*\d{1,2}일[.\s]*", value):
+                dates.append(value + ": 원문 표시 날짜")
+            elif key == "timeline":
+                dates.append(value)
+            else:
+                rows.append(value)
+    for pair in pairs:
+        value = pair["korean"]
+        if value not in shown and value not in omitted:
+            rows.append(value)
+            shown.add(value)
+    lines = [f"{index}. {contract['headline']}", "- 핵심:", *(f"  • {value}" for value in rows)]
+    if dates:
+        lines.extend(["", "- 타임라인:", *(f"  • {value}" for value in dates)])
+    else:
+        lines.extend(["", "- 타임라인: 후속 시행·준수 일정은 원문 확인 필요"])
+    lines.extend(["", f"- 확인 상태: {contract['status']}", f"- 출처: [원문]({contract['url']})"])
+    return "\n".join(lines)
+
+
 def render_contract(contract: dict, index: int) -> str:
     fields = contract["sections"]
     lines = [f"{index}. {contract['headline']}", f"- 확인 상태: {contract['status']}", ""]
@@ -728,7 +778,7 @@ def run(root: Path = ROOT, *, fetch=fetch_document, translator=translate, budget
     def bounded_translate(value):
         if time.monotonic() - started > budget:
             raise ValueError("deferred_run_budget")
-        key = digest([3, value])
+        key = digest([4 if name == "khs_policy_watch" else 3, value])
         cached = state.setdefault("translations", {}).get(key)
         if cached:
             return validate_translation(value, cached["korean"])
@@ -777,8 +827,17 @@ def run(root: Path = ROOT, *, fetch=fetch_document, translator=translate, budget
                                     "evidence": records, "verified_profile": True}
                         block = f"{len(contracts)+1}. {spec['headline']}\n" + "\n".join(render_lines(item)) + f"\n- 출처: [원문]({spec['url']})"
                     else:
-                        contract = build_contract(item, folder, fetch, bounded_translate)
-                        block = render_contract(contract, len(contracts) + 1)
+                        if name == "khs_policy_watch":
+                            try:
+                                from khs_policy_telegram_formatter import primary_policy_display_scope
+                            except ImportError:
+                                from scripts.khs_policy_telegram_formatter import primary_policy_display_scope
+                            with primary_policy_display_scope():
+                                contract = build_contract(item, folder, fetch, bounded_translate)
+                            block = render_primary_compact_contract(contract, len(contracts) + 1)
+                        else:
+                            contract = build_contract(item, folder, fetch, bounded_translate)
+                            block = render_contract(contract, len(contracts) + 1)
                     result["source_checked"] += 1
                     if state.get("uncertain", {}).get(contract["version_key"], {}).get("status") == "unconfirmed":
                         raise ValueError("telegram_outcome_uncertain_no_automatic_resend")
@@ -879,6 +938,10 @@ def require_final_fields(lane: dict, parts: list[str]) -> None:
     plain = re.sub(r"\s+", "", plain)
     for contract in lane["contracts"]:
         for pair in contract["pairs"]:
+            if (lane.get("body_name") == "khs_policy_watch_alert.md"
+                    and contract.get("primary_compact_display") is True
+                    and not _primary_display_pair(pair, contract)):
+                continue
             if re.sub(r"\s+", "", pair["korean"]) not in plain:
                 raise RuntimeError("policy_source_field_lost_in_final_message")
         if html.unescape(contract["url"]) not in html.unescape(" ".join(parts)):

@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+from contextlib import contextmanager
+from contextvars import ContextVar
 import datetime as dt
 import html
 import json
@@ -124,7 +126,7 @@ def _label_to_code(label: str) -> str:
     return ""
 
 
-def _amount_patterns() -> tuple[re.Pattern[str], re.Pattern[str]]:
+def _amount_patterns(*, strict: bool = False) -> tuple[re.Pattern[str], re.Pattern[str]]:
     suffix_labels = sorted(
         {
             label
@@ -143,7 +145,8 @@ def _amount_patterns() -> tuple[re.Pattern[str], re.Pattern[str]]:
     suffix = re.compile(
         rf"(?P<number>{FOREIGN_NUMBER_PATTERN})\s*"
         rf"(?P<scale>trillion|billion|million|tn|bn|mn)?\s*"
-        rf"(?P<label>{'|'.join(re.escape(value) for value in suffix_labels)})",
+        rf"(?P<label>{'|'.join(re.escape(value) for value in suffix_labels)})"
+        + (r"(?![A-Za-z])" if strict else ""),
         re.IGNORECASE,
     )
     prefix = re.compile(
@@ -156,12 +159,28 @@ def _amount_patterns() -> tuple[re.Pattern[str], re.Pattern[str]]:
 
 
 AMOUNT_PATTERNS = _amount_patterns()
+_STRICT_AMOUNT_PATTERNS = _amount_patterns(strict=True)
+_PRIMARY_POLICY_DISPLAY = ContextVar('primary_policy_display', default=False)
+
+
+@contextmanager
+def primary_policy_display_scope(enabled: bool = True):
+    """Opt in only for the existing primary policy alert, not other routes."""
+    token = _PRIMARY_POLICY_DISPLAY.set(enabled)
+    try:
+        yield
+    finally:
+        _PRIMARY_POLICY_DISPLAY.reset(token)
+
+
+def _active_amount_patterns():
+    return _STRICT_AMOUNT_PATTERNS if _PRIMARY_POLICY_DISPLAY.get() else AMOUNT_PATTERNS
 
 
 def extract_foreign_amounts(text: str) -> list[dict]:
     output: list[dict] = []
     occupied: list[tuple[int, int]] = []
-    for pattern in AMOUNT_PATTERNS:
+    for pattern in _active_amount_patterns():
         for match in pattern.finditer(str(text or "")):
             if any(match.start() < end and match.end() > start for start, end in occupied):
                 continue
@@ -303,6 +322,10 @@ def _normalized_rates(rates: dict | None, codes: list[str], now: dt.datetime) ->
 
 def format_krw_amount(value: float) -> str:
     if value >= 1_000_000_000_000:
+        if _PRIMARY_POLICY_DISPLAY.get():
+            total_eok = int(value / 100_000_000 + 0.5)
+            jo, eok = divmod(total_eok, 10_000)
+            return f"{jo:,}조{eok:,}억원" if eok else f"{jo:,}조원"
         return f"{int(value / 1_000_000_000_000 + 0.5):,}조원"
     if value >= 100_000_000:
         number = f"{value / 100_000_000:,.1f}".rstrip("0").rstrip(".")
@@ -354,7 +377,7 @@ def _all_currency_codes(text: str) -> set[str]:
     found: set[str] = set()
     occupied: list[tuple[int, int]] = []
     masked = re.sub(r"https?://[^\s<>)]+", "", str(text or ""))
-    for pattern in AMOUNT_PATTERNS:
+    for pattern in _active_amount_patterns():
         for match in pattern.finditer(masked):
             if any(match.start() < end and match.end() > start for start, end in occupied):
                 continue
@@ -377,7 +400,7 @@ def _strip_existing_krw_pairs(text: str) -> str:
     original = str(text or "")
     spans: list[tuple[int, int]] = []
     matched: list[tuple[int, int]] = []
-    for pattern in AMOUNT_PATTERNS:
+    for pattern in _active_amount_patterns():
         for m in pattern.finditer(original):
             if any(m.start() < end and m.end() > start for start, end in matched):
                 continue
@@ -402,7 +425,7 @@ def _compact_converted_core(core: str, limit: int = 50) -> str:
     chunks: list[str] = []
     first_position: int | None = None
     occupied: list[tuple[int, int]] = []
-    for pattern in AMOUNT_PATTERNS:
+    for pattern in _active_amount_patterns():
         for match in pattern.finditer(text):
             if any(match.start() < end and match.end() > start for start, end in occupied):
                 continue
@@ -671,7 +694,8 @@ def prepare_telegram_messages(title: str, body: str, limit: int = 4096) -> list[
     for article in articles:
         if not article.strip():
             continue
-        plan = article_plan(article) if available >= 1200 else None
+        # The primary alert already contains a compact, source-backed facts list.
+        plan = article_plan(article) if available >= 1200 and not _PRIMARY_POLICY_DISPLAY.get() else None
         if plan:
             blocks.extend(render_article_parts(plan, render, available))
         elif len(render(article)) <= available:
