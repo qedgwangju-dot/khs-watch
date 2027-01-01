@@ -3,28 +3,33 @@
   "last_collection": {
     "all_sources_verified": false,
     "cyber_rolling60_sources": {
-      "kev": "cached_current_window",
-      "nvd": "cached_current_window"
+      "kev": "retrieved",
+      "nvd": "retrieved"
     },
     "deferred_events": 0,
     "delivery_held_events": 0,
     "errors": [
-      "Google News 실패: \"Federal Reserve\" \"GENIUS Act\" (final rule OR proposed  / HTTPError: HTTP Error 429: Too Many Requests",
-      "Google News 실패: (\"Verizon\" OR \"AT&T\" OR \"T-Mobile\" OR Vodafone OR \"Deut / HTTPError: HTTP Error 429: Too Many Requests"
+      "Google News 실패: \"OCC\" \"Cybersecurity Supervision Work Program\" (updated / HTTPError: HTTP Error 429: Too Many Requests",
+      "Google News 실패: (\"bank\" OR \"financial institution\") (\"agentic AI\" OR \"A / HTTPError: HTTP Error 429: Too Many Requests",
+      "Google News 실패: EU AI frontier model safety standard incident reporting / HTTPError: HTTP Error 429: Too Many Requests",
+      "Google News 실패: \"특화 인공지능 파운데이션 모델\" 사이버 보안 B200 / HTTPError: HTTP Error 429: Too Many Requests",
+      "Google News 실패: \"PHP\" \"사이버위기 경보\" (과학기술정보통신부 OR 과기정통부 OR KISA) (상향 OR 하향 / HTTPError: HTTP Error 429: Too Many Requests",
+      "Google News 실패: \"엑스게이트\" (PHP2Shell OR \"PHP 취약점\") (수주 OR 방화벽 OR 계약) / HTTPError: HTTP Error 429: Too Many Requests"
     ],
-    "google_news_queries_failed": 2,
+    "google_news_queries_failed": 6,
     "google_news_queries_requested": 181,
-    "google_news_queries_succeeded": 179,
-    "google_news_rate_limit_429": 2,
-    "material_items": 32,
-    "new_articles": 0,
-    "new_events": 0,
+    "google_news_queries_succeeded": 175,
+    "google_news_rate_limit_429": 6,
+    "material_items": 33,
+    "new_articles": 1,
+    "new_events": 1,
     "nvd_closed_months_observed": [
       "2026-01",
       "2026-10",
-      "2026-11"
+      "2026-11",
+      "2026-12"
     ],
-    "nvd_monthly_status": "cached_closed_months",
+    "nvd_monthly_status": "closed_month_retrieved",
     "official_page_skips": [],
     "other_source_rate_limit_429": 0,
     "quantum_dec_response_sources": {
@@ -78,7 +83,7 @@
       "anthropic_research": "index_retrieved",
       "cirg": "statement_published_observed"
     },
-    "raw_items": 405,
+    "raw_items": 408,
     "sif_new_stages": 0,
     "sif_source_status": "feed_retrieved",
     "source_access_limited": true,
@@ -110,9 +115,10 @@
     "attempts": {
       "2026-01": "2026-11-30T20:56:12.442641+00:00",
       "2026-10": "2026-11-30T21:09:40.521404+00:00",
-      "2026-11": "2026-12-01T00:22:34.366059+00:00"
+      "2026-11": "2026-12-01T00:22:34.366059+00:00",
+      "2026-12": "2027-01-01T00:01:04.031954+00:00"
     },
-    "latest_closed_month_utc": "2026-11",
+    "latest_closed_month_utc": "2026-12",
     "missing_months": [],
     "months": {
       "2026-01": {
@@ -138,11 +144,19 @@
         "period": "2026-11",
         "period_basis": "NVD publication UTC; rejected excluded; overlapping CVSS v3 and v4 counts NOT additive",
         "total": 17227
+      },
+      "2026-12": {
+        "critical_v3": 113,
+        "critical_v4": 0,
+        "observed_at": "2027-01-01T00:01:04.031954+00:00",
+        "period": "2026-12",
+        "period_basis": "NVD publication UTC; rejected excluded; overlapping CVSS v3 and v4 counts NOT additive",
+        "total": 21482
       }
     },
     "rolling60": {
       "kev": {
-        "attempted_at": "2026-12-31T00:02:55.046314+00:00",
+        "attempted_at": "2027-01-01T00:01:04.031954+00:00",
         "history": {
           "2026-12-06": {
             "basis": "CISA KEV dateAdded; catalog additions with known exploitation, not exploit date or attack count",
@@ -443,24 +457,36 @@
             "source_url": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
             "window_end": "2026-12-30",
             "window_start": "2026-11-01"
+          },
+          "2026-12-31": {
+            "basis": "CISA KEV dateAdded; catalog additions with known exploitation, not exploit date or attack count",
+            "catalog_released_at": "2026-12-31T16:00:17.783600+00:00",
+            "catalog_total": 1883,
+            "catalog_version": "2026.12.31",
+            "count": 117,
+            "days": 60,
+            "observed_at": "2027-01-01T00:01:04.031954+00:00",
+            "source_url": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
+            "window_end": "2026-12-31",
+            "window_start": "2026-11-02"
           }
         },
         "latest": {
           "basis": "CISA KEV dateAdded; catalog additions with known exploitation, not exploit date or attack count",
-          "catalog_released_at": "2026-12-30T15:51:05.474500+00:00",
-          "catalog_total": 1882,
-          "catalog_version": "2026.12.30",
-          "count": 116,
+          "catalog_released_at": "2026-12-31T16:00:17.783600+00:00",
+          "catalog_total": 1883,
+          "catalog_version": "2026.12.31",
+          "count": 117,
           "days": 60,
-          "observed_at": "2026-12-31T00:02:55.046314+00:00",
+          "observed_at": "2027-01-01T00:01:04.031954+00:00",
           "source_url": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
-          "window_end": "2026-12-30",
-          "window_start": "2026-11-01"
+          "window_end": "2026-12-31",
+          "window_start": "2026-11-02"
         },
-        "status": "cached_current_window"
+        "status": "retrieved"
       },
       "nvd": {
-        "attempted_at": "2026-12-31T00:02:55.046314+00:00",
+        "attempted_at": "2027-01-01T00:01:04.031954+00:00",
         "history": {
           "2026-12-06": {
             "annualized_rate": 216445,
@@ -711,22 +737,32 @@
             "source_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?pubStartDate=2026-11-01T00%3A00%3A00.000Z&pubEndDate=2026-12-30T23%3A59%3A59.999Z&resultsPerPage=1&noRejected",
             "window_end": "2026-12-30",
             "window_start": "2026-11-01"
+          },
+          "2026-12-31": {
+            "annualized_rate": 234878,
+            "basis": "NVD CVE publication UTC, rejected excluded; not incident or patch count",
+            "count": 38610,
+            "days": 60,
+            "observed_at": "2027-01-01T00:01:04.031954+00:00",
+            "source_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?pubStartDate=2026-11-02T00%3A00%3A00.000Z&pubEndDate=2026-12-31T23%3A59%3A59.999Z&resultsPerPage=1&noRejected",
+            "window_end": "2026-12-31",
+            "window_start": "2026-11-02"
           }
         },
         "latest": {
-          "annualized_rate": 232128,
+          "annualized_rate": 234878,
           "basis": "NVD CVE publication UTC, rejected excluded; not incident or patch count",
-          "count": 38158,
+          "count": 38610,
           "days": 60,
-          "observed_at": "2026-12-31T00:02:55.046314+00:00",
-          "source_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?pubStartDate=2026-11-01T00%3A00%3A00.000Z&pubEndDate=2026-12-30T23%3A59%3A59.999Z&resultsPerPage=1&noRejected",
-          "window_end": "2026-12-30",
-          "window_start": "2026-11-01"
+          "observed_at": "2027-01-01T00:01:04.031954+00:00",
+          "source_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?pubStartDate=2026-11-02T00%3A00%3A00.000Z&pubEndDate=2026-12-31T23%3A59%3A59.999Z&resultsPerPage=1&noRejected",
+          "window_end": "2026-12-31",
+          "window_start": "2026-11-02"
         },
-        "status": "cached_current_window"
+        "status": "retrieved"
       }
     },
-    "status": "cached_closed_months"
+    "status": "closed_month_retrieved"
   },
   "official_pages": {
     "Anthropic Cyber Mission 공식 출범": {
@@ -808,12 +844,12 @@
     "digest": "5f9bfa5118c4d2f0814c64eea4cb33b3e2af12cf63ba0eb919836c86322336e6",
     "name": "2026-08-10.md",
     "title": "샌드박스 생성 556,389건 · 생성 실패율 12.0% · 행동 차단 4,220,436건 · 네트워크 이벤트 27,077,441건",
-    "updated_at": "2026-12-31T23:40:20.925784+00:00",
+    "updated_at": "2027-01-01T00:01:04.031954+00:00",
     "url": "https://github.com/NVIDIA/OpenShell/blob/main/telemetry/2026-08-10.md"
   },
   "quantum_cryptanalysis_watch": {
-    "as_of_kst": "2027-01-01T08:40:20+09:00",
-    "coverage_limited": true,
+    "as_of_kst": "2027-01-01T09:01:04+09:00",
+    "coverage_limited": false,
     "eu": {
       "fund_target_eur": 50000000000,
       "fund_target_not_committed": true,
@@ -878,11 +914,11 @@
     "as_of_kst": "2027-01-01",
     "funding": "45억원(5개 과제별 최대 9억원)",
     "key_management": {
-      "status": "조회 제한·발표 여부 미확인",
+      "status": "기한 경과·완료 여부 미확인",
       "target": "2026년 말"
     },
     "migration_guidance": {
-      "status": "조회 제한·발표 여부 미확인",
+      "status": "예정·확인 전",
       "target": "2027년 상반기"
     },
     "original_timeline": {
@@ -891,14 +927,14 @@
       "law_promulgated": "2026-05-19",
       "target_accelerated": "2026-11-16"
     },
-    "pilot_program_result": "조회 제한·발표 여부 미확인",
+    "pilot_program_result": "기한 경과·완료 여부 미확인",
     "pilot_projects": {
       "defense": {
         "deadline": "2026-12-15",
         "delay_reported": false,
         "field": "국방",
         "lead": "대영에스텍",
-        "status": "조회 제한·발표 여부 미확인",
+        "status": "기한 경과·완료 여부 미확인",
         "target": "스마트부대 통합플랫폼"
       },
       "finance": {
@@ -906,7 +942,7 @@
         "delay_reported": false,
         "field": "금융",
         "lead": "케이스마텍",
-        "status": "조회 제한·발표 여부 미확인",
+        "status": "기한 경과·완료 여부 미확인",
         "target": "하나카드 결제 인프라"
       },
       "space": {
@@ -914,7 +950,7 @@
         "delay_reported": false,
         "field": "우주",
         "lead": "케이사인",
-        "status": "조회 제한·발표 여부 미확인",
+        "status": "기한 경과·완료 여부 미확인",
         "target": "인공위성·지상국 통신"
       },
       "telecom": {
@@ -922,7 +958,7 @@
         "delay_reported": false,
         "field": "통신",
         "lead": "드림시큐리티",
-        "status": "조회 제한·발표 여부 미확인",
+        "status": "기한 경과·완료 여부 미확인",
         "target": "국가과학기술연구망(KREONET)"
       },
       "traffic": {
@@ -930,12 +966,12 @@
         "delay_reported": false,
         "field": "교통",
         "lead": "모빌위더스",
-        "status": "조회 제한·발표 여부 미확인",
+        "status": "기한 경과·완료 여부 미확인",
         "target": "판교제로시티 지능형 교통 시스템"
       }
     },
     "safety_standard": {
-      "status": "조회 제한·발표 여부 미확인",
+      "status": "예정·확인 전",
       "target": "2027년 상반기"
     }
   },
@@ -1760,6 +1796,15 @@
       "title": "Andy Jassy cites some estimates 20% AI tokens for cybersecurity next 1-2 years",
       "url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/amazon-amzn-q3-2026-earnings-call-transcript/"
     },
+    "a5e5c6dd9ad11b41162f5576": {
+      "category": "AI 사이버방어 수요·취약점·공급망 운영 변화",
+      "entity": "NIST·NVD",
+      "first_seen_at": "2027-01-01T00:01:04.031954+00:00",
+      "published_at": "2027-01-01T00:01:04.031954+00:00",
+      "source": "NIST",
+      "title": "2026-12 NVD 월간 공개 취약점 집계",
+      "url": "https://services.nvd.nist.gov/rest/json/cves/2.0?pubStartDate=2026-12-01T00%3A00%3A00.000Z&pubEndDate=2026-12-31T23%3A59%3A59.999Z&resultsPerPage=1&noRejected"
+    },
     "a6eb699155cfd9ec5c34dd6c": {
       "category": "양자보안 전환·정책·조달·상용화",
       "entity": "미국 정부·NSA·CISA",
@@ -2256,6 +2301,12 @@
       "first_seen_at": "2026-12-01T00:22:34.366059+00:00",
       "source": "NIST",
       "source_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?pubStartDate=2026-11-01T00%3A00%3A00.000Z&pubEndDate=2026-11-30T23%3A59%3A59.999Z&resultsPerPage=1&noRejected",
+      "status": "issuer_official"
+    },
+    "cyber_market:nvd_month_2026-12": {
+      "first_seen_at": "2027-01-01T00:01:04.031954+00:00",
+      "source": "NIST",
+      "source_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?pubStartDate=2026-12-01T00%3A00%3A00.000Z&pubEndDate=2026-12-31T23%3A59%3A59.999Z&resultsPerPage=1&noRejected",
       "status": "issuer_official"
     },
     "cyber_market:semianalysis_20261130": {
@@ -2893,11 +2944,11 @@
       "status": "The Information 2026-10-13 reported early talks; unconfirmed"
     }
   },
-  "updated_at_kst": "2027-01-01T08:40:20+09:00",
+  "updated_at_kst": "2027-01-01T09:01:04+09:00",
   "si_portal": {
     "initialized": true,
     "version": 1,
-    "last_success_at": "2026-12-31T23:41:58.919783+00:00",
+    "last_success_at": "2027-01-01T00:03:22.336147+00:00",
     "known_links": {
       "https://www.si.gov/initiatives/education": "White House Task Force SI Education Bringing SI literacy and training to K-12 students and the teachers who guide them. Explore →",
       "https://www.si.gov/initiatives/presidential-challenge": "Presidential SI Challenge"
