@@ -8,13 +8,16 @@ import pathlib
 import re
 from statistics import median
 import urllib.parse
+import urllib.error
 import urllib.request
 from zoneinfo import ZoneInfo
 
 import requests
 from bs4 import BeautifulSoup
 
-from global_rates_watch import fetch_ust_curve_with_history
+from global_rates_watch import (
+    _curve_points, _fetch_ust_curve_records, fetch_ust_curve_with_history,
+)
 from market_time_windows import format_monthly_rate_line, select_monthly_anchors
 from us_positioning_fx import collect_fx
 
@@ -142,6 +145,26 @@ def ensure_recent_date(label, raw_date, max_days):
     if age < 0 or age > max_days:
         raise RuntimeError(f"{label} stale: {raw_date} ({age} days)")
     return age
+
+
+def fetch_positioning_ust_curve_with_history(now_kst=None):
+    """Use the last published Treasury year before the first new-year row.
+
+    Treasury's XML endpoint returns HTTP 404 for a year with no observations.
+    Restrict fallback to the first week of January. The caller still checks
+    the latest observation's freshness before any report or send.
+    """
+    today = (now_kst or dt.datetime.now(KST)).astimezone(KST).date()
+    try:
+        return fetch_ust_curve_with_history()
+    except urllib.error.HTTPError as exc:
+        if exc.code != 404 or today.month != 1 or today.day > 7:
+            raise
+        records = _fetch_ust_curve_records(today.year - 1, "daily_treasury_yield_curve")
+        if not records:
+            raise RuntimeError("Prior-year Treasury observations unavailable") from exc
+        print(f"treasury_new_year_fallback=true source_year={today.year - 1}")
+        return _curve_points(records[-1]), records, {}
 
 
 def _nth_weekday(year, month, weekday, nth):
@@ -304,20 +327,71 @@ def select_week_reference(points):
     return latest_date, latest_value, old_date, old_value
 
 
+def cftc_weekly_anchor(date, history):
+    """Find an actual observation near seven days earlier, including holidays.
+
+    CFTC now publishes twice a week. The preceding *report* can be only two
+    days old, so it cannot serve as a weekly comparison. Never interpolate.
+    """
+    day = dt.date.fromisoformat(date)
+    candidates = []
+    for row in history:
+        if None in (row.get("long"), row.get("short"), row.get("net")):
+            continue
+        gap = (day - dt.date.fromisoformat(row["date"])).days
+        if 5 <= gap <= 10:
+            candidates.append((abs(gap - 7), gap < 7, row))
+    if not candidates:
+        return None
+    return min(candidates, key=lambda x: (x[0], x[1]))[2]
+
+
+def cftc_position_delta(current, anchor):
+    long_change = current["long"] - anchor["long"]
+    short_change = current["short"] - anchor["short"]
+    return {"long_change": long_change, "short_change": short_change,
+            "net_change": long_change - short_change}
+
+
 def _weekly_comparison(current, prior):
-    sample = [row for row in prior[:156] if None not in (row["long_change"], row["short_change"])]
+    """Compare weekly changes, using at most one observation per calendar week.
+
+    The pre-transition history is Tuesday-based. Select the observation closest
+    to the current weekday in each week and calculate from actual positions.
+    """
+    day = dt.date.fromisoformat(current["date"])
+    week_start = day - dt.timedelta(days=day.weekday())
+    weeks = {}
+    for row in prior:
+        if None in (row.get("long"), row.get("short"), row.get("net")):
+            continue
+        row_day = dt.date.fromisoformat(row["date"])
+        monday = row_day - dt.timedelta(days=row_day.weekday())
+        if monday >= week_start:
+            continue
+        rank = (abs(row_day.weekday() - day.weekday()), -row_day.toordinal())
+        if monday not in weeks or rank < weeks[monday][0]:
+            weeks[monday] = (rank, row)
+    sample = []
+    for monday in sorted(weeks, reverse=True):
+        row = weeks[monday][1]
+        anchor = cftc_weekly_anchor(row["date"], prior)
+        if anchor is not None:
+            sample.append((row["date"], cftc_position_delta(row, anchor)))
+        if len(sample) >= 156:
+            break
     if len(sample) < 52:
         return {"sample_n": len(sample), "metrics": {}}
+    observed = cftc_position_delta(current, cftc_weekly_anchor(current["date"], prior))
     metrics = {}
     for key in ("net_change", "long_change", "short_change"):
-        observed = abs(current[key])
-        values = [abs(row[key]) for row in sample]
+        values = [abs(delta[key]) for _, delta in sample]
         metrics[key] = {
             "median_contracts": median(values),
-            "percentile": 100 * sum(value <= observed for value in values) / len(values),
+            "percentile": 100 * sum(value <= abs(observed[key]) for value in values) / len(values),
         }
-    return {"sample_n": len(sample), "from": sample[-1]["date"],
-            "through": sample[0]["date"], "metrics": metrics}
+    return {"sample_n": len(sample), "from": sample[-1][0],
+            "through": sample[0][0], "metrics": metrics}
 
 
 def get_cftc_positions():
@@ -385,28 +459,40 @@ def get_cftc_positions():
             raise RuntimeError(f"CFTC position fields unavailable: {label}")
         change = (cur["long"] - old["long"], cur["short"] - old["short"])
         if change != (cur["long_change"], cur["short_change"]):
-            raise RuntimeError(f"CFTC published weekly changes differ from position rows: {label}")
+            raise RuntimeError(f"CFTC published previous-report changes differ from position rows: {label}")
         for direction in ("long", "short"):
             ratio = float(cur[f"reported_{direction}_oi_pct"])
             if abs(cur[direction] / cur["oi"] * 100 - ratio) > 0.050001:
                 raise RuntimeError(f"CFTC published {direction} OI share mismatch: {label}")
         prior = [row for date, row in sorted(vals.items(), reverse=True) if date < latest]
+        anchor = cftc_weekly_anchor(latest, prior)
+        if anchor is None:
+            raise RuntimeError(f"CFTC weekly comparison unavailable: {label}")
         result[label] = {
             **cur,
-            "previous_net": old["net"],
+            "published_previous_report_changes": {
+                key: cur[key] for key in ("long_change", "short_change", "net_change")
+            },
+            "previous_report_date": prev,
+            "weekly_comparison_date": anchor["date"],
+            "weekly_comparison_days": (dt.date.fromisoformat(latest) - dt.date.fromisoformat(anchor["date"])).days,
+            **cftc_position_delta(cur, anchor),
+            "previous_net": anchor["net"],
             "weekly_comparison": _weekly_comparison(cur, prior),
             "trend_history": [
                 {"date": date, "net": item["net"]}
-                for date, item in sorted(vals.items()) if date <= latest
-            ][-13:],
+                for date, item in sorted(vals.items())
+                if dt.date.fromisoformat(latest) - dt.timedelta(days=91) <= dt.date.fromisoformat(date) <= dt.date.fromisoformat(latest)
+            ],
         }
 
-    if dt.date.fromisoformat(latest).weekday() != 1:
-        raise RuntimeError(f"CFTC latest report is not Tuesday: {latest}")
     ensure_recent_date("CFTC", latest, 10)
     html_latest, html_rows = get_cftc_official_html()
     validate_cftc_crosscheck(latest, result, html_latest, html_rows)
-    return latest, prev, result
+    comparison_dates = {row["weekly_comparison_date"] for row in result.values()}
+    if len(comparison_dates) != 1:
+        raise RuntimeError("CFTC weekly comparison dates differ across contracts")
+    return latest, comparison_dates.pop(), result
 
 
 def extract_points(payload):
@@ -561,7 +647,7 @@ def technical_positioning(rows, repo, y30):
     if y30 >= 5.78:
         return "장기채 약세 2차 목표 구간", f"30년물 {y30:.2f}% + 순숏 확대 {expansions}개 → JPM 5.78% 목표구간 진입"
     if y30 >= 5.59 and expansions >= 2:
-        return "기술 약세 + 숏 확대", f"30년물 {y30:.2f}%가 5.59% 위 + 순숏 확대 {expansions}개 → 금리상승 추세 우세"
+        return "기술 약세 + 숏 확대", f"30년물 {y30:.2f}%가 5.59% 이상 + 순숏 확대 {expansions}개 → 금리상승 추세 우세"
     if y30 <= 5.15 and reductions >= 2 and repo["state"] == "안정":
         return "채권 반전 신호 강화", f"30년물 {y30:.2f}% ≤ 5.15% + 숏 축소 {reductions}개 + Repo 안정 → CTA·재량 숏커버 동시 가능성"
     if y30 <= 5.25 and reductions >= 2 and repo["state"] == "안정":
@@ -804,7 +890,7 @@ def main():
     latest, prev, rows = get_cftc_positions()
     repo = repo_snapshot()
     head, reason = classify(rows, repo)
-    curve, curve_history, curve_history_errors = fetch_ust_curve_with_history()
+    curve, curve_history, curve_history_errors = fetch_positioning_ust_curve_with_history()
     y30 = curve["ust30"].value
     y30_date = curve["ust30"].date
     y10 = curve["ust10"].value
@@ -822,7 +908,7 @@ def main():
 
     lines = [
         "[미 국채 포지셔닝 Watch]",
-        f"기준: CFTC TFF {latest} (직전 {prev}) | Repo {repo['date']}",
+        f"기준: CFTC TFF {latest} (주간 비교 {prev}) | Repo {repo['date']}",
         "",
         f"전체 판정: {head}",
         f"→ {reason}",
@@ -839,8 +925,14 @@ def main():
         x = rows[label]
         pct = f"{x['net_oi_pct']:+.1f}%" if x["net_oi_pct"] is not None else "확인 대기"
         lines.append(
-            f"{label}: 순포지션 {fmt_contracts(x['net'])} | OI 대비 {pct} | 전주 {fmt_contracts(x['net_change'])} 변화 → {position_note(x)}"
+            f"{label}: 순포지션 {fmt_contracts(x['net'])} | OI 대비 {pct} | 주간 {fmt_contracts(x['net_change'])} 변화 → {position_note(x)}"
         )
+        if x["previous_report_date"] != x["weekly_comparison_date"]:
+            published = x["published_previous_report_changes"]
+            lines.append(
+                f"  직전 보고({x['previous_report_date']}) 대비 순 {fmt_contracts(published['net_change'])}"
+                f" / 롱 {fmt_contracts(published['long_change'])} / 숏 {fmt_contracts(published['short_change'])}"
+            )
 
     spread_sign = "+" if repo["spread_bp"] >= 0 else ""
     move_sign = "+" if repo["move_bp"] >= 0 else ""

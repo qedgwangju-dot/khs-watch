@@ -99,7 +99,9 @@ def _position_panels(page, cftc, fx):
               size=25, color=MUTED, gap=4)
     for name, label in names.items():
         row = cftc["rows"][name]
-        height = 168
+        separate_report = (row.get("previous_report_date") and
+                           row.get("previous_report_date") != row.get("weekly_comparison_date"))
+        height = 198 if separate_report else 168
         y = page.y
         page.draw.rounded_rectangle((MARGIN, y, WIDTH - MARGIN, y + height), radius=17, fill=WHITE)
         left = MARGIN + 20
@@ -123,6 +125,9 @@ def _position_panels(page, cftc, fx):
             page.text(left, y + 143, ranks, 21, MUTED)
         elif comparison:
             page.text(left, y + 143, f"과거 변동 비교 대기 · {comparison['sample_n']}주 확인", 21, MUTED)
+        if separate_report:
+            delta = row["published_previous_report_changes"]["net_change"]
+            page.text(left, y + 168, f"직전 보고 순변화 {_fmt(delta, True)}계약", 21, MUTED)
         history = dated_values(row.get("trend_history"), "net", end=cftc["latest"])
         plotted = [(day, None if value is None else value / 1000) for day, value in history]
         if not matches_endpoint(history, cftc["latest"], row["net"]):
@@ -180,8 +185,11 @@ def render_image(verification, text, path):
     rate_date = verification["treasury_30y"]["date"]
     page = Page()
     page.para("미 국채 포지셔닝 Watch", size=54, bold=True, color=NAVY, gap=2)
-    page.para(f"CFTC {cftc['latest']} (직전 {cftc['previous']}) · 국채 {rate_date} · 레포 {repo['date']}",
+    page.para(f"CFTC {cftc['latest']} (주간 비교 {cftc['previous']}) · 국채 {rate_date} · 레포 {repo['date']}",
               size=27, color=MUTED, gap=7)
+    previous_report = next(iter(cftc["rows"].values())).get("previous_report_date")
+    if previous_report and previous_report != cftc["previous"]:
+        page.para(f"직전 보고 {previous_report} · 주간 변화는 위 주간 비교일 기준", size=23, color=MUTED, gap=3)
     page.card("이번 주 · 핵심 2·5·10·30년", cls["overall"],
               f"{cls['technical']}  ·  {cls['technical_reason']}")
     _position_panels(page, cftc, verification.get("h10_fx"))
