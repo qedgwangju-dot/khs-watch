@@ -560,15 +560,15 @@
       "source": "https://www.merck.com/news/merck-and-moderna-receive-u-s-fda-priority-review-for-intismeran-autogene-plus-keytruda-pembrolizumab-as-adjuvant-therapy-for-completely-resected-stage-iib-iv-melanoma/"
     }
   },
-  "last_regulatory_check_kst": "2027-01-01T16:18:26+09:00",
+  "last_regulatory_check_kst": "2027-01-01T17:06:58+09:00",
   "regulatory_source_status": "verified",
   "last_regulatory_scan_health": {
     "news_succeeded": 35,
     "news_failed": 0
   },
   "last_attempt_health": {
-    "news_succeeded": 35,
-    "news_failed": 0,
+    "news_succeeded": 26,
+    "news_failed": 9,
     "trial_failed": [],
     "bladder_005": "previously_delivered",
     "candidate_retry": {
@@ -580,9 +580,9 @@
     "regulatory_priority": "no_new_verified_priority",
     "issuer_list_verified": true
   },
-  "last_registry_attempt_kst": "2027-01-01T16:18:26+09:00",
-  "last_registry_check_kst": "2027-01-01T16:18:26+09:00",
-  "last_issuer_check_kst": "2027-01-01T16:18:26+09:00",
+  "last_registry_attempt_kst": "2027-01-01T17:06:58+09:00",
+  "last_registry_check_kst": "2027-01-01T17:06:58+09:00",
+  "last_issuer_check_kst": "2027-01-01T17:06:58+09:00",
   "verified_related_regulatory_sources": {
     "5fb0ea32a54487212f48d08a": {
       "source": "https://www.proactiveinvestors.com/companies/news/1103769/moderna-and-merck-cancer-vaccine-clears-early-test-in-bladder-cancer-1103769.html",
