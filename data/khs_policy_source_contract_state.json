@@ -309,7 +309,7 @@
   "pending": {
     "104849bc3a0aa5510150faa734488ede2c0a6f125ae001f684ad857de4cab817": {
       "candidate": {
-        "age_hours": 41.40403744444444,
+        "age_hours": 41.76092640416667,
         "body_verified": true,
         "fingerprint": "db615647e9cf6223",
         "impacts": [
@@ -354,12 +354,12 @@
         "title_ko": "중국 상무부, 해당 품목 무역 관련 조치 공식 공고"
       },
       "lane": "khs_policy_watch",
-      "reason": "translation_numeric_fidelity",
+      "reason": "translation_http_429",
       "status": "pending"
     },
     "1484fa403a6b162c9fe2b13b205cf8274453e0062598af1ff561dc2e0f595104": {
       "candidate": {
-        "age_hours": 10.794870777777778,
+        "age_hours": 11.1517597375,
         "body_verified": true,
         "counter": "품목코드, 예외 조항, 유예 기간이 확인되지 않으면 개별 종목 영향 추정은 과대해석일 수 있습니다.",
         "decision_answer": "매출·마진·현금흐름, 밸류에이션/할인율, 수급, 시간표",
@@ -434,7 +434,7 @@
         "whitehouse_story_key": "takes-action-to-bolster-the-american-automobile-sector-by-increasing-tariffs-on-canadian-passenger-vehicles-and-core-automobile-parts"
       },
       "lane": "khs_policy_watch",
-      "reason": "translation_numeric_fidelity",
+      "reason": "translation_http_429",
       "status": "pending"
     },
     "1c505f96ad933e6f64d29bc674429e791235a163695267bac3ab6d9d73e8815d": {
@@ -668,7 +668,7 @@
     },
     "5e36e0a57c3dcf5cb698d59b73bf18c967c491e5d8f9e26e33a72ff6ba512488": {
       "candidate": {
-        "age_hours": 17.390148555555555,
+        "age_hours": 17.74703751527778,
         "body_verified": true,
         "counter": "발언은 행정명령·관보·부처 공고가 아니므로 실제 정책 범위가 축소되거나 일정이 밀릴 수 있습니다. 단순 정치 발언이면 하루짜리 수급으로 끝날 수 있습니다.",
         "decision_answer": "매출·마진·현금흐름, 밸류에이션/할인율, 수급, 시간표",
@@ -732,7 +732,7 @@
     },
     "668f61830d2b7b16bd66d7f91962a5f3591bb450806c851384175b0ff415bc70": {
       "candidate": {
-        "age_hours": 17.404037444444445,
+        "age_hours": 17.760926404166668,
         "counter": "인사 발표만으로 예산·법안·규제 시행이 확정된 것은 아닙니다.",
         "decision_answer": "시간표",
         "decision_classification": "시간표",
@@ -773,7 +773,7 @@
         "title_ko": "이재명 대통령, 2027년 새해 아침 첫 일정 관련 김성완 대변인 서면 브리핑 이재명 대통령은 오늘 오전 8시, 2027년 정미년을 맞이하여 국립서울현충원 참배로 새해 첫 일정을 시작했습니다.참배식에는 한성숙 국무총리와 국무위원, 임광현 대통령 비서실장을 비롯한 청와대 참모진 등 정부 인사 48명이 함께했습니다.이 대통령은 현충탑에 헌화·분향한 뒤 묵념을 하며 순국선열과 호국영령의 넋을 기렸습니다.참배를 마친 이 대통령은 방명록에 \"함께 행복한 나라, 함께 성장하는 대한민국\"이라고 적으며, 정미년 새해에도 굳건하게 국정을 이끌어 나가겠다는 뜻을 담았습니다.이후 이 대통령은 청와대로 이동해 현충원 참배 참석자 및 청와대 비서관들과 함께 구내식당에서 떡국으로 조찬을 하며 새해 덕담을 나눴습니다.2027년 1월 1일청와대 대변인 김성완 2027.01.01 청와대"
       },
       "lane": "khs_policy_watch",
-      "reason": "fresh_source_unavailable",
+      "reason": "no_concrete_market_policy",
       "status": "pending"
     },
     "7bf1d3d9b84f6a1b455a177ea27696b1c9c4a3c2370e79331f5c03a06ec7d732": {
@@ -1324,12 +1324,12 @@
         "title": "트럼프 대통령 직접 발언, 시장 영향 정책 신호"
       },
       "lane": "khs_trusted_policy_news",
-      "reason": "translation_numeric_fidelity",
+      "reason": "translation_http_429",
       "status": "pending"
     },
     "e2dc8b4d046db0bf49afd44b3c1a4fd2dccdcc157a7b554134df4121d6a0db87": {
       "candidate": {
-        "age_hours": 10.397370777777779,
+        "age_hours": 10.754259737500002,
         "body_verified": true,
         "counter": "FCC 문서라도 회의 공지, 데이터 수집, 보고 양식 정비는 고충격 재료가 아닐 수 있습니다.",
         "decision_answer": "시간표, 수급",
