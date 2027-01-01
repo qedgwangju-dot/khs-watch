@@ -1,10 +1,10 @@
 {
-  "last_checked_kst": "2027-01-02T04:45:29+09:00",
+  "last_checked_kst": "2027-01-02T06:43:06+09:00",
   "media_id": null,
   "cftc_date": "December 28, 2026",
   "yield_bucket": "4.50% 초과",
   "snapshot": {
-    "checked_kst": "2027-01-02T04:45:29+09:00",
+    "checked_kst": "2027-01-02T06:43:06+09:00",
     "cta_media": null,
     "cftc": {
       "report_date": "December 28, 2026",
@@ -80,69 +80,9 @@
       "source_url": "https://www.cftc.gov/dea/futures/financial_lf.htm"
     },
     "cme": {
-      "ZN": {
-        "symbol": "ZN",
-        "display_symbol": "TY/ZN",
-        "month": "MAR27",
-        "trade_date": "Thu, Dec 31, 2026",
-        "last": 104.859375,
-        "settlement": 104.859375,
-        "change": -0.953125,
-        "pct_change": -0.9007678676904902,
-        "open_interest": 6288117,
-        "oi_change": 47772,
-        "volume": 2483167,
-        "source": "https://www.cmegroup.com/daily_bulletin/current/Section09_Interest_Rate_Futures.pdf",
-        "trade_date_iso": "2026-12-31",
-        "expected_session": "2026-12-31",
-        "fresh_for_confirmation": true,
-        "source_type": "CME official Daily Bulletin",
-        "oi_source": "CME official Daily Bulletin daily OI",
-        "oi_comparable": true,
-        "oi_scope": "CME_DAILY_CONTRACT_OI"
-      },
-      "ZB": {
-        "symbol": "ZB",
-        "display_symbol": "US/ZB",
-        "month": "MAR27",
-        "trade_date": "Thu, Dec 31, 2026",
-        "last": 103.59375,
-        "settlement": 103.59375,
-        "change": -1.6875,
-        "pct_change": -1.6028495102404272,
-        "open_interest": 1893893,
-        "oi_change": 19047,
-        "volume": 632696,
-        "source": "https://www.cmegroup.com/daily_bulletin/current/Section09_Interest_Rate_Futures.pdf",
-        "trade_date_iso": "2026-12-31",
-        "expected_session": "2026-12-31",
-        "fresh_for_confirmation": true,
-        "source_type": "CME official Daily Bulletin",
-        "oi_source": "CME official Daily Bulletin daily OI",
-        "oi_comparable": true,
-        "oi_scope": "CME_DAILY_CONTRACT_OI"
-      },
-      "UB": {
-        "symbol": "UB",
-        "display_symbol": "WN/UB",
-        "month": "MAR27",
-        "trade_date": "Thu, Dec 31, 2026",
-        "last": 104.5625,
-        "settlement": 104.5625,
-        "change": -1.8125,
-        "pct_change": -1.7038777908343123,
-        "open_interest": 2450277,
-        "oi_change": -18493,
-        "volume": 594402,
-        "source": "https://www.cmegroup.com/daily_bulletin/current/Section09_Interest_Rate_Futures.pdf",
-        "trade_date_iso": "2026-12-31",
-        "expected_session": "2026-12-31",
-        "fresh_for_confirmation": true,
-        "source_type": "CME official Daily Bulletin",
-        "oi_source": "CME official Daily Bulletin daily OI",
-        "oi_comparable": true,
-        "oi_scope": "CME_DAILY_CONTRACT_OI"
-      }
+      "ZN": null,
+      "ZB": null,
+      "UB": null
     },
     "yield10": {
       "date": "2026-12-31",
@@ -228,7 +168,7 @@
         "basis": "previous trade date settlement + total product daily OI",
         "trade_date": "2026-12-31",
         "month": "MAR27",
-        "url": "https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf?download=1&_=2027010114"
+        "url": "https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf?download=1&_=2027010116"
       },
       "history_3y": {
         "basis": "CFTC TFF NASDAQ MINI futures-only",
@@ -338,8 +278,8 @@
       "nq_crosscheck_reason": null,
       "nq_price_up": false,
       "nq_price_official": true,
-      "nq_price_fresh": true,
-      "nq_price_expected_session": "2026-12-31",
+      "nq_price_fresh": false,
+      "nq_price_expected_session": "2027-01-01",
       "nq_weekly_oi_down": false,
       "nq_daily_oi_change": 1167,
       "nq_daily_oi_down": false,
