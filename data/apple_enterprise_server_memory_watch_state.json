@@ -266,6 +266,7 @@
     "233612993c2c7ee8f712",
     "233a8fc482d1459aca6cb981",
     "235a0c08c21bbebc5a7722b4",
+    "23643cce79fe19475ef1",
     "236906d87917ab89bad2",
     "23918cb912cf5fefd990",
     "23b99b134feaa33bfe33",
@@ -289,6 +290,7 @@
     "26c630720a6755e8a4aa9071",
     "26d486debdca515ae322",
     "270b45bbb62f82b139bd",
+    "2723756abf658901ceac",
     "272788ac64e880fa1c35d661",
     "27820b839b660366b855",
     "27a00f8bc9ba7217c6fa",
@@ -400,6 +402,7 @@
     "38090cf2d11436f0155a",
     "381e8ac8218f96639c32",
     "3857317a459cb6f1b4ec",
+    "386110f4f9672a7ad833",
     "3889486e1efe127f1e69",
     "38fb426717fcdffe7418c252",
     "39056b1f9b3c94876ccd",
@@ -1822,7 +1825,7 @@
       "실패모드·일정 변화"
     ]
   },
-  "last_scan_kst": "2027-01-01T06:45:42+09:00",
+  "last_scan_kst": "2027-01-01T18:48:59+09:00",
   "errors": [],
   "seen_event_keys": [
     "memory:unconfirmed",
@@ -1830,8 +1833,6 @@
     "server:reported:2or4:2029"
   ],
   "observations": [],
-  "fetch_ok": 11,
-  "fetch_errors": [
-    "google 애플 M8 Ultra 기업 서버 메모리: HTTPError HTTP Error 429: Too Many Requests"
-  ]
+  "fetch_ok": 12,
+  "fetch_errors": []
 }
