@@ -1,48 +1,19 @@
 {
   "active": {
-    "signature": "f9a69c85e5e4a15d5c9dc28da55fd8fc2de12ddc063c1e412a4c2bad0f5a563a",
+    "signature": "8e3edc0ddf1e455b165d3cf905544c208bd706dfd663c51365e24bca0a399536",
     "pending_digests": {
-      "apple_memory_procurement_watch_pending_state.json": "1af2a12314bfab1e6d46404506e46fdfca96b7ce6a50d24dfa0f80b9f358159b",
-      "memory_spot_cycle_watch_pending_state.json": "eb235264121f11af6ff17ad3f2c0a124f60505d6bdfad9be2f049e39bda09698",
+      "apple_memory_procurement_watch_pending_state.json": "21c456b154ed73453db38e7e5b3c6787e46559f60e4dd0647fb1c94c40654df3",
+      "memory_spot_cycle_watch_pending_state.json": "489b660de6b1dfe4f0574afae4ee81639ac3e774fd8216518d15e96e5bc4fda4",
       "samsung_buds_on_rollout_pending_state.json": "741b06e14cb6332df52d238c03b9193bedad459c284e99be60227edf322fa53f",
       "samsung_mx_production_watch_pending_state.json": "d7eef6ae70bdd36ccb54b0f6cc523b7ea1d9de6f83c7adc1480e16b1f91c9a0e",
       "smartphone_memory_price_pass_through_pending_state.json": "bfabb96bb76d2138287311577986638974118a58792fc17a130346c9b205e1b3"
     },
-    "status": "confirmed",
-    "run_id": "53074143628",
+    "status": "started",
+    "run_id": "53165000032",
     "counts": [
       2
     ],
-    "operations": [
-      {
-        "format": "photo",
-        "status": "confirmed",
-        "expected_count": 2,
-        "message_ids": [
-          861,
-          862
-        ]
-      }
-    ],
-    "receipt": {
-      "status": "confirmed",
-      "bot_username": "khs88798879887988798879_bot",
-      "message_ids": [
-        861,
-        862
-      ],
-      "recipient_verified": true,
-      "confirmed_at_kst": "2027-01-01T11:23:39+09:00",
-      "alert_signature": "f9a69c85e5e4a15d5c9dc28da55fd8fc2de12ddc063c1e412a4c2bad0f5a563a",
-      "delivery_formats": [
-        "photo"
-      ],
-      "photo_message_ids": [
-        861,
-        862
-      ],
-      "photo_count": 2
-    }
+    "operations": []
   },
   "confirmed_signatures": {
     "92bd4d179cf73e825199d3394b16c85737af376a85b66c7bd8d4fa31905951d7": [
