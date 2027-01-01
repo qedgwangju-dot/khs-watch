@@ -47,14 +47,21 @@ class TrendInputsTest(unittest.TestCase):
         self.assertEqual((info["date"], info["krw_per_usd"]), ("2026-12-31", 1317.46))
 
     def test_weekly_change_percentile_uses_only_past_156(self):
-        current = {"net_change": -100, "long_change": 10, "short_change": 110}
-        population = [{"long_change": 10, "short_change": 30, "net_change": -20, "date": str(i)}
-                      for i in range(156)]
-        population.append({"long_change": 200, "short_change": 400, "net_change": -200, "date": "excluded"})
+        import datetime as dt
+        day = dt.date(2026, 12, 28)
+        current = {"date": day.isoformat(), "long": 1000, "short": 2100, "net": -1100}
+        population = []
+        for i in range(1, 160):
+            lng, short = 1000 - 10 * (i - 1), 2000 - 30 * (i - 1)
+            date = day - dt.timedelta(days=7 * i)
+            population.append({"date": date.isoformat(), "long": lng, "short": short, "net": lng - short})
+            # A second publication in the same week must not double the sample.
+            population.append({"date": (date + dt.timedelta(days=2)).isoformat(),
+                               "long": lng + 1, "short": short + 1, "net": lng - short})
         comp = _weekly_comparison(current, population)
         self.assertEqual(comp["sample_n"], 156)
         self.assertEqual(comp["metrics"]["net_change"], {"median_contracts": 20, "percentile": 100.0})
-        self.assertEqual(_weekly_comparison(current, population[:51])["metrics"], {})
+        self.assertEqual(_weekly_comparison(current, population[:102])["metrics"], {})
 
 
 class PhotoGateTest(unittest.TestCase):
