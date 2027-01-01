@@ -2665,11 +2665,17 @@
       "source": "Seeking Alpha",
       "published_kst": "2026-12-31T22:32:14+09:00",
       "first_seen_kst": "2027-01-01T04:10:45+09:00"
+    },
+    "e0268029e7ae716506ba91c9": {
+      "title": "[2027 반도체 전망] HBM에 쏠린 생산능력…AI칩 확산에 D램도 귀해진다 - 더트래커",
+      "source": "더트래커",
+      "published_kst": "2027-01-01T10:37:52+09:00",
+      "first_seen_kst": "2027-01-01T11:23:11+09:00"
     }
   },
-  "updated_at_kst": "2027-01-01T10:01:42+09:00",
-  "last_scan_count": 33,
-  "last_new_count": 0,
+  "updated_at_kst": "2027-01-01T11:23:11+09:00",
+  "last_scan_count": 35,
+  "last_new_count": 1,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -2729,29 +2735,29 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2026-12-31T20:37:02+09:00",
+  "last_successful_delivery_kst": "2027-01-01T11:23:39+09:00",
   "telegram_message_ids": [
-    859,
-    860
+    861,
+    862
   ],
-  "telegram_message_id": 860,
+  "telegram_message_id": 862,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      859,
-      860
+      861,
+      862
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2026-12-31T20:37:02+09:00",
-    "alert_signature": "337e412fdcead147846f4c288e24100c9d7ea2bba07f248f7020a86f0a866dbd",
+    "confirmed_at_kst": "2027-01-01T11:23:39+09:00",
+    "alert_signature": "f9a69c85e5e4a15d5c9dc28da55fd8fc2de12ddc063c1e412a4c2bad0f5a563a",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      859,
-      860
+      861,
+      862
     ],
     "photo_count": 2
   },
@@ -3970,10 +3976,10 @@
     "jpm_2027_grade": "two_dated_attributed_reports_and_user_chart_bank_original_unverified"
   },
   "last_scan_coverage": {
-    "started_at_kst": "2027-01-01T09:56:40+09:00",
+    "started_at_kst": "2027-01-01T11:18:22+09:00",
     "rss_error_count": 0,
-    "run_id": "53065059942",
-    "finished_at_kst": "2027-01-01T10:02:02+09:00",
+    "run_id": "53074143628",
+    "finished_at_kst": "2027-01-01T11:23:43+09:00",
     "complete": false,
     "source_held": true
   },
