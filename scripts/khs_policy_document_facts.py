@@ -209,8 +209,12 @@ def verify_live(spec: dict) -> dict | None:
     for source in [spec, *spec.get("supplements", [])]:
         text = ""
         for url in source.get("fetch_urls", [source["url"]]):
-            candidate, evidence = fetch_evidence(url, folder, len(records))
-            records.append(evidence)
+            for attempt in range(min(2, max(1, int(source.get("fetch_attempts", 1))))):
+                candidate, evidence = fetch_evidence(url, folder, len(records))
+                evidence["attempt"] = attempt + 1
+                records.append(evidence)
+                if candidate:
+                    break
             missing = [p for p in source["assertions"] if normalize(p) not in normalize(candidate)]
             if candidate and not missing:
                 text = candidate

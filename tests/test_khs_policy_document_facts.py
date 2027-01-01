@@ -122,8 +122,19 @@ class PolicyDocumentFactsTests(unittest.TestCase):
                 self.assertIsNotNone(facts.verify_live(spec))
                 self.assertEqual(fetch.call_count, 2)
             with tempfile.TemporaryDirectory() as temp, patch.object(facts, "ROOT", Path(temp)), \
-                 patch.object(facts, "fetch_evidence", side_effect=[(texts[0], {"status": 200}), ("", {"status": 502})]):
+                 patch.object(facts, "fetch_evidence", side_effect=[(texts[0], {"status": 200}), ("", {"status": 502}), ("", {"status": 502})]):
                 self.assertIsNone(facts.verify_live(spec))
+
+    def test_fcc_timeout_is_retried_once_without_reusing_cached_source(self):
+        spec = next(s for s in facts.RECOVERED_SPECS if s["key"] in FCC_FIXTURES)
+        texts = fcc_texts(spec)
+        with tempfile.TemporaryDirectory() as temp, patch.object(facts, "ROOT", Path(temp)), \
+             patch.object(facts, "fetch_evidence", side_effect=[(texts[0], {"status": 200}),
+                         ("", {"error": "TimeoutError"}), (texts[1], {"status": 200})]) as fetch:
+            self.assertIsNotNone(facts.verify_live(spec))
+            self.assertEqual(fetch.call_count, 3)
+        workflow = (facts.ROOT / ".github/workflows/khs-policy-watch.yml").read_text(encoding="utf-8")
+        self.assertIn('"pypdf==7.2.0"', workflow)
 
     def test_recovered_fact_sheet_and_order_share_one_policy_key(self):
         first = facts.RECOVERED_SPECS[0]
