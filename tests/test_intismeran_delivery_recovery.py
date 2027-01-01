@@ -299,6 +299,23 @@ class IntismeranDeliveryRecoveryTests(unittest.TestCase):
         self.network.assert_not_called()
         self.assertEqual(self.read(self.state_path), state)
 
+
+    def test_failed_extraction_placeholder_cannot_be_posted_even_with_prepared_checkpoint(self):
+        bad = ("[바이오 감시] 인티스메란·키트루다 임상 업데이트\n\n"
+               "**인티스메란 원문에 제시된 인티스메란 임상 원문 업데이트**\n"
+               "- 본문 확인: 원문을 열람했으나 해당 시험만의 결과 문장을 자동 분리하지 못했습니다.\n"
+               "- 원문: https://example.com/retrospective")
+        sender.atomic_json(self.pending_path, dict(self.pending, verified_generic_report_sha256=clinical.report_digest(bad)))
+        with self.assertRaisesRegex(RuntimeError, "refusing placeholder"):
+            sender.send_message(sender.build_message(bad))
+        self.network.assert_not_called()
+        self.identity.assert_not_called()
+        self.assert_seen_unchanged()
+
+    def test_real_event_report_with_explicit_unknown_field_is_not_a_placeholder(self):
+        sender.validate_alert_content("신장암 임상 중간 결과: 기준 충족. 위험 감소율 미공개.")
+        self.network.assert_not_called()
+
     def test_pending_receipt_stops_blind_retry(self):
         state = dict(self.baseline, intismeran_delivery_pending={"status": "delivery_unconfirmed"})
         sender.atomic_json(self.state_path, state)

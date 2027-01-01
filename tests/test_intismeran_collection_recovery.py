@@ -625,6 +625,60 @@ class CollectionRecoveryTests(unittest.TestCase):
                     fetch.assert_called_once()
                     sleep.assert_not_called()
 
+
+    def test_jan01_recap_is_historical_context_not_new_trial(self):
+        day = watch.JAN01_RECAP_DATE
+        title = watch.JAN01_RECAP_HEADING
+        body = ("Moderna soared 765% in 2026. Its CEO thinks it will work in more cancers than melanoma, "
+                "he said on Bloomberg Talks on Oct. 26. On Aug. 19 the partners announced melanoma results; "
+                "the full data showed a 42% lower risk. An interim win in bladder cancer and FDA priority review "
+                "with a June 28, 2027 decision date followed. Kidney cancer comes next, and analysts expect interim "
+                "data in early 2027. The article discusses valuation, not a new clinical result.")
+        evidence = watch.jan01_recap_evidence(title, body, watch.JAN01_RECAP_URLS[0], day)
+        self.assertIsNotNone(evidence)
+        self.assertEqual(evidence["key"], guard.EVENT_005)
+        self.assertIsNone(watch.jan01_recap_evidence(title, body, watch.JAN01_RECAP_URLS[0], day + dt.timedelta(days=1)))
+        self.assertIsNone(watch.jan01_recap_evidence(title, body + " Kidney cancer results showed new benefit.",
+                                                      watch.JAN01_RECAP_URLS[0], day))
+        self.assertEqual(watch.original_material_evidence(title, body, watch.JAN01_RECAP_URLS[0], day), [])
+        item = watch.Item("Bing News", title, watch.JAN01_RECAP_URLS[0], day.isoformat(), body)
+        state = {"verified_clinical_events": {guard.EVENT_005: {}}, "verified_regulatory_events": {guard.PRIORITY_001_KEY: {}}}
+        related = {}
+        with patch.object(watch, "prepare_candidate", return_value=watch.PriorityEvidence(evidence)), \
+             patch.object(watch, "render_verified_article", side_effect=AssertionError("historical recap cannot render")):
+            result = watch.prepare_independent_batch(state, [item], dt.datetime(2027, 1, 1, tzinfo=dt.timezone.utc), related)
+        self.assertFalse(result[0] or result[-1])
+        self.assertEqual(related[item.key]["status"], "verified_jan01_recap_not_new_clinical_event")
+        self.assertFalse(related[item.key]["delivered_as_new_event"])
+
+    def test_actual_new_trial_evidence_is_retained_and_background_is_excluded(self):
+        day = dt.date(2027, 1, 1)
+        title = "INTerpath-004 renal cell carcinoma trial results"
+        body = ("Merck and Moderna today announced that INTerpath-004 met its primary endpoint in renal cell carcinoma. "
+                "INTerpath-004 enrolled 272 patients. "
+                "Previously INTerpath-001 reduced melanoma recurrence by 42%.")
+        facts = watch.original_material_evidence(title, body, "https://www.merck.com/news/test", day)
+        self.assertEqual(len(facts), 2)
+        self.assertIn("272 patients", facts[1])
+        self.assertTrue(all("42%" not in fact for fact in facts))
+        from intismeran_structured_telegram_send import language_guard
+        record = watch.verified_article_record("https://www.merck.com/news/test", day, body)
+        record["material_evidence"] = facts
+        art = watch.VerifiedArticle("", record, title, body)
+        with patch.object(language_guard, "translate_to_korean", side_effect=[
+            "INTerpath-004 신장암 임상 1차 평가변수 달성", "INTerpath-004 환자 272명 등록"
+        ]):
+            report = watch.build_source_fact_report(art)
+        self.assertIn("272명", report)
+        self.assertIn(guard.TRIAL_IDS["004"], report)
+        self.assertNotIn("원문에 제시된 인티스메란 임상", report)
+        with patch.object(language_guard, "translate_to_korean", return_value="숫자가 빠진 번역"):
+            with self.assertRaisesRegex(ValueError, "numeric translation incomplete"):
+                watch.build_source_fact_report(art)
+        self.assertFalse(watch.original_material_evidence(
+            "Is it too late to buy Moderna stock?", "The author expects intismeran might work in more cancers than melanoma.",
+            "https://example.com/column", day))
+
     @contextlib.contextmanager
     def isolated(self, initialized=True):
         with tempfile.TemporaryDirectory() as tmp, contextlib.ExitStack() as stack:

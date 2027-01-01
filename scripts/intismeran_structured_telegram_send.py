@@ -412,9 +412,23 @@ def confirmed_message_history(state: dict) -> dict:
     return history
 
 
-def send_message(text: str) -> list[int]:
+def validate_alert_content(text: str) -> None:
+    """A failed extraction is operational evidence, not an investment alert.
+    Applies to this dedicated sender only; never change the shared sender.
+    """
     if not text.strip():
-        raise RuntimeError('Intismeran report empty before POST')
+        raise RuntimeError("Intismeran report empty before POST")
+    invalid = (
+        "원문에 제시된 인티스메란 임상",
+        "해당 시험만의 결과 문장을 자동 분리하지 못했습니다",
+        "원문에서 핵심 효능 결과를 자동 확정하지 못함",
+    )
+    if any(phrase in text for phrase in invalid):
+        raise RuntimeError("Intismeran material report incomplete; refusing placeholder before POST")
+
+
+def send_message(text: str) -> list[int]:
+    validate_alert_content(text)
     token = (os.getenv('BIO_TELEGRAM_BOT_TOKEN') or '').strip()
     chat_id = (os.getenv('BIO_TELEGRAM_CHAT_ID') or '').strip()
     expected = (os.getenv('EXPECTED_TELEGRAM_BOT_USERNAME') or '').strip().lstrip('@')

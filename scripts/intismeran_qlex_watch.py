@@ -746,6 +746,8 @@ def safe_candidate_error(exc: Exception) -> str:
             "index and original publication dates conflict",
             "priority article action/date evidence incomplete",
             "verified article summary empty",
+            "no verified material clinical or business statement",
+            "material statement numeric translation incomplete",
         }
         if str(exc) in known:
             return "ValueError:" + str(exc)
@@ -871,6 +873,199 @@ def build_analyst_context_report(title: str, body: str, url: str, day: dt.date) 
     return "\n".join(lines)
 
 
+
+JAN01_RECAP_DATE = dt.date(2027, 1, 1)
+JAN01_RECAP_URLS = (
+    "https://finance.yahoo.com/markets/stocks/articles/moderna-soared-765-2026-ceo-120701181.html",
+    "https://www.tikr.com/blog/moderna-soared-765-in-2026-its-ceo-thinks-it-will-work-in-more-cancers-than-melanoma-too-late-to-buy",
+)
+JAN01_RECAP_HEADING = 'Moderna Soared 765% in 2026. Its CEO Thinks It Will "Work in More Cancers Than Melanoma." Too Late to Buy?'
+
+
+def jan01_recap_evidence(title: str, body: str, url: str, day: dt.date) -> dict | None:
+    """Reconcile the verified historical investment column, not future CEO news.
+
+    Exact publisher path/date + old quoted interview + both previously
+    delivered clinical/regulatory facts are mandatory. A changed article
+    reporting a material action stays eligible for further verification.
+    """
+    if (day != JAN01_RECAP_DATE or canonicalize_url(url) not in
+            {canonicalize_url(x) for x in JAN01_RECAP_URLS}):
+        return None
+    heading = normalize(title)
+    if normalize(JAN01_RECAP_HEADING) not in heading:
+        return None
+    low = clinical_guard.normalize_text(body)
+    required = ("765%", "more cancers than melanoma", "oct. 26", "aug. 19",
+                "42%", "bladder cancer", "priority review", "june 28, 2027",
+                "kidney cancer", "early 2027", "analysts")
+    if not all(value in low for value in required):
+        return None
+    # The verified column contains no newly announced patient/efficacy or
+    # regulatory result. Do not use this narrow reconciliation if a later
+    # update contains a new event.
+    if re.search(r"\b(?:today announced|newly announced|new data (?:show|were|demonstrat)|"
+                 r"first patient (?:dosed|enrolled)|clinical hold|complete response letter|"
+                 r"trial (?:terminated|suspended)|final results (?:show|met|were)|"
+                 r"(?:kidney cancer|renal cell carcinoma) (?:results|data) (?:showed|met|were released|have been released)|"
+                 r"INTerpath[- ]?004.{0,50}(?:met|missed|failed to meet|enrolled|dosed|terminated))\b", low, re.I):
+        return None
+    return {"key": clinical_guard.EVENT_005, "also_related_event": clinical_guard.PRIORITY_001_KEY,
+            "source": canonicalize_url(url), "publication": day.isoformat(),
+            "stage": "historical_market_context",
+            "status": "verified_jan01_recap_not_new_clinical_event",
+            "context": "Historical 2026 stock return, Oct 26 CEO remarks, Aug/Oct melanoma data, Dec 17 bladder interim and Dec 22 priority review. Kidney readout timing is analyst expectation, not a new result.",
+            "audit_source": JAN01_RECAP_URLS[1]}
+
+
+# A new article is not a new clinical event. Generic article candidates
+# require at least one actual material statement in the verified body.
+# When that distinction cannot be made safely, preserve the source for
+# retry; do not turn a placeholder into a transmitted clinical report.
+HISTORICAL_CLAUSE = re.compile(
+    r"\b(?:previously|earlier this (?:month|year)|last (?:year|month)|historical|background|"
+    r"as previously reported|in retrospect|back in|past results|prior results|"
+    r"earlier results|previous results|reiterated (?:the|its) (?:prior|previous))\b", re.I)
+MATERIAL_CLAUSE = re.compile(
+    r"\b(?:met|missed|achieved|failed to meet|did not meet|reduced|increased|improved|"
+    r"demonstrated|reported|showed|enrolled|randomized|randomised|dosed|"
+    r"began|initiated|started|completed|terminated|suspended|halted|resumed|"
+    r"submitted|filed|accepted|granted|approved|rejected|denied|withdrawn|"
+    r"assigned|extended|delayed|signed|entered into|expanded|will initiate|"
+    r"will begin|plans? to initiate|expects? to report|expects? to release|"
+    r"will report|will release|will present|no new safety signals|"
+    r"serious adverse events?|clinical hold|complete response letter)\b", re.I)
+DETAIL_CLAUSE = re.compile(
+    r"\b(?:primary endpoint|secondary endpoint|efficacy threshold|disease[- ]free survival|"
+    r"recurrence[- ]free survival|distant metastasis|overall survival|hazard ratio|"
+    r"HR\s*[=:]?\s*\d|first patient|patient enrollment|enrolment|enrollment|"
+    r"recruitment|phase\s*(?:[123]|i{1,3})\b|clinical hold|complete response letter|"
+    r"priority review|PDUFA|biologics license application|regulatory submission|"
+    r"FDA approval|licen[cs]ing agreement|supply agreement|collaboration agreement|"
+    r"\d[\d,.]*\s*(?:%|patients|participants|months|weeks|doses)|"
+    r"(?:early|late|mid[- ]?)?\s*20\d{2})", re.I)
+PROGRAM_CLAUSE = re.compile(r"\b(?:intismeran|v940|mrna-4157|interpath[- ]?\d{3}|NCT\d{8})\b", re.I)
+INDICATION_CLAUSE = re.compile(
+    r"\b(?:melanoma|bladder cancer|urothelial|renal cell|kidney cancer|"
+    r"non[- ]small[- ]cell lung cancer|NSCLC|lung cancer|solid tumors?|cancer)\b", re.I)
+
+
+def original_material_evidence(title: str, body: str, url: str, day: dt.date) -> list[str]:
+    """Return traceable source sentences; reject mere market/valuation recaps.
+
+    This is an evidence gate, not proof that a third-party claim is true.
+    Keep unresolved claims eligible instead of asserting there was no news.
+    """
+    import intismeran_structured_telegram_send as sender
+    market_heading = bool(re.search(
+        r"\b(?:too late to buy|time to buy|should you buy|stock (?:soared|surged|rallied|ripped)|"
+        r"stock price forecast|investment story|valuation|year in review|why is .+ stock)\b", title, re.I))
+    title_codes = set(sender.source_trial_codes(title))
+    # Do not cut the article at a character or sentence-count boundary.
+    # Each retained sentence must itself contain program/indication evidence.
+    facts = []
+    for sentence in sender.sentence_candidates(body):
+        if HISTORICAL_CLAUSE.search(sentence):
+            continue
+        codes = set(sender.source_trial_codes(sentence))
+        bound = bool(codes.intersection(clinical_guard.TRIAL_IDS))
+        named = bool(PROGRAM_CLAUSE.search(sentence) and INDICATION_CLAUSE.search(sentence))
+        if not (bound or named):
+            continue
+        if not MATERIAL_CLAUSE.search(sentence) or not DETAIL_CLAUSE.search(sentence):
+            continue
+        # On a valuation column, only an explicitly new attributed action
+        # is eligible. An old interview cited in a fresh column is not one.
+        if market_heading and not re.search(
+                r"\b(?:today announced|announced today|newly announced|on this day|"
+                r"first reported today|issued today)\b", sentence, re.I):
+            continue
+        # Check a past event's explicit month/day when it appears as the
+        # announcement date, not a future FDA deadline or follow-up date.
+        m = re.search(
+            r"\bon\s+(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|"
+            r"Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+"
+            r"(\d{1,2})(?:,\s*(20\d{2}))?\b", sentence, re.I)
+        if m:
+            try:
+                month = dt.datetime.strptime(m[1][:3].title(), "%b").month
+                year = int(m[3]) if m[3] else day.year
+                if not m[3] and month > day.month + 1:
+                    year -= 1
+                occurrence = dt.date(year, month, int(m[2]))
+                if occurrence < day - dt.timedelta(days=2):
+                    continue
+            except ValueError:
+                continue
+        # Unattributed speculation about positive results is not data.
+        if re.search(r"\b(?:could|might|may|would)\s+(?:meet|improve|reduce|show|work|succeed)\b", sentence, re.I):
+            continue
+        if codes and title_codes and not codes.intersection(title_codes):
+            continue
+        if sentence not in facts:
+            facts.append(sentence)
+    return facts
+
+
+def build_source_fact_report(article: VerifiedArticle) -> str:
+    """Use the actual source statements rather than a generic failed template."""
+    import intismeran_structured_telegram_send as sender
+    facts = article.record.get("material_evidence") or []
+    if not facts:
+        raise ValueError("no verified material clinical or business statement")
+    codes = sorted({code for sentence in facts for code in sender.source_trial_codes(sentence)
+                    if code in clinical_guard.TRIAL_IDS})
+    official = clinical_guard.host_group(article.record["source"]) in ("merck.com", "msd.com", "modernatx.com")
+    lines = ["**인티스메란 신규 정보 — " + ("회사 공식 발표" if official else "원문 보도") + "**", "",
+             "- **발표일:** " + article.record["publication"]]
+    if codes:
+        lines.append("- **시험:** " + " · ".join("INTerpath-" + code + " (" + clinical_guard.TRIAL_IDS[code] + ")" for code in codes))
+    lines.append("- **신규 원문 사실:**")
+    for fact in facts:
+        translated = sender.source_excerpt_ko(fact)
+        # Commas and percent formatting can change; numerical values may not
+        # disappear. If a translation spells out a number or is incomplete,
+        # defer it rather than transmit an unchecked paraphrase.
+        nums = lambda value: set(re.findall(r"\d+(?:\.\d+)?", value.replace(",", "")))
+        if not nums(fact).issubset(nums(translated)):
+            raise ValueError("material statement numeric translation incomplete")
+        if not translated.strip():
+            raise ValueError("verified article summary empty")
+        lines.extend(("", "- " + translated))
+    # Keep concrete trial design / safety / follow-up evidence in addition
+    # to the newly attributed action. These are not labelled as new results.
+    # Only explicitly identified trial material may be added in a multi-trial
+    # article; don't inherit the melanoma figures as kidney-cancer data.
+    extras = []
+    for sentence in sender.sentence_candidates(article.body):
+        if sentence in facts or HISTORICAL_CLAUSE.search(sentence):
+            continue
+        scodes = set(sender.source_trial_codes(sentence))
+        if not scodes or not scodes.issubset(set(codes)):
+            continue
+        if not re.search(r"\b(?:randomi[sz]ation|randomi[sz]ed|comparator|placebo|"
+                         r"control arm|study population|follow[- ]up|confidence interval|"
+                         r"adverse events?|safety profile|tolerability|dose|dosing|"
+                         r"median|primary endpoint|secondary endpoint|overall survival|"
+                         r"data readout|analysis plan|manufactur|commercial)\b", sentence, re.I):
+            continue
+        if sentence not in extras:
+            extras.append(sentence)
+    if extras:
+        lines.extend(("", "- **같은 시험의 세부 근거:**"))
+        for fact in extras:
+            translated = sender.source_excerpt_ko(fact)
+            if not translated.strip() or not nums(fact).issubset(nums(translated)):
+                raise ValueError("material statement numeric translation incomplete")
+            lines.append("- " + translated)
+    if official:
+        lines.extend(clinical_guard.issuer_mechanism_lines(article.body))
+    lines.extend(("", "- **확인 수준:** " + ("회사 공식 발표 본문." if official else "언론 원문에 명시된 내용; 공식 발표 및 독립 확인과 구별합니다."),
+                  "- **알테오젠 관점:** 해당 시험의 피하주사 적용·계약 수익은 별도 확인 대상입니다.",
+                  "- 원문: " + article.record["source"]))
+    return "\n".join(lines)
+
+
 def prepare_candidate(item: Item) -> str | PriorityEvidence | VerifiedArticle:
     import intismeran_structured_telegram_send as sender
     # The issuer collector has already obtained the official released article,
@@ -911,11 +1106,17 @@ def prepare_candidate(item: Item) -> str | PriorityEvidence | VerifiedArticle:
         if record is None:
             raise ValueError("priority article action/date evidence incomplete")
         return PriorityEvidence(record)
-    recap = piper_recap_evidence(item.title, body, resolved, day)
+    recap = (jan01_recap_evidence(item.title, body, resolved, day)
+             or piper_recap_evidence(item.title, body, resolved, day))
     if recap is not None:
         return PriorityEvidence(recap)
     analyst = analyst_context_article(item.title, body)
     record = verified_article_record(resolved, day, body, "analyst_context" if analyst else "clinical")
+    if not analyst:
+        facts = original_material_evidence(item.title, body, resolved, day)
+        if not facts:
+            raise ValueError("no verified material clinical or business statement")
+        record["material_evidence"] = facts
     # Return verified identity first. A duplicate must never need translation,
     # which can itself fail or produce a different headline on every poll.
     return VerifiedArticle("", record, item.title, body)
@@ -925,15 +1126,18 @@ def render_verified_article(article: VerifiedArticle) -> str:
     import intismeran_structured_telegram_send as sender
     from bio_korean_guard_strict_v2 import ensure_korean_text
     if article.report:
+        sender.validate_alert_content(article.report)
         return article.report
     day = dt.date.fromisoformat(article.record["publication"])
     url = article.record["source"]
     report = (build_analyst_context_report(article.title, article.body, url, day)
               if article.record["kind"] == "analyst_context"
-              else sender.build_structured_summary(article.title, article.body, url, day))
+              else build_source_fact_report(article))
     if not report.strip():
         raise ValueError("verified article summary empty")
-    return ensure_korean_text(report)
+    report = ensure_korean_text(report)
+    sender.validate_alert_content(report)
+    return report
 
 
 def deferred_candidate(item: Item, reason: str = "", retry_at: str = "") -> dict:
@@ -1097,7 +1301,8 @@ def prepare_independent_batch(state: dict, items: list[Item], now: dt.datetime, 
                 related[item.key] = {"event": key, "status": report.record.get("status", "verified_same_regulatory_event"),
                                      "source": report.record["source"], "publication": report.record["publication"],
                                      "fingerprint": source_observation_fingerprint(item),
-                                     "observation": queue[item.key], "delivered_as_new_event": False}
+                                     "observation": queue[item.key], "delivered_as_new_event": False,
+                                     **{k: report.record[k] for k in ("also_related_event", "context", "audit_source") if k in report.record}}
                 queue.pop(item.key, None)
                 continue
             error = "official_regulatory_event_pending"
