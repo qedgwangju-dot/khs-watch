@@ -144,6 +144,8 @@ def source_errors(spec: dict, texts: list[str]) -> list[str]:
     errors = []
     for index, (source, text) in enumerate(zip(sources, texts)):
         body = normalize(text)
+        if source.get("text_sha256") and hashlib.sha256(body.encode()).hexdigest() != source["text_sha256"]:
+            errors.append(f"source_{index}:material_conditions_changed")
         for phrase in source["assertions"]:
             if normalize(phrase) not in body:
                 errors.append(f"source_{index}:missing:{phrase}")

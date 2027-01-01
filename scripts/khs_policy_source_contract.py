@@ -442,8 +442,10 @@ def delivery_material_digest(lane: dict, route: str, legacy_digest: str) -> str:
 
 def profile_source_units(spec: dict, display_units: list[str]) -> list[str]:
     sources = [spec, *spec.get("supplements", [])]
-    if all(source.get("material_spans") for source in sources):
-        return sorted(f"{spec['key']}:{span['sha256']}" for source in sources for span in source["material_spans"])
+    if all(source.get("material_spans") or source.get("text_sha256") for source in sources):
+        hashes = [span["sha256"] for source in sources for span in source.get("material_spans", [])]
+        hashes.extend(source["text_sha256"] for source in sources if source.get("text_sha256"))
+        return sorted(f"{spec['key']}:{value}" for value in hashes)
     return sorted(display_units)
 
 

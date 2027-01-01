@@ -17,6 +17,7 @@ from scripts import khs_policy_telegram_formatter as formatter
 from scripts import khs_telegram_delivery_guard as guard
 from scripts import khs_policy_seen_finalize as finalize
 from scripts import khs_policy_runtime_patch as runtime
+from scripts import khs_policy_source_contract as contract
 
 
 NOW = dt.datetime(2026, 12, 31, 17, 0, tzinfo=facts.KST)
@@ -37,7 +38,93 @@ def profile(spec):
     return facts.build_profile(spec, source_fixture(spec), [])
 
 
+FCC_FIXTURES = {
+    "fcc-nhpa-baaja-record-refresh-da261343-20261229": ("2026-26492", "DA-26-1343A1"),
+    "fcc-upper-c-band-clearinghouse-candidate-da261351-20261229": ("2026-26477", "DA-26-1351A1"),
+    "fcc-equipment-authorization-third-fnprm-20261229": ("2026-26475", "FCC-26-73A1"),
+}
+
+
+def fcc_texts(spec):
+    folder = Path(__file__).parent / "fixtures/policy_fcc_20261229"
+    return [(folder / f"{name}.txt").read_text(encoding="utf-8") for name in FCC_FIXTURES[spec["key"]]]
+
+
 class PolicyDocumentFactsTests(unittest.TestCase):
+    def test_three_fcc_originals_and_linked_full_pdfs_are_source_bound(self):
+        specs = [s for s in facts.RECOVERED_SPECS if s["key"] in FCC_FIXTURES]
+        self.assertEqual(len(specs), 3)
+        for spec in specs:
+            texts = fcc_texts(spec)
+            self.assertEqual(facts.source_errors(spec, texts), [])
+            self.assertIsNotNone(facts.verified_spec(facts.build_profile(spec, texts, [])))
+            for index in range(2):
+                changed = texts[:]
+                changed[index] += " New exception: all affected entities are exempt."
+                self.assertIn(f"source_{index}:material_conditions_changed", facts.source_errors(spec, changed))
+            with self.assertRaises(ValueError):
+                facts.build_profile(spec, texts[:1], [])
+
+    def test_fcc_proposals_keep_stage_bands_transition_and_exceptions_distinct(self):
+        specs = {s["key"]: s for s in facts.RECOVERED_SPECS if s["key"] in FCC_FIXTURES}
+        expected = [
+            ("fcc-nhpa-baaja-record-refresh-da261343-20261229", (
+                "연방 통제·책임이 함께", "9개 항목", "직접", "1월 14일", "명시되지", "S.5848")),
+            ("fcc-upper-c-band-clearinghouse-candidate-da261351-20261229", (
+                "후보", "3.98~4.14GHz(160MHz)", "4.14~4.16GHz", "4.0~4.16GHz", "1월 4일", "1월 14일", "보상 가능한 전환 비용으로 인정되지")),
+            ("fcc-equipment-authorization-third-fnprm-20261229", (
+                "1월 28일", "3월 1일", "2028년 12월 1일", "소유구조 확대·LEI·SDoC", "아직 정해지지", "사기·부정확한", "47 CFR 1.3", "소기업의 자동 면제")),
+        ]
+        for key, values in expected:
+            rendered = "\n".join(facts.render_lines(facts.build_profile(specs[key], fcc_texts(specs[key]), [])))
+            for value in values:
+                self.assertIn(value, rendered)
+
+    def test_fcc_url_aliases_and_copy_edits_do_not_create_new_policy(self):
+        keys = []
+        for spec in facts.RECOVERED_SPECS:
+            if spec["key"] not in FCC_FIXTURES:
+                continue
+            keys.append(facts.fingerprint(spec))
+            for url in [spec["url"], *spec["fetch_urls"], spec["supplements"][0]["url"]]:
+                self.assertIs(facts.matching_spec({"link": url + "?utm_source=test"}), spec)
+            before = contract.profile_source_units(spec, [spec["core"]])
+            changed = copy.deepcopy(spec)
+            changed["core"] = "같은 정책의 문장 배치만 변경"
+            self.assertEqual(before, contract.profile_source_units(changed, [changed["core"]]))
+            changed["supplements"][0]["text_sha256"] = "new-official-conditions"
+            self.assertNotEqual(before, contract.profile_source_units(changed, [changed["core"]]))
+        self.assertEqual(len(set(keys)), 3)
+
+    def test_all_fcc_conditions_survive_actual_telegram_html_and_split(self):
+        specs = [s for s in facts.RECOVERED_SPECS if s["key"] in FCC_FIXTURES]
+        items = [facts.build_profile(s, fcc_texts(s), []) for s in specs]
+        title, body = formatter.format_policy_message("정책 워치: FCC 원문 확인 3건", router.render_policy_report(items, NOW))
+        self.assertFalse(formatter.validate_final_policy_message(title, body))
+        parts = formatter.prepare_telegram_messages(title, body)
+        self.assertTrue(all(len(p) <= 4096 for p in parts))
+        parser = facts.SourceTextParser()
+        parser.feed(html.unescape("\n".join(parts)))
+        visible = "".join(parser.parts)
+        for spec in specs:
+            for value in [spec["headline"], spec["core"], spec["scope"], spec["limit"], spec["next"],
+                          *spec["conditions"], *spec["timeline"]]:
+                self.assertIn(value, visible)
+        self.assertNotIn("통신·주파수·위성 규제 문서 공표", visible)
+
+    def test_fcc_live_recovery_requires_each_fresh_original_and_supplement(self):
+        for spec in facts.RECOVERED_SPECS:
+            if spec["key"] not in FCC_FIXTURES:
+                continue
+            texts = fcc_texts(spec)
+            with tempfile.TemporaryDirectory() as temp, patch.object(facts, "ROOT", Path(temp)), \
+                 patch.object(facts, "fetch_evidence", side_effect=[(texts[0], {"status": 200}), (texts[1], {"status": 200})]) as fetch:
+                self.assertIsNotNone(facts.verify_live(spec))
+                self.assertEqual(fetch.call_count, 2)
+            with tempfile.TemporaryDirectory() as temp, patch.object(facts, "ROOT", Path(temp)), \
+                 patch.object(facts, "fetch_evidence", side_effect=[(texts[0], {"status": 200}), ("", {"status": 502})]):
+                self.assertIsNone(facts.verify_live(spec))
+
     def test_recovered_fact_sheet_and_order_share_one_policy_key(self):
         first = facts.RECOVERED_SPECS[0]
         main = facts.matching_spec({"link": first["url"]})
@@ -65,7 +152,7 @@ class PolicyDocumentFactsTests(unittest.TestCase):
         self.assertEqual(len(facts.source_errors(spec, [wrong])), 2)
 
     def test_recovered_briefs_keep_scope_exception_and_stage_limitations(self):
-        somalia, thermal = facts.RECOVERED_SPECS
+        somalia, thermal = facts.RECOVERED_SPECS[:2]
         body = str(somalia)
         for value in ("해외 지점", "인도적 지원", "상업활동", "자동으로 면제", "이전에 맺은 계약", "발효시각·유예기간"):
             self.assertIn(value, body)

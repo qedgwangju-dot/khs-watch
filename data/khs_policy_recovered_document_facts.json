@@ -62,5 +62,103 @@
     ],
     "limit": "독일산 감열지의 대미 수출·수입 원가와 정산·예치 부담에 관한 사건입니다. 한국산 제품에 대한 결정, 상계관세 결정 또는 감열지 전 품목에 같은 세율을 부과하는 조치가 아닙니다. 세부 품목 정의는 기존 명령과 예비결정 각서의 범위를 따릅니다.",
     "next": "PCM 검증 결과, 최종 회사별 마진, 최종결과 게재일, 현금예치율과 CBP 수입자별 정산지시를 추적합니다."
+  },
+  {
+    "key": "fcc-nhpa-baaja-record-refresh-da261343-20261229",
+    "url": "https://www.federalregister.gov/documents/2026/12/29/2026-26492/wireless-telecommunications-bureau-refreshes-the-record-on-potential-nhpa-reforms-following-the",
+    "fetch_urls": ["https://www.govinfo.gov/content/pkg/FR-2026-12-29/html/2026-26492.htm", "https://www.federalregister.gov/documents/2026/12/29/2026-26492/wireless-telecommunications-bureau-refreshes-the-record-on-potential-nhpa-reforms-following-the"],
+    "source": "FCC DA 26-1343·연방관보 2026-26492(GovInfo 공식본)",
+    "original_title": "Wireless Telecommunications Bureau Refreshes the Record on Potential NHPA Reforms Following the Enactment of Bipartisan Infrastructure Legislation",
+    "assertions": ["WT Docket No. 25-217", "January 14, 2027", "December 15, 2026", "December 3, 2026", "substantial Federal control and responsibility", "nine exclusions", "reasonably foreseeable", "historic property"],
+    "text_sha256": "202cb41f4803e344dd6bdca27b949c62f7bc5630916164697f61df4874573dc1",
+    "supplements": [{
+      "url": "https://docs.fcc.gov/public/attachments/DA-26-1343A1.pdf",
+      "assertions": ["DA 26-1343", "January 14, 2027", "S. 5848", "To the extent signed into law", "nine exclusions", "predominant control and responsibility"],
+      "text_sha256": "269d02d73b0e4ada31943d979de339dc7f9764c308ba0848919152b0033ce45f"
+    }],
+    "official": true,
+    "date": "2026-12-29",
+    "headline": "FCC, 기지국·우주 인프라 역사유산 심사 축소 의견수렴…1월 14일 마감",
+    "core": "새 인프라법(BAAJA)이 역사유산 심사 범위를 좁힌 데 맞춰, FCC가 통신·우주 등 민간 인프라의 NHPA 제106조 심사 체계를 어떻게 바꿀지 추가 의견을 받습니다. 이번 공고 자체가 모든 기지국·위성 사업의 심사를 면제한 최종 규칙은 아닙니다.",
+    "scope": "FCC 규제와 관련된 무선통신·우주 등 민간 건설 사업의 역사유산 영향 심사가 대상입니다. 환경영향평가(NEPA) 전체나 지방정부의 건축·입지 허가를 일괄 없애는 조치가 아닙니다.",
+    "conditions": [
+      "심사 연결 기준: 개정법상 사업에는 연방 허가·면허·승인과 실질적인 연방 통제·책임이 함께 있어야 합니다. 간접적인 관할권만으로 제106조 의무가 발생하지 않는다는 법 개정을 FCC 절차에 반영할지 묻습니다.",
+      "제외 범위: 법에는 사업 정의에서 빠지는 9개 항목이 있습니다. 이 FCC 공고는 그중 연방기관이 결과를 실질적으로 통제하거나 책임지지 않는 사업 부분을 예로 듭니다. 공고에 9개 전 항목이 열거된 것은 아니므로 개별 사업의 면제는 법 조문과 대조해야 합니다.",
+      "영향 판단: 합리적으로 예견 가능하면서 역사유산의 특징을 직접 바꿔 위치·설계·환경·재료·솜씨·연관성의 완전성을 떨어뜨리는 영향이 대상입니다. 추측적·간접적인 영향, 과거·미래·무관한 사업의 영향은 제외합니다. 직접 변화 없는 시각·대기·소리 등의 영향과 연방 통제 밖 사업 구역도 심사 범위에서 제외하는 법 개정의 적용 방식을 묻습니다.",
+      "추가 의무·예외: 역사유산이 있다고 가정해도 영향을 줄 가능성이 없는 사업 유형이면 추가 의무가 없고, 다른 고려사항이 보존상 불이익보다 크다고 기관이 판단하는 경우 의무를 해소할 수 있다는 법 조항을 검토합니다. 사업자가 스스로 면제를 선언하는 방식은 아닙니다.",
+      "후속 개정안 주의: 12월 15일 FCC 문서는 S.5848의 연방 자금지원·통제 판단 보완을 대통령 서명 시에만 반영할 조건부 사안으로 언급합니다. 이번 확인에서 그 이후 제정 여부는 별도 검증되지 않아 확정 조건으로 넣지 않습니다."
+    ],
+    "timeline": [
+      "2026년 10월 1일: 종전 추가 규칙제정안 공개. 10월 19일: 종전 관보 게재. 11월 18일·12월 3일: 종전 의견·답변 마감(이번 새 마감과 구분).",
+      "2026년 12월 3일: BAAJA 제정. 12월 15일: FCC DA 26-1343 공개. 12월 29일: 이번 연방관보 게재(미국 현지 날짜).",
+      "2027년 1월 14일: 이번 추가 의견 제출 마감. 소기업 영향(IRFA) 의견은 별도 제목으로 제출합니다. 이번 공고에는 별도의 새 답변 마감이나 FCC 최종 규칙의 발효·준수일이 명시되지 않았습니다."
+    ],
+    "limit": "통신·우주 인프라의 심사 비용과 구축 일정에 연결되는 정책입니다. 실제 절차 단축 폭, 개별 사업 면제, 장비 발주·특정 기업 수혜는 아직 확정되지 않았습니다.",
+    "next": "WT 25-217의 최종 FCC 의결·적용 규칙, 후속 법 개정, 사업별 심사 지침과 실제 허가 일정을 확인합니다."
+  },
+  {
+    "key": "fcc-upper-c-band-clearinghouse-candidate-da261351-20261229",
+    "url": "https://www.federalregister.gov/documents/2026/12/29/2026-26477/wireless-telecommunications-bureau-seeks-comment-on-whether-proposed-upper-c-band-clearinghouse",
+    "fetch_urls": ["https://www.govinfo.gov/content/pkg/FR-2026-12-29/html/2026-26477.htm", "https://www.federalregister.gov/documents/2026/12/29/2026-26477/wireless-telecommunications-bureau-seeks-comment-on-whether-proposed-upper-c-band-clearinghouse"],
+    "source": "FCC DA 26-1351·연방관보 2026-26477(GovInfo 공식본)",
+    "original_title": "Wireless Telecommunications Bureau Seeks Comment on Whether Proposed Upper C-Band Clearinghouse Satisfies Selection Criteria",
+    "assertions": ["GN Docket No. 25-59", "January 4, 2027", "January 14, 2027", "Summit Ridge Group", "December 17, 2026", "radio altimeter", "not be considered a compensable transition expense"],
+    "text_sha256": "44708fcca4ce200bb86a8ff44dd9fe9fea5619da2410b4b5795858cea29cf093",
+    "supplements": [{
+      "url": "https://docs.fcc.gov/public/attachments/DA-26-1351A1.pdf",
+      "assertions": ["3.98–4.14 GHz", "4.14–4.16 GHz", "4.0–4.16 GHz", "Summit Ridge Group", "January 4, 2027", "January 14, 2027"],
+      "text_sha256": "e2c346870fd7d942aa21b1bdc5854bcc80e5c08c52f84f6c48e00ecb289307b1"
+    }],
+    "official": true,
+    "date": "2026-12-29",
+    "headline": "FCC, 상단 C대역 이전비 정산기관 후보 심사…1월 4일 의견 마감",
+    "core": "FCC가 상단 C대역 재배치 비용을 관리할 정산기관 후보 Summit Ridge Group과 제안된 팀의 적격성에 대해 의견을 받습니다. 위성 이전비와 항공기 전파고도계 개조비를 누가 심사·정산할지 정하는 절차이며, 최종 기관 선정이나 새 경매 발표는 아닙니다.",
+    "scope": "상단 C대역 전환에 따른 실제 비용·정액 보상 청구와 인접 대역 전파고도계 개조 리베이트가 대상입니다. 새 지상 이동통신 면허는 3.98~4.14GHz(160MHz), 보호대역은 4.14~4.16GHz이며 기존 위성서비스의 이전 대상 4.0~4.16GHz와 구분합니다.",
+    "conditions": [
+      "후보 요건: 정산기관은 중립적·독립적인 제3자여야 합니다. 기관과 임원·이사·직원·계약업자·중요 하도급업자의 조직적·개인적 이해충돌 여부를 확인합니다.",
+      "역할: 이전 관련 비용과 정액 보상, 항공 전파고도계 개조 청구를 접수·검토·처리합니다. 후보 이름이 공개됐다고 보상 청구나 장비 계약이 승인된 것은 아닙니다.",
+      "착수 제한: FCC 통신국의 최종 적격성 판단 전에는 본 업무를 시작할 수 없습니다. 미리 한 준비 작업도 보상 가능한 전환 비용으로 인정되지 않습니다.",
+      "탈락 시: 기준을 충족하지 못한다고 판단하면 선정 절차를 다시 시작해 다른 기관을 제안합니다. 공개본은 일부 비공개 정보를 가린 제출자료이며, 비공개 원문까지 확인했다는 뜻은 아닙니다."
+    ],
+    "timeline": [
+      "2026년 7월 24일: 기반이 된 FCC 26-46 공개. 10월 7일: 선정 기준 통보. 10월 9일: FCC의 기준 공표.",
+      "2026년 12월 15일: 후보 제안. 12월 17일: DA 26-1351 공개. 12월 29일: 연방관보 게재(미국 현지 날짜).",
+      "2027년 1월 4일: 의견 마감. 1월 14일: 답변 의견 마감. 이후 FCC 통신국이 최종 판단하며, 확정 선정일·업무 개시일은 이번 공고에 미공표입니다."
+    ],
+    "limit": "통신사의 주파수 전환 비용, 위성사업자 이전, 항공 장비 개조 일정에 관련됩니다. 이미 공표된 경매 조건을 새로 확정한 소식이나 한국 통신장비 업체의 수주 확정으로 해석하지 않습니다.",
+    "next": "GN 25-59의 최종 정산기관 선정, 비용 청구·지급 절차와 실제 이전·개조 진행을 확인합니다."
+  },
+  {
+    "key": "fcc-equipment-authorization-third-fnprm-20261229",
+    "url": "https://www.federalregister.gov/documents/2026/12/29/2026-26475/promoting-the-integrity-and-security-of-telecommunications-certification-bodies-measurement",
+    "fetch_urls": ["https://www.govinfo.gov/content/pkg/FR-2026-12-29/html/2026-26475.htm", "https://www.federalregister.gov/documents/2026/12/29/2026-26475/promoting-the-integrity-and-security-of-telecommunications-certification-bodies-measurement"],
+    "source": "FCC 26-73 제3차 추가 규칙제정안·연방관보 2026-26475(GovInfo 공식본)",
+    "original_title": "Promoting the Integrity and Security of Telecommunications Certification Bodies, Measurement Facilities, and the Equipment Authorization Program",
+    "assertions": ["ET Docket No. 24-136", "ACTION: Proposed rule", "January 28, 2027", "March 1, 2027", "October 29, 2026", "October 30, 2026", "Legal Entity Identifiers", "common", "Supplier", "Reciprocal Economies"],
+    "text_sha256": "45cedd32fd66d904f45fa0e1aae3ec6e3a202fd69ff3b8084bfb283d98b2c146",
+    "supplements": [{
+      "url": "https://docs.fcc.gov/public/attachments/FCC-26-73A1.pdf",
+      "assertions": ["December 1, 2028", "November 30, 2028", "Legal Entity Identifier", "1.3", "South Korea", "pre-compliance", "administrative"],
+      "text_sha256": "9121eb07f6556677ccfa8a0cfb2648ee7409ecb98104dd74cf4188912e31e5b1"
+    }],
+    "official": true,
+    "date": "2026-12-29",
+    "headline": "FCC, 시험·인증기관 소유구조·시험국가 규제 강화안 의견수렴…1월 28일 마감",
+    "core": "FCC가 통신장비 시험소·인증기관의 법인식별기호(LEI), 소유·통제 관계 검증과 공급자 적합성선언(SDoC) 장비의 시험 국가 제한 등을 추가로 제안했습니다. 12월 29일 관보는 의견수렴 공고이며, 이 추가안이 이미 시행됐다는 뜻은 아닙니다.",
+    "scope": "FCC 장비 승인에 참여하는 시험소, 통신인증기관(TCB), 시험소 인정기관과 해당 장비 제조·수입업자가 대상입니다. 상호인정 협정 등을 가진 미국·상호주의 경제권으로 시험·인증을 유도하려는 정책입니다. 첨부표에 한국도 있지만 개별 국내 업체의 인증 자격·수주는 별도입니다.",
+    "conditions": [
+      "새 제안 1: LEI(ISO 17442)로 기관의 신원·소유관계를 검증하고, 적대국 연계 또는 비상호주의 경제권의 소유·통제·관할·지시를 받는 기관에 대한 참여 제한 확대를 검토합니다. 금지기관 식별 자료 확대와 TCB·시험소의 공동 소유에 따른 이해충돌도 의견 대상입니다.",
+      "새 제안 2: SDoC 장비를 미국·상호주의 경제권 시험소에서 시험하도록 할지, 사후 시장 감시·지식재산 보호·승인시스템(EAS) 분석과 정보공유를 어떻게 강화할지 묻습니다. LEI 비용이 작을 것이라는 판단은 잠정적이며 비용·편익을 추가로 검토합니다.",
+      "기존 채택 규칙과 구분: 같은 FCC PDF의 제3차 명령은 2028년 12월 1일부터 해당 시험·인증·인정 업무의 수행 장소를 미국·상호주의 경제권으로 제한합니다. 비상호주의 경제권 시험소의 기존 인정은 11월 30일까지의 전환을 두지만, 위 소유구조 확대·LEI·SDoC 추가 제안의 시행일은 아직 정해지지 않았습니다.",
+      "기존 승인 예외: 기존 장비 승인은 시험소의 인정 상실만을 이유로 무효가 되거나 재시험 대상이 되지 않습니다. 기존 틀에서 수입·판매·운용·변경할 수 있으나, 사기·부정확한 시험 결과가 확인되면 재시험·취소 가능성은 남습니다. 전환 전 접수 건의 세부 처리는 OET 지침을 확인해야 합니다.",
+      "업무 범위·면제: FCC 승인용 시험 설정·측정·분석·보고, 인증심사·사후감시, 인정 평가가 핵심입니다. 승인 신청에 쓰이지 않는 사전 적합성 시험·연구개발, 측정장비 제조·유지·교정, 단순 행정은 제외됩니다. 새 일괄 면제나 화이트리스트는 채택하지 않았고 기존 47 CFR 1.3의 정당한 사유에 따른 면제 권한은 유지됩니다. 소기업의 자동 면제도 확정된 것이 아닙니다."
+    ],
+    "timeline": [
+      "2026년 10월 29일: FCC 26-73 채택(기존 명령과 추가 규칙제정안을 함께 담은 문서). 10월 30일: 공개. 12월 29일: 이번 추가 제안의 연방관보 게재(미국 현지 날짜).",
+      "2027년 1월 28일: 의견 마감. 3월 1일: 답변 의견 마감. 소기업 영향(IRFA) 의견은 별도 제목으로 제출합니다.",
+      "2028년 12월 1일: 별도로 채택된 장소 제한의 전환 기준일. 추가 제안의 최종 채택·발효·준수일은 미공표이며, 이번 관보 게재일에서 임의로 계산하지 않습니다."
+    ],
+    "limit": "대미 통신·전자장비의 시험·인증 경로와 비용·출시 일정에 관련됩니다. 중국산 장비 전체의 즉시 수입금지나 한국 업체의 확정 수혜를 뜻하지 않습니다.",
+    "next": "ET 24-136 추가안의 최종 의결, LEI·소유구조·SDoC의 확정 범위와 시행일, OET 전환 지침·상호주의 경제권 목록을 확인합니다."
   }
 ]
