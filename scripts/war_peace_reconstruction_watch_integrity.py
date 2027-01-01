@@ -2582,7 +2582,7 @@ def final_color(row):
     return 'red' if maritime_attack_tally(row) else _color(row)
 
 
-def _iran_headline_without_hormuz(row):
+def _title_only_iran_without_hormuz(row):
     # A publisher-verified body does not make Hormuz the subject of an Iran
     # headline. Keep the headline's explicit scope in its displayed topic.
     title = _headline(row)
@@ -2597,7 +2597,7 @@ def topic_label(row):
     if primary:
         return primary
     topic = _topic(row)
-    if _iran_headline_without_hormuz(row):
+    if _title_only_iran_without_hormuz(row):
         # The inherited category groups Iran with the strait. A title-only
         # item naming Iran does not itself establish a Hormuz connection.
         topic = topic.replace('이란·호르무즈', '이란')
@@ -3067,7 +3067,7 @@ def build_alert(items, markets, now):
             lines[start] = re.sub(r'(<b>\d+\.\s*).*?(</b>)',
                                   lambda match: match.group(1) + html.escape(primary) + match.group(2),
                                   lines[start], count=1)
-        elif _iran_headline_without_hormuz(row):
+        elif _title_only_iran_without_hormuz(row):
             lines[start] = lines[start].replace('이란·호르무즈', '이란')
         if kind in ('attack_pause', 'mixed_restraint') or primary or _headline_translation_correction(row):
             # Preserve the original speaker and both clauses instead of the
