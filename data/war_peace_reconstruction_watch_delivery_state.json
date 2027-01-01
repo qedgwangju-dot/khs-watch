@@ -498,6 +498,39 @@
       "chunk_count": 1,
       "confirmed_at_kst": "2027-01-01T14:42:41+09:00",
       "state_applied_at_kst": "2027-01-01T14:42:44+09:00"
+    },
+    "53148276002:1:1b9b54d4118f4f921286fd2bac5a6490f2a9eaee36489ea195e15612ff4f1a96": {
+      "status": "intent",
+      "bot_username": "khs887900887900_bot",
+      "article_ids": [
+        "83c0223c6dc066471ea0",
+        "dd4943187fc292eb7317",
+        "39e08450ff33c6f7eb42",
+        "d27a380fa7b094a40737"
+      ],
+      "source_urls": [
+        "https://news.google.com/rss/articles/CBMiakFVX3lxTE50WTVPZG5LZ3AxcllyVVhabk5LbVY3Q3YwOVlpbXM2My05Tld0VVFuUUQ2UXRMcm50VWN2NFNVMUU3N2NvNF9oQzFQWlc1R1J6NjZWQ2RkeGFWYXppRTNVa2h3VnNGUHUweHc?oc=5",
+        "https://news.google.com/rss/articles/CBMiggFBVV95cUxPbk0tYjJTY2hMZGZwaDEyQXJfQkN3X0FVZ0NCN1JmcjBOUDNWUVRkRjF6bmI1a2RfR09lV214QVhZYXFWNFkwUF9CMzM1RklyRG51T1pySnVyU3Z4NmhGbWIwMm1mVFVZV1JuN2E4TkIyTW80T21iWEREb19BSHlhQWJ3?oc=5",
+        "https://www.aljazeera.com/news/2027/1/1/russia-bookends-ceasefires-with-attacks-so-ukraine-gets-no-respite?traffic_source=rss",
+        "https://www.aljazeera.com/video/newsfeed/2027/1/1/new-year-attacks-kill-seven-relatives-of-al-jazeera-reporter-in-gaza?traffic_source=rss"
+      ],
+      "aliases": {},
+      "kind": "war_situation_alert_partial",
+      "source_coverage_complete": false,
+      "incident": null,
+      "ops_warning_at": null,
+      "ops_state": null,
+      "alert_sha256": "1b9b54d4118f4f921286fd2bac5a6490f2a9eaee36489ea195e15612ff4f1a96",
+      "pending_sha256": "aa29284f8256ae5501cd0c15a7dfbc2c335aa91ed170782e6c4168823c5945fa",
+      "evidence_sha256": "042b8ec4873b499d0bc31445c1f22ba77436a5b9594de40835e8ea156a1381bb",
+      "chunks": [],
+      "message_ids": [],
+      "target_chat_verified": false,
+      "created_at_kst": "2027-01-01T23:01:45+09:00",
+      "run_id": "53148276002",
+      "run_attempt": "1",
+      "code_sha": "8b51cba3ddb593a6f23f2f2aee25033c6c193eb0",
+      "chunk_count": 1
     }
   }
 }
