@@ -1,5 +1,5 @@
 {
-  "updated_at_kst": "2027-01-01T10:53:35+09:00",
+  "updated_at_kst": "2027-01-01T10:54:30+09:00",
   "circle": {
     "date": "2026-12-28",
     "circulation_usd_b": 67.9,
@@ -72,20 +72,19 @@
     "daily_pct": 0.89
   },
   "fx": {
-    "rate": 1332.8,
-    "date": "2026-12-30",
-    "requested_date": "2026-12-30",
+    "rate": 1334.8,
+    "date": "2026-12-31",
+    "requested_date": "2026-12-31",
     "source": "한국은행 ECOS 원/미국달러(매매기준율)",
     "source_url": "https://ecos.bok.or.kr/",
     "official": true,
-    "crosscheck": "Yahoo Finance 1,330.55원, 차이 0.17%"
+    "crosscheck": "Yahoo Finance 1,333.61원, 차이 0.09%"
   },
   "crcl_last_alerted_close_date": "2026-12-31",
   "correction_pending": false,
   "errors": [
     "treasury: Treasury curve table could not be parsed",
     "crcl: CRCL cross-source close date mismatch: ChartExchange=2026-12-31 Yahoo=2026-12-30",
-    "tbx: source date regressed 2026-12-30 < 2026-12-31; previous snapshot kept",
-    "fx: 2026-12-31 한국은행 ECOS 원/미국달러 매매기준율 조회 실패"
+    "tbx: source date regressed 2026-12-30 < 2026-12-31; previous snapshot kept"
   ]
 }
