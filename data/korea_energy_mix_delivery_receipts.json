@@ -245,5 +245,22 @@
         "attempts": 1
       }
     ]
+  },
+  "2811b2aa22836e030969cc1bd18e9f018231b3225ac40e3da5ca6a3e06670fce": {
+    "fingerprint": "ee8a20430ab69e270c631449e4157251619a8445a1dc06c69ec0ba86c650a6a8",
+    "event": "12th-plan|fact|0a2ec4d329abb1c8",
+    "level": 1,
+    "complete": false,
+    "parts": [
+      {
+        "status": "sending",
+        "kind": "text",
+        "attempts": 1
+      },
+      {
+        "status": "ready",
+        "kind": "photo"
+      }
+    ]
   }
 }
