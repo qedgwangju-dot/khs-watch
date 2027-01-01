@@ -236,6 +236,7 @@
     "1f9cdaa6fcd4fa343aca",
     "1fc3acaa6c06ef23c5c5",
     "1fe2f35e8f8263f03ba1",
+    "1feea05e4188347083f3",
     "201639e46d5cf83b0a05",
     "202e5be24b2176196487",
     "2033079b5e5edbe01e64",
@@ -1460,6 +1461,7 @@
     "cdda086d20e66f439788",
     "cde15de1be438335b656",
     "ce2fde01d7fac270d842939b",
+    "ce5ae3c2f3f3eeb93980",
     "ce7b7915175b69a1629b",
     "cea7e27d7edea3076917",
     "ceb98ff9f967e0426fca",
@@ -1829,7 +1831,7 @@
       "실패모드·일정 변화"
     ]
   },
-  "last_scan_kst": "2027-01-02T02:50:37+09:00",
+  "last_scan_kst": "2027-01-02T08:00:34+09:00",
   "errors": [],
   "seen_event_keys": [
     "memory:unconfirmed",
@@ -1837,8 +1839,6 @@
     "server:reported:2or4:2029"
   ],
   "observations": [],
-  "fetch_ok": 11,
-  "fetch_errors": [
-    "bing_news \"Apple\" \"NVLink Fusion\": ParseError not well-formed (invalid token): line 1, column 41"
-  ]
+  "fetch_ok": 12,
+  "fetch_errors": []
 }
