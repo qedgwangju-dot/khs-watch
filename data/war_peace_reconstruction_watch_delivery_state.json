@@ -542,6 +542,39 @@
       "chunk_count": 1,
       "confirmed_at_kst": "2027-01-01T23:01:49+09:00",
       "state_applied_at_kst": "2027-01-01T23:01:51+09:00"
+    },
+    "53200112184:1:9bb43dacde2b7d171fab8e3bf8df42af45fa3079554bc6bf0f1c9d31b7854b1d": {
+      "status": "intent",
+      "bot_username": "khs887900887900_bot",
+      "article_ids": [
+        "17966b86fcd47991c0d3",
+        "71d4a45be280db0e1a37",
+        "43fe2ed74e2ff5174518",
+        "66cf4a48efd552720e3d"
+      ],
+      "source_urls": [
+        "https://news.google.com/rss/articles/CBMiakFVX3lxTE1lb2daZktjTzZVVWVfcVoyY0JyMVc1M2R2ckxXanVsbmZKNkdLVEg3N3pvZ3Ixb1EwREVkNXFLajNkcmNfVkZJNUx1N2xLWUdtaFo1TEZxTTR2SlNHRFNkLTBNVVNKbUFQZFE?oc=5",
+        "https://news.google.com/rss/articles/CBMihAFBVV95cUxQMFlGSW9XcWhEUmdpMnpQQzE0NEpJUUNhZnRRTXRjTHhrOFdYOXd2ajlndUNyNTlra3JxQXhpLUNNeFJPSUJHYnB5eXNQWFZmTnZyN25GTWpVZkJ3RG1nd2h3T09oM1lWcFBmQzN1UDA1N0VMQjlHeWZILXR4YUp0am0tRHM?oc=5",
+        "https://www.aljazeera.com/news/2027/1/1/government-accuses-houthis-of-shelling-mosque-in-yemens-taiz?traffic_source=rss",
+        "https://www.fnnews.com/news/202701020452316541"
+      ],
+      "aliases": {},
+      "kind": "war_situation_alert_partial",
+      "source_coverage_complete": false,
+      "incident": null,
+      "ops_warning_at": null,
+      "ops_state": null,
+      "alert_sha256": "9bb43dacde2b7d171fab8e3bf8df42af45fa3079554bc6bf0f1c9d31b7854b1d",
+      "pending_sha256": "d8fb0296ee1aba669c7bae6a02da03aff4957e5cd1d5bdca4600c1467fa330e5",
+      "evidence_sha256": "3453e8055ed85b054d0c27dd9d7ab5cdad6d2a2b4129871103b3ca0649097d07",
+      "chunks": [],
+      "message_ids": [],
+      "target_chat_verified": false,
+      "created_at_kst": "2027-01-02T06:12:34+09:00",
+      "run_id": "53200112184",
+      "run_attempt": "1",
+      "code_sha": "16bdc6b51afc8f01eba0584eb4a8f106de17508b",
+      "chunk_count": 1
     }
   }
 }
