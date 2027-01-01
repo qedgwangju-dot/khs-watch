@@ -161,7 +161,23 @@ def generic_page(row,report,prefix,checkpoint):
 
 def plan_policy_page(row,prefix):
     f=row["_plan_policy"];c=Canvas()
-    if f["kind"]=="schedule":
+    if f["kind"]=="jan-gas":
+        c.title("가스공사 전원믹스 역할 제안")
+        c.txt("2026.12.31 발언 | 정부 미채택",39,TEAL,True)
+        c.flow("제안된 역할 분담",["원전: 기저전원, 출력 조정 제약","재생에너지: 확대, 기상에 따른 변동","가스발전: 빠른 기동·출력 조정으로 보완"])
+        c.rule();c.txt("신규 LNG 발전용량·비중·발주 미확정",35,RED,True)
+        c.flow("다음 확인",["12차 전기본 정부안","가스발전 설비량·유연성 보상","실제 발주·계통 접속"])
+        c.txt("고립계통·전력수요 변동에 대응하자는 정책 건의. 실제 발전량 확대를 보장하지 않음.",30,SUB)
+    elif f["kind"]=="jan-minister":
+        c.title("2027년 전원믹스 추진 방향")
+        c.txt("장관 신년사 | 정부안 미확정",39,TEAL,True)
+        c.flow("실행 방향",["원전·재생에너지 조화","2027년 GW급 해상풍력 착공 추진","변전소 건설기간 단축·민간 활용","정부안 및 프로젝트별 발주 확인"])
+        if f.get("ev_budget_verified"):
+            c.bar("전기차 재정지원 물량(기존 확정 예산)",["2026년","2027년"],[30,43],"만 대",[BLUE,TEAL])
+            c.txt("+13만 대 (+43.3%) | 12월 2일 확정",30,TEAL,True)
+        if f.get("coal_annual_verified"):c.txt("2027년 석탄 7기 폐지 일정 (기존 로드맵)",31,SUB)
+        c.txt("원전 기수·해상풍력 개별 용량·전력망 발주 미확정.",30,SUB)
+    elif f["kind"]=="schedule":
         c.title("12차 전기본 일정 정정")
         c.txt("정부안 목표 | 2027년 1월 초·중순",44,RED,True)
         c.txt("12월 17일 장관 발표 · 이미 공개된 정부안 아님",31,TEAL,True)
@@ -194,7 +210,7 @@ def plan_policy_page(row,prefix):
         c.flow("다음 확인",["정부 로드맵","발전기별 폐지 및 대체전원 확정","입법·재원·실제 발주"])
         c.txt("LNG·양수·ESS 전환 방향과 실제 계약·준공 시점은 별도.",30,SUB)
     c.txt("정책 원문 발표일: "+f["event_day"],25,SUB)
-    return [c.save(str(prefix)+"_1.png",f["kind"] in ("nuclear","coal") or bool(f.get("ranges")))]
+    return [c.save(str(prefix)+"_1.png",f["kind"] in ("nuclear","coal") or bool(f.get("ranges")) or bool(f.get("ev_budget_verified")))]
 
 def render(row,report,prefix,checkpoint):
     prefix=Path(prefix);prefix.parent.mkdir(parents=True,exist_ok=True)

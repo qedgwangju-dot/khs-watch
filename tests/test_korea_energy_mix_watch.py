@@ -903,3 +903,56 @@ def test_actual_plan_release_not_suppressed_by_old_forecast_key():
     assert len(found)==1
     assert semantic_event_key(found[0])=="12th-plan|government-draft|verified-published"
     assert not energy_runner._actual_plan_release("12차 전기본 정부안을 1월 중순 공개한다는 목표","12th-plan|government-draft")
+
+
+def test_jan1_confirmed_minister_mirror_and_gas_proposal_are_distinct():
+    from datetime import datetime
+    e=energy_runner
+    assert e._jan_gas_title("홍의락 가스공사 사장 12차 전기본, 원전·재생에 가스 더한 새 판 짜야")
+    assert e._jan_minister_title("김성환 기후장관 12차 전기본에 재생에너지·원전 조화 해법 담겠다")
+    assert not e._jan_gas_title("12차 전기본 정부안 공개 LNG 신규 계약체결")
+    assert not e._jan_minister_title("김성환 12차 전기본 재생에너지 원전 비중 최종확정")
+    j={"old":{"event":e.JAN_MINISTER_LEGACY_KEY,"level":1,"complete":True,"parts":[{"status":"confirmed","receiver_verified":True},{"status":"confirmed","receiver_verified":True}]}}
+    assert e._confirmed_event(j,e.JAN_MINISTER_LEGACY_KEY)
+    member={"title":"김성환 기후장관 12차 전기본에 재생에너지·원전 조화 해법 담겠다","published":"Fri, 01 Jan 2027 06:00:00 +0900"}
+    assert e._jan_mirror_kind(member,datetime(2027,1,1))=="minister"
+    member["published"]="Mon, 01 Feb 2027 06:00:00 +0900"
+    assert not e._jan_mirror_kind(member,datetime(2027,2,1))
+
+def test_jan1_gas_source_requires_real_proposal_and_event_date(tmp_path,monkeypatch):
+    from datetime import datetime
+    from PIL import Image
+    e=energy_runner
+    gas="홍의락 한국가스공사 사장은 전날 페이스북에서 12차 전기본을 새롭게 설계하자고 제안했다. 원전 경직성과 재생에너지 간헐성, 고립계통 문제를 지적하고 원전은 기저전원, 재생에너지 확대, 가스의 유연성으로 보완하는 역할분담을 강조했다."
+    assert e._jan_gas_core(gas)
+    assert not e._jan_gas_core(gas.replace("전날 페이스북","인터뷰"))
+    assert not e._jan_gas_core(gas.replace("기저전원","전원"))
+    official="한국가스공사 홍의락 사장은 재생에너지 변동에 기민하게 대응해 전력계통 안정을 뒷받침하는 가스 역할을 강조했다."
+    assert e._jan_gas_support(official)
+    def verified(ref,check):
+        body=gas if ref==e.JAN_GAS_REF else official
+        assert check(body)
+        return {"publisher":ref[0],"url":ref[1],"day":ref[2],"official":ref[3],"body":body,"evidence":{"published":ref[2]}}
+    monkeypatch.setattr(e,"_policy_document",verified)
+    rows=e._jan_policy_rows(datetime(2027,1,1),{e.JAN_MINISTER_KEY:1},[],{})
+    assert len(rows)==1 and rows[0]["event_key"]==e.JAN_GAS_KEY
+    assert not rows[0]["official"]
+    report=e._plan_lines(rows[0])
+    assert "2026년 12월 31일" in report and "미확정" in report and "유연성" in report
+    images=e.visual.render(rows[0],report,tmp_path/"gas","정부안")
+    assert images[0]["bars"]==0 and images[0]["flows"]>=1
+    with Image.open(images[0]["path"]) as im:im.verify()
+    assert e._jan_policy_rows(datetime(2027,1,1),{e.JAN_MINISTER_KEY:1,e.JAN_GAS_KEY:1},[],{})==[]
+
+def test_unconfirmed_photo_is_held_without_new_success_state(monkeypatch):
+    e=energy_runner
+    key="12th-plan|fact|ambiguous-old"
+    row={"id":"article","title":"12차 전기본 전력시장 정책 발표","official":False,"event_key":key,"members":[{"id":"article"}]}
+    journal={"old":{"event":key,"level":1,"complete":False,"parts":[{"status":"confirmed"},{"status":"sending"}]}}
+    assert e._ambiguous_event(journal,key,1)
+    monkeypatch.setattr(e,"_delivery_journal",lambda:journal)
+    monkeypatch.setattr(e,"_ORIGINAL_SELECT_NOTIFY",lambda rows,ids,events:([row],{"article"},{key:1}))
+    monkeypatch.setattr(e,"fetch_article_body",lambda *_:(_ for _ in ()).throw(AssertionError("held event must not be fetched")))
+    found,ids,events=e.verify_source_dates_before_notify([row],set(),{})
+    assert found==[] and ids==set() and events=={}
+    assert not e._generic_extract("[인천=뉴시스] 발전소 굴뚝에서 수증기가 뿜어져 나오고 있다.")

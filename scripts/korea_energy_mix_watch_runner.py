@@ -248,7 +248,25 @@ def _known_plan_rows(now,seen,errors):
 
 def _plan_lines(row):
     f=row["_plan_policy"]
-    if f["kind"]=="schedule":
+    if f["kind"]=="jan-gas":
+        lines=[
+            "• 실제 발언: 2026년 12월 31일 홍의락 한국가스공사 사장 공개 글; 아시아경제 보도: 2027년 1월 1일 16:06.",
+            "• 원전은 기저전원, 재생에너지는 확대, 가스발전은 빠른 출력 조절로 두 전원을 보완하자는 제안.",
+            "• 원전 출력조정 제약·재생에너지 변동성과 고립계통 문제를 함께 해결하자는 취지.",
+            "• 신규 LNG 발전용량·발전비중·발주·정부 채택은 확정되지 않음.",
+            "• 다음 확인: 제12차 전기본 정부안의 LNG 설비용량·발전량·유연성 보상 및 석탄 대체전원.",
+        ]
+        if f.get("official_support"):lines.append("• 가스공사 12월 31일 공식자료에서 계통 안정·재생 변동 대응 방향을 추가 확인; 정부 결정 근거는 아님.")
+    elif f["kind"]=="jan-minister":
+        lines=[
+            "• 원전·재생에너지 조화 방향을 12차 전기본에 반영할 계획; 신규 원전 기수·발전비중 미확정.",
+            "• 2027년 GW급 해상풍력 착공 추진, 변전소 건설기간 단축·민간 역량 활용.",
+            "• 2040년 석탄발전 폐지는 기존 로드맵 유지; 개별 발주·전원 인가와 구분.",
+            "• 용인·호남 첨단산업 전력·용수 적기 공급 추진. 다음 확인: 정부안·풍력별 착공·전력망 발주.",
+        ]
+        if f.get("ev_budget_verified"):lines.append("• 전기차 재정지원 30만→43만대 (+13만, +43.3%): 2026년 12월 2일 확정 예산 재확인, 이번 신규 증액 아님.")
+        if f.get("coal_annual_verified"):lines.append("• 2027년 하동·보령·삼천포 석탄 7기 폐지 일정은 12월 30일 정부 자료에서 확인된 기존 일정.")
+    elif f["kind"]=="schedule":
         lines=[
             "• 정정: 12월 17일에 장관이 제시한 것은 2027년 1월 초·중순 정부안 마련 목표이며 당시 정부안이 공개된 것이 아님.",
             "• 정부안 목표일과 실제 공개일은 별개이며 후속 보도를 새 확정 사건으로 계산하지 않음.",
@@ -399,6 +417,166 @@ def _new_plan_rows(members,now,seen,errors):
         rows.append(_policy_row(kind,key,title,stage,category,docs,values))
         print("energy_plan_future_verified=true key="+key)
     return rows
+
+
+# 2027 New Year statements are not an approved government draft. Preserve
+# the actual speech date, publisher date, and confirmed legacy receipt.
+JAN_MINISTER_KEY = "12th-plan|direction|2027-new-year-minister"
+JAN_MINISTER_LEGACY_KEY = "12th-plan|fact|0a2ec4d329abb1c8"
+JAN_GAS_KEY = "12th-plan|gas-flexibility|kogas-role-proposal"
+JAN_GAS_REF = ("아시아경제", "https://view.asiae.co.kr/article/2027010116060036680", "2027-01-01", False)
+JAN_GAS_SUPPORT = (
+    ("한국가스공사 공식 보도자료", "https://www.kogas.or.kr/site/koGas/bbs/View.do?Key=1010202000000&boardIdx=47973&cbIdx=41", "2026-12-31", True),
+    ("가스신문", "https://www.gasnews.com/news/articleView.html?idxno=128422", "2027-01-01", False),
+    ("에너지신문", "https://www.energy-news.co.kr/news/articleView.html?idxno=231099", "2027-01-01", False),
+)
+JAN_MINISTER_REFS = (
+    ("뉴스1", "https://www.news1.kr/economy/trend/6404844", "2027-01-01", False),
+    ("전자신문", "https://www.etnews.com/20261231000168", "2027-01-01", False),
+    ("이데일리", "https://www.edaily.co.kr/News/Read?mediaCodeNo=257&newsId=01531766648593456", "2027-01-01", False),
+    ("헤럴드경제", "https://biz.heraldcorp.com/article/10985832", "2027-01-01", False),
+)
+JAN_BUDGET_REF = ("기후에너지환경부 예산 확정", "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156792068", "2026-12-03", True)
+JAN_COAL_REF = ("기후에너지환경부·고용노동부", "https://m.korea.kr/briefing/pressReleaseView.do?newsId=156796053", "2026-12-30", True)
+
+def _jan_gas_title(title):
+    s=_compact_plan(title)
+    return (("홍의락" in s or "가스공사" in s)
+        and ("12차전기본" in s or "12차전력수급기본계획" in s)
+        and ("가스" in s and any(x in s for x in ("유연성","새판","재생","역할","보완","조합")))
+        and not any(x in s for x in ("정부안공개","최종의결","정부확정","계약체결","입찰공고")))
+
+def _jan_minister_title(title):
+    s=_compact_plan(title)
+    return (any(x in s for x in ("김성환","기후장관","기후부장관"))
+        and ("12차전기본" in s or "12차전력수급기본계획" in s)
+        and ("신년사" in s or ("원전" in s and "재생" in s and "조화" in s))
+        and any(x in s for x in ("담겠","담는다","조화","신년사"))
+        and not any(x in s for x in ("공개했다","확정했다","의결했다","최종확정")))
+
+def _jan_minister_core(body):
+    s=_compact_plan(body)
+    return (all(x in s for x in ("김","장관","신년사","재생에너지","원전","2040년","석탄발전","해상풍력","착공","변전소","민간"))
+        and ("12차전기본" in s or "12차전력수급기본계획" in s)
+        and ("gw" in s or "기가와트" in s)
+        and any(x in s for x in ("건설기간","건설기간을"))
+        and ("조화" in s or "함께활용" in s))
+
+def _jan_gas_core(body):
+    s=_compact_plan(body)
+    return (all(x in s for x in ("홍의락","가스공사","원전","재생에너지","가스","기저전원","유연성","경직성","간헐성","고립계통"))
+        and ("12차전기본" in s or "12차전력수급기본계획" in s)
+        and ("제안" in s or "역할분담" in s)
+        and ("전날페이스북" in s or "지난달31일" in s or "12월31일" in s))
+
+def _jan_gas_support(body):
+    s=_compact_plan(body)
+    return (all(x in s for x in ("홍의락","가스공사","가스","전력"))
+        and any(x in s for x in ("유연","변동","신속","기민"))
+        and any(x in s for x in ("안정","균형","수급")))
+
+def _jan_budget_core(body):
+    s=_compact_plan(body)
+    return all(x in s for x in ("2027년도","국회본회의","확정","전기차","30만대","43만대","2조1403억"))
+
+def _jan_coal_core(body):
+    s=_compact_plan(body)
+    return all(x in s for x in ("석탄발전","고용안정","업무협약","하동","보령","삼천포","7기","2040년","60기"))
+
+def _delivery_journal():
+    import json
+    path=watch.STATE_PATH.parent/"korea_energy_mix_delivery_receipts.json"
+    if not path.exists():return {}
+    j=json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(j,dict):raise ValueError("invalid energy delivery journal")
+    return j
+
+def _confirmed_event(journal,key,level=1):
+    return any(isinstance(x,dict) and x.get("event")==key and int(x.get("level",0))>=level
+        and x.get("complete") and x.get("parts") and all(p.get("status")=="confirmed" and p.get("receiver_verified") for p in x["parts"])
+        for x in journal.values())
+
+def _ambiguous_event(journal,key,level):
+    # A durable sending/uncertain record may mean that Telegram accepted the
+    # photo before the process lost the response. Never regenerate or resend it.
+    return any(isinstance(x,dict) and x.get("event")==key and int(x.get("level",0))==int(level)
+        and not x.get("complete") and any(p.get("status") in ("sending","uncertain") for p in x.get("parts",[]))
+        for x in journal.values())
+
+def _jan_mirror_kind(member,now):
+    from datetime import date
+    title=str(member.get("title",""))
+    stamp=watch.parse_date(str(member.get("published","")))
+    day=stamp.astimezone(watch.KST).date() if stamp else None
+    # Only dedupe mirrors of the current New Year statement in this window.
+    # Future dates and actual government releases stay on existing routes.
+    if _jan_minister_title(title) and day and 0 <= (day-date(2027,1,1)).days <= 4:
+        return "minister"
+    if _jan_gas_title(title) and day and 0 <= (day-date(2027,1,1)).days <= 4:
+        return "gas"
+    return ""
+
+def _jan_policy_rows(now,seen,errors,journal):
+    from datetime import date
+    if not 0 <= (now.date()-date(2027,1,1)).days <= PLAN_RECOVERY_DAYS:return []
+    rows=[]
+    # Historical Jan 1 report already reached the configured chat. Reprints
+    # are not a new event and we do not rewrite the old delivery state.
+    minister_done=(int(seen.get(JAN_MINISTER_KEY,0))>=1 or _confirmed_event(journal,JAN_MINISTER_KEY)
+        or _confirmed_event(journal,JAN_MINISTER_LEGACY_KEY))
+    if minister_done:print("energy_jan_minister_already_delivered=true")
+    else:
+        docs=[]
+        for ref in JAN_MINISTER_REFS:
+            try:docs.append(_policy_document(ref,_jan_minister_core))
+            except Exception as exc:print("energy_jan_minister_source_unavailable="+ref[0]+":"+type(exc).__name__)
+            if len({d["publisher"] for d in docs})>=2:break
+        if len({d["publisher"] for d in docs})>=2:
+            facts={"event_day":"2027-01-01"}
+            try:
+                docs.append(_policy_document(JAN_BUDGET_REF,_jan_budget_core))
+                facts["ev_budget_verified"]=True
+            except Exception as exc:errors.append("전기차 기존 예산 원문 미확인: "+type(exc).__name__)
+            try:
+                docs.append(_policy_document(JAN_COAL_REF,_jan_coal_core))
+                facts["coal_annual_verified"]=True
+            except Exception as exc:errors.append("석탄 연간 폐지 일정 원문 미확인: "+type(exc).__name__)
+            rows.append(_policy_row("jan-minister",JAN_MINISTER_KEY,"기후부 2027년 전원믹스·실행 방향",
+                "장관 신년사·추진 계획 (정부안 미확정)","전원믹스·전력망",docs,facts))
+            # Official budget/coal references corroborate historical context,
+            # not the minister's New Year speech itself.
+            rows[-1]["official"]=False
+            rows[-1]["members"]=[dict(rows[-1])]
+        else:
+            errors.append("기후부 신년사 원문 교차확인 부족")
+    if int(seen.get(JAN_GAS_KEY,0))>=1 or _confirmed_event(journal,JAN_GAS_KEY):
+        return rows
+    try:
+        primary=_policy_document(JAN_GAS_REF,_jan_gas_core)
+        docs=[primary]; official_support=False
+        for ref in JAN_GAS_SUPPORT:
+            try:
+                d=_policy_document(ref,_jan_gas_support)
+                docs.append(d)
+                official_support=official_support or d["official"]
+                if official_support:break
+            except Exception as exc:
+                print("energy_jan_gas_support_unavailable="+ref[0]+":"+type(exc).__name__)
+        if len(docs)<2:
+            raise ValueError("independent corroboration missing")
+        facts={"event_day":"2026-12-31","official_support":official_support}
+        row=_policy_row("jan-gas",JAN_GAS_KEY,"한국가스공사, 원전·재생·가스 역할 재설계 제안",
+            "공기업 사장 정책 건의 (정부 미채택)","가스발전·전원믹스",docs,facts)
+        # The official KOGAS statement supports the general flexibility
+        # position; it is not the government's 12th-plan decision.
+        row["official"]=False;row["members"]=[dict(row)]
+        rows.append(row)
+        print("energy_jan_gas_verified=true actual_event=2026-12-31")
+    except Exception as exc:
+        errors.append("가스공사 12차 전기본 제안 원문/교차검증 보류: "+type(exc).__name__)
+        print("energy_jan_gas_held=true")
+    return rows
+
 
 def _president_nuclear_headline(title: str) -> bool:
     import unicodedata
@@ -860,6 +1038,8 @@ def _generic_extract(body: str) -> list[str]:
     scored: list[tuple[int, int, str]] = []
     for idx, sentence in enumerate(_sentences(body)):
         lower = sentence.lower()
+        if any(x in lower for x in ("사진설명","사진 제공","사진=연합뉴스","기념촬영","굴뚝에서 수증기","수증기가 뿜어","무단전재","많이 본 뉴스")):
+            continue
         # Unrelated headlines, timestamps and numeric recommendations are not
         # policy evidence. Require an energy-domain term before scoring numbers.
         if not any(k in lower for k in ("전력","원전","원자력","재생에너지","태양광","풍력","석탄","lng","가스발전","발전소","계통","송전","변전","ess","전기본","전원믹스")):
@@ -1207,7 +1387,14 @@ def verify_source_dates_before_notify(
     """원문이 오래된 자료인 경우 Google News 재색인만으로 새 알림을 보내지 않는다."""
     notify, next_ids, next_events = _ORIGINAL_SELECT_NOTIFY(rows, seen_ids, seen_events)
     checked: list[dict[str, Any]] = []
+    journal=_delivery_journal()
     for row in notify:
+        key=str(row.get("event_key",""))
+        if _ambiguous_event(journal,key,semantic_event_level(row)):
+            _restore_unsent_event(row,seen_ids,seen_events,next_ids,next_events)
+            if _PRESIDENT_SOURCE_ERRORS is not None:_PRESIDENT_SOURCE_ERRORS.append("텔레그램 응답 미확인, 자동 재전송 보류: "+key)
+            print("energy_pending_receipt_quarantined=true event="+key)
+            continue
         if row.get("_solar_facts") or row.get("_plan_policy"):
             checked.append(row)
             continue
@@ -1291,6 +1478,12 @@ def verify_source_dates_before_notify(
                 f"energy_original_stale_suppressed=true key={row.get('event_key', '')} "
                 f"published={original_korean_date(evidence.get('published', ''))}"
             )
+            continue
+        # A generic headline or photo caption cannot establish a policy change.
+        if key.startswith("12th-plan|fact|") and (error or not evidence.get("published") or not _generic_extract(body)):
+            _restore_unsent_event(row,seen_ids,seen_events,next_ids,next_events)
+            if _PRESIDENT_SOURCE_ERRORS is not None:_PRESIDENT_SOURCE_ERRORS.append("전기본 원문 핵심사실 검증 보류: "+str(row.get("title",""))[:100])
+            print("energy_generic_original_held=true key="+key)
             continue
         checked_row = row.copy()
         checked_row["_timeline_evidence"] = evidence
@@ -1466,12 +1659,14 @@ def collect_with_verified_aidc_reference() -> tuple[list[dict[str, Any]], list[s
     # Targeted auctions must never escape the official-source gate via the old
     # RSS route. Preserve other members of a collapsed renewable-energy event.
     kept=[]; plan_candidates=[]
+    local_now=now.astimezone(watch.KST)
     for item in rows:
         members=item.get("members") or [item]
         remaining=[]
         for m in members:
             title=str(m.get("title",""))
             if solar.auction_title(title):continue
+            if _jan_mirror_kind(m,local_now):continue
             key=semantic_event_key(m)
             if _plan_candidate(title) or (key in ("12th-plan|government-draft","12th-plan|final") and ("전기본" in title or "전력수급기본계획" in title)):
                 plan_candidates.append(m);continue
@@ -1483,7 +1678,9 @@ def collect_with_verified_aidc_reference() -> tuple[list[dict[str, Any]], list[s
     prior=watch.load_state().get("seen_events",{})
     plan_rows=_known_plan_rows(now.astimezone(watch.KST),prior,errors)
     plan_rows.extend(_new_plan_rows(plan_candidates,now.astimezone(watch.KST),prior,errors))
-    rows = plan_rows + solar_rows + kept
+    journal=_delivery_journal()
+    jan_rows=_jan_policy_rows(local_now,prior,errors,journal)
+    rows = jan_rows + plan_rows + solar_rows + kept
     return rows, errors
 
 
