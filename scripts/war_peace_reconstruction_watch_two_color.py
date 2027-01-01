@@ -787,6 +787,21 @@ def _iran_nuclear_cooperation_background(stage, row):
                               title[background.end():]))
 
 
+def _oil_price_with_unverified_attack_rumor(row):
+    """A price headline and an unverified rumor do not establish an attack."""
+    if row.get('body_verified') is not False:
+        return False
+    title = str(row.get('title_original') or row.get('title_ko') or '')
+    rumor = r'(?:공습|공격|폭격)설'
+    if not (re.search(rumor, title) and re.search(
+            r'유가.{0,24}(?:재돌파|돌파|급등|상승|급락|하락)', title)):
+        return False
+    remaining = re.sub(rumor, '', title)
+    return not re.search(
+        r'공습|공격|폭격|포격|피격|타격|미사일|드론\s*(?:발사|공격)|'
+        r'기뢰\s*(?:충돌|폭발)|폭발|침몰|봉쇄|제재|결렬|압박', remaining)
+
+
 def _market_attention_comparison(stage, row):
     """A verified market-impact comparison does not report a new attack."""
     if not row.get('body_verified'):
@@ -804,6 +819,8 @@ def direction(stage, row):
     color = stage.final_color(row)
     title = stage._headline(row)
     tags = {str(tag).strip() for tag in row.get('tags', [])}
+    if _oil_price_with_unverified_attack_rumor(row):
+        return None
     if _iran_nuclear_cooperation_background(stage, row):
         return None
     if (_negated_russian_talks_sign(stage, row) or _iran_identity_interview(stage, row)
@@ -1139,6 +1156,38 @@ def _qualify_risk_tag(stage, row, block):
             if (' KST' in line or line.lstrip().startswith('└')) else line for line in block]
 
 
+def _source_faithful_bookend_headline(row):
+    # The publisher uses "bookends" for attacks on either side of ceasefires.
+    # The stored Korean translation incorrectly reads it as making a booking.
+    original = ' '.join(str(row.get('title_original') or '').split())
+    if re.fullmatch(r'Russia bookends ceasefires with attacks so Ukraine gets no respite[.!]?', original, re.I):
+        return '러시아, 휴전 앞뒤로 공격…우크라이나에 쉴 틈 없어'
+    return None
+
+
+_FOREIGN_AMOUNT = re.compile(
+    r'(?<![0-9A-Za-z_.,])(?:'
+    r'\d+(?:,\d{3})*(?:\.\d+)?\s*(?:(?:조|억|만|천|million|billion|trillion)\s*)?'
+    r'(?:미국\s*달러|달러|유로|위안|파운드|엔화|USD|EUR|JPY|CNY|GBP)'
+    r'|(?:US\$|\$|€|£|¥|USD\s*|EUR\s*|JPY\s*|CNY\s*|GBP\s*)'
+    r'\d+(?:,\d{3})*(?:\.\d+)?)(?:선(?=$|[\s.,…!?]|[을를은는이가의에]))?(?![A-Za-z0-9])', re.I)
+_FX_UNAVAILABLE = ' (원화 환산 확인 불가)'
+
+
+def _mark_unconverted_currency(text):
+    # This presentation has no verified FX operands. Keep source amounts and
+    # annotate the limitation. Never modify HTML attributes or linked URLs.
+    parts = re.split(r'(<[^>]+>)', text)
+    for i, part in enumerate(parts):
+        if i % 2:
+            continue
+        def mark(match):
+            suffix = part[match.end():]
+            return match.group() if suffix.startswith(_FX_UNAVAILABLE) else match.group() + _FX_UNAVAILABLE
+        parts[i] = _FOREIGN_AMOUNT.sub(mark, part)
+    return ''.join(parts)
+
+
 def project(stage, semantic_text, semantic_evidence, proof, snapshot):
     """Deterministic presentation of already selected and verified sources."""
     receipt = copy.deepcopy(semantic_evidence)
@@ -1170,6 +1219,9 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
         if len(candidates) != 1 or candidates[0]['id'] in matched:
             _fail('source not uniquely matched')
         row = candidates[0]
+        corrected = _source_faithful_bookend_headline(row)
+        if corrected:
+            block[1] = row['title_ko'] = corrected
         matched.append(row['id'])
         color = direction(stage, row)
         swap_ceasefire = color == 'green' and _verified_prisoner_swap_ceasefire_report(row)
@@ -1241,6 +1293,7 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
         estonian_blockade = _conditional_estonian_blockade_reference(stage, row)
         economic_route = _economic_route_reference(stage, row)
         market_comparison = _market_attention_comparison(stage, row)
+        oil_rumor = _oil_price_with_unverified_attack_rumor(row)
         unexplained_crash = _unattributed_aircraft_crash(stage, row)
         conditional_g20 = _conditional_g20_summit_outlook(stage, row)
         g20_meeting_outlook = _g20_bilateral_meeting_outlook(stage, row)
@@ -1387,7 +1440,8 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
             background_reference |= context
             # The upstream section also contains neutral war reporting. Only
             # describe a reference as market news when its kind supports that.
-            market_kind = 'market_effect' if market_comparison else stage.non_military_kind(row)
+            market_kind = ('oil_market' if oil_rumor else
+                           'market_effect' if market_comparison else stage.non_military_kind(row))
             if not context and market_kind not in {'oil_market', 'commodity_market', 'market_reaction', 'market_effect'}:
                 general_reference = True
                 row['tags'] = ['참고 보도' if tag == '확전' else tag for tag in row.get('tags', [])]
@@ -1401,7 +1455,13 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
             civilian_livelihood_reference |= civilian_livelihood
             economic_route_reference |= economic_route
             statement_or_interview_reference |= negated_talks_sign or identity_interview or north_korea_outlook
-            if market_comparison:
+            if oil_rumor:
+                label = '유가 · 공습설 관련 보도'
+                row['non_military_kind'] = 'oil_market'
+                row['tags'] = ['유가·공습설 보도']
+                block = [line.replace(' · 공격·타격 관련 · ', ' · 유가·공습설 보도 · ')
+                         .replace(' · 확전 · ', ' · 유가·공습설 보도 · ') for line in block]
+            elif market_comparison:
                 label = '시장 영향 평가'
                 row['non_military_kind'] = 'market_effect'
                 row['tags'] = [label if tag in ('확전', '공격·타격 관련') else tag
@@ -1554,7 +1614,7 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
     if tail:
         output += [tail, '']
     output += [_summary(colors, background_reference, general_reference)]
-    text = '\n'.join(output).strip() + '\n'
+    text = _mark_unconverted_currency('\n'.join(output).strip() + '\n')
     visible = html.unescape(re.sub(r'<[^>]+>', '', text))
     if len(visible.encode('utf-16-le')) // 2 > 4000:
         _fail('final display exceeds existing message budget')

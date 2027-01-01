@@ -18,6 +18,24 @@ import war_peace_reconstruction_watch_two_color as presentation
 import war_peace_reconstruction_watch_oct04_guard as quality_guard
 
 
+class UnverifiedOilRumorTests(unittest.TestCase):
+    def test_run1171_oil_price_and_rumor_are_reference(self):
+        row = {'title_original': '홍해 기뢰 공포·이란 공습설…유가 90달러 재돌파 - OBC 뉴스',
+               'body_verified': False, 'classification_color': 'red',
+               'tags': ['공격·타격 관련']}
+        self.assertTrue(presentation._oil_price_with_unverified_attack_rumor(row))
+        self.assertIsNone(presentation.direction(stage, row))
+
+    def test_separate_action_and_verified_body_are_not_suppressed(self):
+        title = '이란 공습설…유가 90달러 재돌파'
+        self.assertFalse(presentation._oil_price_with_unverified_attack_rumor(
+            {'title_original': title, 'body_verified': True}))
+        self.assertFalse(presentation._oil_price_with_unverified_attack_rumor(
+            {'title_original': '미국 공습 감행…' + title, 'body_verified': False}))
+        self.assertFalse(presentation._oil_price_with_unverified_attack_rumor(
+            {'title_original': '이란 공습설…유조선 기뢰 충돌…유가 급등', 'body_verified': False}))
+
+
 class VerifiedLaunchTests(unittest.TestCase):
     original = 'Russia launches ballistic missiles at Kyiv shortly after Christmas ceasefire ends'
 
@@ -302,8 +320,8 @@ class TwoColorTests(unittest.TestCase):
         self.assertIn('<b>시장 참고</b>', text)
         for row in semantic['articles']:
             if row.get('rendered'):
-                self.assertIn(html.escape(row['title_original']), text)
-        self.assertIn('4115달러선', text)
+                self.assertIn(html.escape(row['title_original']), text.replace(' (원화 환산 확인 불가)', ''))
+        self.assertIn('4115달러선 (원화 환산 확인 불가)', text)
         self.assertIn('21일 푸틴에 전달', text)
         self.assertEqual(text.count('제목 기준·본문 미확인'), 4)
         self.assertIn('🔴 [신규] <b>1.', text)

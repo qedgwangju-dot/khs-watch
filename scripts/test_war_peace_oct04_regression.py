@@ -1314,4 +1314,23 @@ check('run1165-verified-iran-scope', integrity.topic_label(iran_title) == '이�
 check('run1165-explicit-hormuz-preserved',
       not integrity._title_only_iran_without_hormuz(row('이란 호르무즈 항로 보도')))
 
+# Run 1171 displayed a booking mistranslation and an unconverted dollar amount.
+import war_peace_reconstruction_watch_two_color as presentation
+bookend = {'title_original': 'Russia bookends ceasefires with attacks so Ukraine gets no respite',
+           'title_ko': '러시아는 공격으로 휴전을 예약하여 우크라이나는 휴식을 취할 수 없습니다'}
+check('run1171-bookend-translation', presentation._source_faithful_bookend_headline(bookend)
+      == '러시아, 휴전 앞뒤로 공격…우크라이나에 쉴 틈 없어')
+check('run1171-unrelated-title-unchanged', presentation._source_faithful_bookend_headline(
+      {'title_original': 'Russia and Ukraine discuss ceasefires'}) is None)
+check('run1171-dollar-unconverted', presentation._mark_unconverted_currency(
+      '홍해 기뢰 공포·이란 공습설…유가 90달러 재돌파')
+      == '홍해 기뢰 공포·이란 공습설…유가 90달러 (원화 환산 확인 불가) 재돌파')
+check('run1171-fx-idempotent', presentation._mark_unconverted_currency(
+      '90달러 (원화 환산 확인 불가)') == '90달러 (원화 환산 확인 불가)')
+check('run1171-fx-link-and-won-unchanged', presentation._mark_unconverted_currency(
+      '<a href="https://example.test/$90">1,000원</a>')
+      == '<a href="https://example.test/$90">1,000원</a>')
+check('run1171-fx-symbol', presentation._mark_unconverted_currency('$90 / 15 EUR')
+      == '$90 (원화 환산 확인 불가) / 15 EUR (원화 환산 확인 불가)')
+
 print("WAR_PEACE_OCT04_REGRESSION_OK")
