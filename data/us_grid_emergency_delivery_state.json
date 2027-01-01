@@ -2,9 +2,10 @@
   "cutover_utc": "2026-12-13T04:46:20+00:00",
   "last_complete_scan": "2026-12-15T06:48:51+00:00",
   "last_scan": {
-    "at_utc": "2027-01-01T04:01:11+00:00",
+    "at_utc": "2027-01-01T08:36:10+00:00",
     "event_count": 30,
     "source_errors": [
+      "DOE list https://www.energy.gov/ceser/2027-doe-202c-orders: HTTPError",
       "DOE detail https://www.energy.gov/ceser/federal-power-act-section-202c-virgin-islands-water-and-power-authority-viwapa-order-no-202: order recipient unrecognized",
       "DOE detail https://www.energy.gov/ceser/federal-power-act-section-202c-tva-order-no-202-26-55: order recipient unrecognized"
     ],
@@ -60,7 +61,6 @@
   ],
   "legacy_state_blob": "fbfd364d5d1265b9b8a37a0c06904da42be1acb0",
   "prior_active_unverified": [
-    "doe:202-26-25B",
     "doe:202-26-51",
     "doe:202-26-53"
   ],
