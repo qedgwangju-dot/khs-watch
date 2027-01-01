@@ -1,9 +1,9 @@
 {
   "initialized": true,
   "version": 5,
-  "dataset_updated": "Dec 31, 2026",
-  "source_hash": "b5fe97eb2464a4ad00135d00081c697976a4e7097d5a0507dc8645398285bdab",
-  "snapshot_hash": "658454f8cfbce50a4e69433f15072ac56505c5c3f86911c0eed8db3fcc66d72e",
+  "dataset_updated": "Jan 01, 2027",
+  "source_hash": "a94e0f7269d4579dd0e819f13ad96f8c778306bd6043e8fa29df088dc772fdd1",
+  "snapshot_hash": "90fae4783d57678f330f8295007bdef7ba7dca3a2581f29ac42d62d704f098c0",
   "projects": [
     {
       "name": "Microsoft Fairwater Wisconsin",
@@ -378,13 +378,13 @@
         "investors": {}
       },
       "current_mw": 0.0,
-      "planned_mw": 857.0,
+      "planned_mw": 753.0,
       "progress": 0.0,
       "completion_date": "2028-12-31",
       "completion": "2028.4Q",
       "stage": "지붕·외피 공사",
       "risk": false,
-      "source_status": "Steel framing and roofing is underway for Building 1.",
+      "source_status": "Building 1 is almost fully roofed: the eastern half was roofed by July 2026 and only the southwest corner of the western half remains. Equipment rows are visible alongside the building. The pad for Building 2 to the north is graded, and its first structure is visible. Site not yet operational.",
       "mw_quality": "미래 계획 IT전력·현재 추정 0MW",
       "energy_site": "SB Energy가 신규 발전 + 저장설비를 건설해 캠퍼스 전력의 대부분 공급 · 구체 발전원 구성은 미공개",
       "energy_future": "1.2GW 초기 임대와 함께 에너지 인프라를 SB Energy가 개발·운영",
@@ -455,12 +455,14 @@
       "company_issues": []
     }
   ],
-  "last_changes": [],
+  "last_changes": [
+    "Stargate Milam (TX) 최종 계획 IT전력 ↓ 감소 -104MW (-12.1%) · 857→753MW (실제 증설 완료 아님)"
+  ],
   "source_errors": [],
-  "updated_at_utc": "2027-01-01T01:03:14+00:00",
+  "updated_at_utc": "2027-01-01T03:59:31+00:00",
   "dataset_dates": {
-    "metadata": "Dec 31, 2026",
-    "timeline": "Dec 31, 2026"
+    "metadata": "Jan 01, 2027",
+    "timeline": "Jan 01, 2027"
   },
   "alert_reference_projects": [
     {
@@ -836,13 +838,13 @@
         "investors": {}
       },
       "current_mw": 0.0,
-      "planned_mw": 857.0,
+      "planned_mw": 753.0,
       "progress": 0.0,
       "completion_date": "2028-12-31",
       "completion": "2028.4Q",
       "stage": "지붕·외피 공사",
       "risk": false,
-      "source_status": "Steel framing and roofing is underway for Building 1.",
+      "source_status": "Building 1 is almost fully roofed: the eastern half was roofed by July 2026 and only the southwest corner of the western half remains. Equipment rows are visible alongside the building. The pad for Building 2 to the north is graded, and its first structure is visible. Site not yet operational.",
       "mw_quality": "미래 계획 IT전력·현재 추정 0MW",
       "energy_site": "SB Energy가 신규 발전 + 저장설비를 건설해 캠퍼스 전력의 대부분 공급 · 구체 발전원 구성은 미공개",
       "energy_future": "1.2GW 초기 임대와 함께 에너지 인프라를 SB Energy가 개발·운영",
@@ -914,11 +916,25 @@
     }
   ],
   "last_reported_changes": [
-    "QTS Cedar Rapids (IA) 현재 추정 IT전력 ↑ 증가 +448MW (기존 0MW·증감률 미산출) · 0→448MW (Epoch 추정·실제 공급 증가 아님)",
-    "QTS Cedar Rapids (IA) Epoch 추정 IT전력 비율 ↑ 증가 +39.5%p · 0.0%→39.5%",
-    "QTS Cedar Rapids (IA) 공정 진전 시운전·내부설비→부분 가동·가동 확대",
-    "QTS Cedar Rapids (IA) MW 품질 미래 계획 IT전력·현재 추정 0MW→현재 추정 IT전력·부분 가동/건설 병행"
+    "Stargate Milam (TX) 최종 계획 IT전력 ↓ 감소 -104MW (-12.1%) · 857→753MW (실제 증설 완료 아님)"
   ],
-  "last_check_status": "no_meaningful_change",
-  "last_checked_at_utc": "2027-01-01T01:03:14+00:00"
+  "last_check_status": "new_change",
+  "last_checked_at_utc": "2027-01-01T03:59:31+00:00",
+  "image_delivery_receipt": {
+    "event_id": "a61b40294ee75a4ae113a12044496bf5725c4b9f9741bdfe09022e1d4a0c3a45",
+    "status": "confirmed",
+    "method": "sendMediaGroup",
+    "message_ids": [
+      401,
+      402,
+      403,
+      404,
+      405
+    ],
+    "page_count": 5,
+    "destination_verified": true,
+    "all_pages_accepted": true,
+    "confirmed_at_utc": "2027-01-01T04:00:39+00:00",
+    "run_id": "53084793710"
+  }
 }
