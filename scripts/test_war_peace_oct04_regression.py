@@ -1309,6 +1309,7 @@ check('run1165-proposal-preserved', not integrity._meeting_attention_headline('�
 # A verified publisher does not establish a Hormuz subject in this headline.
 iran_title = row('트럼프 "이란 추가 공습 임박 안해"…군사행동 여지는 남겨', source='파이낸셜뉴스')
 iran_title['body_verified'] = True
+iran_title['article_text'] = '이란에 대한 추가 공습 여부를 아직 결정하지 않았다는 발언.'
 check('run1165-verified-iran-scope', integrity.topic_label(iran_title) == '이란')
 check('run1165-explicit-hormuz-preserved',
       not integrity._title_only_iran_without_hormuz(row('이란 호르무즈 항로 보도')))
