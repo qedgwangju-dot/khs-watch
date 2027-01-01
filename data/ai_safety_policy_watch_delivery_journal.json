@@ -664,6 +664,22 @@
       "expected_chunks": 2,
       "id": "52963403144:1",
       "status": "confirmed"
+    },
+    {
+      "confirmed_chunks": 0,
+      "created_at": "2027-01-01T00:03:24.637345+00:00",
+      "events": [
+        {
+          "category": "AI 사이버방어 수요·취약점·공급망 운영 변화",
+          "entity": "NIST·NVD",
+          "key": "stage:cyber_market:nvd_month_2026-12",
+          "title": "2026-12 NVD 월간 공개 취약점 집계",
+          "url": "https://services.nvd.nist.gov/rest/json/cves/2.0?pubStartDate=2026-12-01T00%3A00%3A00.000Z&pubEndDate=2026-12-31T23%3A59%3A59.999Z&resultsPerPage=1&noRejected"
+        }
+      ],
+      "expected_chunks": 2,
+      "id": "53059028818:1",
+      "status": "in_flight"
     }
   ],
   "version": 1
