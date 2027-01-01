@@ -2,7 +2,7 @@
   "initialized": true,
   "version": 5,
   "dataset_updated": "Jan 01, 2027",
-  "source_hash": "a94e0f7269d4579dd0e819f13ad96f8c778306bd6043e8fa29df088dc772fdd1",
+  "source_hash": "ef987ff5aea6e200d242968ed8901b1a1bc195d8c40895c86b9a86892f0a35d2",
   "snapshot_hash": "90fae4783d57678f330f8295007bdef7ba7dca3a2581f29ac42d62d704f098c0",
   "projects": [
     {
@@ -455,11 +455,9 @@
       "company_issues": []
     }
   ],
-  "last_changes": [
-    "Stargate Milam (TX) 최종 계획 IT전력 ↓ 감소 -104MW (-12.1%) · 857→753MW (실제 증설 완료 아님)"
-  ],
+  "last_changes": [],
   "source_errors": [],
-  "updated_at_utc": "2027-01-01T03:59:31+00:00",
+  "updated_at_utc": "2027-01-01T08:34:59+00:00",
   "dataset_dates": {
     "metadata": "Jan 01, 2027",
     "timeline": "Jan 01, 2027"
@@ -918,8 +916,8 @@
   "last_reported_changes": [
     "Stargate Milam (TX) 최종 계획 IT전력 ↓ 감소 -104MW (-12.1%) · 857→753MW (실제 증설 완료 아님)"
   ],
-  "last_check_status": "new_change",
-  "last_checked_at_utc": "2027-01-01T03:59:31+00:00",
+  "last_check_status": "no_meaningful_change",
+  "last_checked_at_utc": "2027-01-01T08:34:59+00:00",
   "image_delivery_receipt": {
     "event_id": "a61b40294ee75a4ae113a12044496bf5725c4b9f9741bdfe09022e1d4a0c3a45",
     "status": "confirmed",
