@@ -1296,4 +1296,14 @@ check("run1159-plan-still-planned", integrity._attack_plan_status("공습 추진
 check("run1159-review-denial", integrity._attack_plan_status("공습 검토 부인") == "denied")
 check("run1159-review-held", integrity._attack_plan_status("공습 검토 후 보류") == "held")
 
+# Run 1165 reported attention to a meeting, not completed contact.
+import war_peace_reconstruction_watch_integrity as integrity
+attention = row('트럼프 “이란 공습 임박한 것 없어”…참모진 이견 속 3일 테헤란 5개국 회담 주목 - www.dt.co.kr',
+                source='www.dt.co.kr')
+check('run1165-attention-kind', integrity.non_military_kind(attention) == 'diplomatic_analysis')
+check('run1165-attention-topic', integrity.topic_label(attention) == '외교 · 회담 주목 보도')
+check('run1165-attention-label', integrity._headline_event_label(attention, 'diplomatic_analysis') == '회담 주목 보도')
+check('run1165-completed-contact-preserved', not integrity._meeting_attention_headline('미국 이란 회담 열려…다음 회담 주목'))
+check('run1165-proposal-preserved', not integrity._meeting_attention_headline('미국 이란 회담 개최 추진'))
+
 print("WAR_PEACE_OCT04_REGRESSION_OK")
