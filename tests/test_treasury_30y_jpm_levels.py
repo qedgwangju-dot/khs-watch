@@ -13,6 +13,13 @@ import treasury_30y_jpm_threshold_watch as watch  # noqa: E402
 import treasury_positioning_watch as weekly  # noqa: E402
 
 
+@pytest.fixture(autouse=True)
+def no_live_context_in_offline_tests(monkeypatch,tmp_path):
+    monkeypatch.setattr(watch,"collect_context",lambda *a:{})
+    monkeypatch.setattr(watch,"OUT",tmp_path)
+
+PNG_FIXTURE=b"\x89PNG\r\n\x1a\nmock"
+
 def test_bp_exact_and_float_precision():
     assert watch.bp_from_percent("5.59") == 559
     assert watch.bp_from_percent(5.78) == 578
@@ -289,12 +296,15 @@ def test_delivery_response_checks_verified_numeric_chat(monkeypatch, configured_
     replies = [
         response({"ok": True, "result": {"username": watch.ROUTE}}),
         response({"ok": True, "result": {"id": 1234, "username": "verified_test_chat"}}),
-        response({"ok": True, "result": {"message_id": 12, "chat": {"id": 1234}}}),
+        response({"ok": True, "result": {"message_id": 12, "chat": {"id": 1234}, "photo":[{"file_id":"mock"}]}}),
     ]
     with patch.object(watch.urllib.request, "urlopen", side_effect=replies) as request:
-        assert watch.send_telegram("test", before_send=before) == 12
+        assert watch.send_telegram("test", before_send=before,photo=PNG_FIXTURE) == 12
         before.assert_called_once()
-        assert b"chat_id=1234" in request.call_args.args[0].data
+        req=request.call_args.args[0]
+        assert req.full_url.endswith("/sendPhoto")
+        assert b'name="chat_id"\r\n\r\n1234' in req.data
+        assert b'filename="treasury30y.png"' in req.data
 
 
 def test_delivery_response_mismatch_or_timeout_leaves_intent_unconfirmed(monkeypatch):
@@ -305,7 +315,8 @@ def test_delivery_response_mismatch_or_timeout_leaves_intent_unconfirmed(monkeyp
     def response(value):
         return io.BytesIO(json.dumps(value).encode())
     for outcome in (
-        response({"ok": True, "result": {"message_id": 12, "chat": {"id": 9999}}}),
+        response({"ok": True, "result": {"message_id": 12, "chat": {"id": 9999}, "photo":[{"file_id":"mock"}]}}),
+        response({"ok": True, "result": {"message_id": 12, "chat": {"id": 1234}}}),
         TimeoutError("private URL must not be logged"),
     ):
         before = Mock()
@@ -315,7 +326,7 @@ def test_delivery_response_mismatch_or_timeout_leaves_intent_unconfirmed(monkeyp
             outcome,
         ]):
             with pytest.raises(RuntimeError, match="unconfirmed|unknown"):
-                watch.send_telegram("test", before_send=before)
+                watch.send_telegram("test", before_send=before,photo=PNG_FIXTURE)
         before.assert_called_once()
 
 
@@ -331,7 +342,8 @@ def test_durable_intent_is_recorded_before_send_and_success_clears_it(tmp_path, 
         assert state["last_processed_date"] == "2026-10-07"
         watch.save_state(dict(state, pending_delivery=event))
 
-    def deliver(report, before_send=None):
+    def deliver(report, before_send=None, *, photo=None):
+        assert photo.startswith(b"\x89PNG")
         before_send()
         assert json.loads(state_path.read_text())["pending_delivery"]["date"] == "2026-10-08"
         return 12
@@ -347,4 +359,53 @@ def test_durable_intent_is_recorded_before_send_and_success_clears_it(tmp_path, 
     saved = json.loads(state_path.read_text())
     assert saved["last_processed_date"] == "2026-10-08"
     assert saved["last_message_id"] == 12
+    assert saved["last_delivery_format"] == "photo" and saved["last_photo_verified"] is True
     assert "pending_delivery" not in saved
+
+
+@pytest.mark.parametrize("history,events,context",[
+    ([("2026-12-30",547),("2026-12-31",559)],[("상향",559)],{"nominal":[[483,506,547],[498,521,559]],"real30":[331,340]}),
+    ([("2026-12-30",528),("2026-12-31",514)],[("하향",525),("하향",515)],{"nominal":[[483,506,528],[478,492,514]],"real30":[331,325]}),
+    ([("2026-12-30",553),("2026-12-31",605)],[("상향",559),("상향",578),("상향",600)],{}),
+])
+def test_png_actual_and_scenarios(history,events,context):
+    import io
+    from PIL import Image
+    from treasury_30y_jpm_chart import render_png
+    png=render_png(history,events,context)
+    im=Image.open(io.BytesIO(png))
+    assert im.size==(1200,1780)
+    im.verify()
+    assert len(png)>10000
+    (prev,p),(date,v)=history
+    caption=watch.photo_caption(date,v,prev,p,events,"https://home.treasury.gov/",context)
+    assert f"{v-p:+d}bp" in caption
+    assert "자동 교체 기준 아님" in caption and "100계약→80계약" in caption
+    if "real30" in context and v==559:
+        assert "명목 +12bp = 실질 +9bp + 물가 보상 +3bp" in caption
+        assert "30년−2년 +64→+61bp" in caption
+    if not context:
+        assert "미확인" in caption
+
+
+def test_bad_context_and_photo_never_sent(monkeypatch):
+    from treasury_30y_jpm_chart import render_png
+    with pytest.raises(ValueError,match="context mismatch"):
+        render_png([("2026-12-30",547),("2026-12-31",559)],[("상향",559)],{"nominal":[[483,506,548],[498,521,559]]})
+    with patch.object(watch.urllib.request,"urlopen",side_effect=AssertionError("No attempted send")):
+        with pytest.raises(RuntimeError,match="Valid PNG required"):
+            watch.send_telegram("test")
+
+
+def test_repeated_actual_crossing_preview_no_resend(tmp_path,monkeypatch):
+    initial=watch.initial_state("2026-12-31",559)
+    initial["last_sent_event"]={"date":"2026-12-31","direction_and_levels":[["상향",559]]}
+    initial["last_message_id"]=99
+    state=tmp_path/"state.json"; state.write_text(json.dumps(initial))
+    monkeypatch.setenv("TREASURY_30Y_VALIDATE_ONLY","1")
+    with patch.object(watch,"STATE",state),patch.object(watch,"OUT",tmp_path), \
+         patch.object(watch,"fetch_official_observations",return_value=([("2026-12-30",547),("2026-12-31",559)],"https://home.treasury.gov/")), \
+         patch.object(watch,"send_telegram",side_effect=AssertionError("No repeat")):
+        watch.main()
+    assert json.loads(state.read_text())==initial
+    assert (tmp_path/"treasury_30y_jpm_crossing.png").is_file()
