@@ -6,6 +6,7 @@
     "00c3f08c8394a14863e85d15",
     "02c902c3b1f2b068bd4c8e12",
     "03008145b746bc462830f257",
+    "032176e19528357f5d10cb96",
     "05e0654a5000fc143d4bada1",
     "0679b58d4c96169547af63cd",
     "070afe43196c72842fb2c738",
@@ -237,6 +238,7 @@
     "f4cc1fd53c97747598851adf",
     "f56732045aac459974b810db",
     "f5738cd441593f496c67a07f",
+    "f67df97ff11df91fc66e4102",
     "f9481d3713aabce303322ef8",
     "fc957a254229d2ee1724abad",
     "fcd9c56679f62278511404f4",
@@ -346,7 +348,7 @@
     }
   },
   "initialized_at_kst": "2026-08-20T00:38:52+09:00",
-  "last_check_kst": "2026-12-29T05:43:54+09:00",
+  "last_check_kst": "2027-01-02T00:24:28+09:00",
   "seen_event_keys": [
     "08924507f65ce1f7406d61b0",
     "204d4aaa33db6c49d288767e",
@@ -363,28 +365,33 @@
     }
   },
   "bladder_005_source_status": "verified",
-  "last_successful_delivery_kst": "2026-12-29T05:44:15+09:00",
+  "last_successful_delivery_kst": "2027-01-02T00:24:47+09:00",
   "telegram_message_ids": [
-    510
+    514
   ],
   "recipient_verified": true,
-  "last_successful_message_sha256": "4c95f9a8b2e64e2fbabfa7e4987895710773846f454e83a93c9d0f230955dd19",
-  "message_sha256": "4c95f9a8b2e64e2fbabfa7e4987895710773846f454e83a93c9d0f230955dd19",
-  "report_sha256": "4c95f9a8b2e64e2fbabfa7e4987895710773846f454e83a93c9d0f230955dd19",
+  "last_successful_message_sha256": "16ccd281602da3473151f733b19f2cd0503f2c585fa9c8dc96b22b32789b731e",
+  "message_sha256": "16ccd281602da3473151f733b19f2cd0503f2c585fa9c8dc96b22b32789b731e",
+  "report_sha256": "16ccd281602da3473151f733b19f2cd0503f2c585fa9c8dc96b22b32789b731e",
   "verified_event_keys": [],
   "source_health": {
-    "news_succeeded": 35,
-    "news_failed": 0,
+    "news_succeeded": 32,
+    "news_failed": 3,
     "trial_failed": [],
     "bladder_005": "previously_delivered",
     "candidate_retry": {
-      "unverified": 16,
-      "deferred": 16,
+      "unverified": 6,
+      "deferred": 6,
       "prepared": 1
     },
     "context_005": "not_due",
     "regulatory_priority": "no_new_verified_priority",
-    "issuer_list_verified": true
+    "issuer_list_verified": true,
+    "news_error_details": [
+      "Bing News \"INTerpath-001\" intismeran RFS DMFS: ParseError",
+      "Bing News site:merck.com/news/ (intismeran OR INTerpath) (results OR interim OR expansion OR trial): ParseError",
+      "Bing News site:modernatx.com (intismeran OR INTerpath) (results OR interim OR expansion OR trial): ParseError"
+    ]
   },
   "deferred_candidates": [
     {
@@ -438,40 +445,21 @@
       "attempt_count": 11
     },
     {
-      "source": "Bing News",
-      "title": "A Study of V940 With or Without MK-3475A in People With Lung Cancer",
-      "url": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b2ccedae8ff4f1cbc624ce77df43b65&url=https%3a%2f%2fwww.mskcc.org%2fcancer-care%2fclinical-trials%2f26-398&c=14642171022892284395&mkt=en-us",
-      "published": "Mon, 21 Dec 2026 14:03:00 GMT",
-      "text": "Full Title A Phase 3, Randomized, Placebo-Controlled Study of Adjuvant Intismeran Autogene Plus Subcutaneous Pembrolizumab and Berahyaluronidase Alfa (MK-3475A) or Intismeran Autogene Monotherapy ...",
-      "reason": "ValueError:original publication date or full article unavailable",
-      "retry_at": "2027-01-02T14:55:57+00:00",
-      "attempt_count": 11
-    },
-    {
-      "source": "Google News",
-      "title": "FDA Grants Priority Review to Intismeran/Pembrolizumab in Melanoma - OncLive",
-      "url": "https://news.google.com/rss/articles/CBMimwFBVV95cUxPaWpnSWlEWVNCYkdXakZBM3dnWGxLaU5mZFVSWHhEbXVWc1VwYzBBb094Q1gxcmg4T3liLWY5bk1LTV9mWVQzMWJNLTFQQ0d3cWNWUF95T095WmczS3BUYlV3cjhrUVVXaDMxREdFRmg2REFGWjRLSHROUHhtLXA0R2c1aE9TdG0yOE1xMGtVZHF6ZVpnUUJxOVFFOA?oc=5",
-      "published": "Tue, 22 Dec 2026 19:01:45 GMT",
-      "text": "FDA Grants Priority Review to Intismeran/Pembrolizumab in Melanoma OncLive",
-      "reason": "ValueError:publisher original unavailable",
-      "retry_at": "2027-01-02T11:54:08+00:00",
-      "attempt_count": 11
-    },
-    {
       "source": "Google News",
       "title": "Intismeran mRNA therapy plus pembrolizumab Phase 3 melanoma results published in NEJM - NewsBreak: Local News & Alerts",
       "url": "https://news.google.com/rss/articles/CBMiV0FVX3lxTE9xT2lSbkNBZ29WMURVMzctbkVEY1RPZmVuLVVXU0xHbHpjdl9UdTdzYmhLOFlxc1ZOYWFrS3dCekRPSDN2Zmx4WVV0TlpqUDVOemloZWNlZw?oc=5",
       "published": "Thu, 24 Dec 2026 13:20:22 GMT",
       "text": "Intismeran mRNA therapy plus pembrolizumab Phase 3 melanoma results published in NEJM NewsBreak: Local News & Alerts",
-      "reason": "ValueError:publisher original unavailable",
-      "retry_at": "2027-01-02T00:20:41+00:00",
-      "attempt_count": 8
+      "reason": "HTTPError:404",
+      "retry_at": "2027-01-02T15:24:28+00:00",
+      "attempt_count": 9,
+      "direct_source_revision": "20270102-direct-source-v1"
     }
   ],
   "candidate_retry_health": {
-    "unverified": 8,
-    "deferred": 8,
-    "prepared": 0
+    "unverified": 6,
+    "deferred": 6,
+    "prepared": 1
   },
   "supplemental_reports": {
     "intismeran|NCT06305767|phase2|interim-dfs-threshold|2026-12-17|context-20261218-v1": {
@@ -490,29 +478,34 @@
       "source": "https://www.merck.com/news/merck-and-moderna-receive-u-s-fda-priority-review-for-intismeran-autogene-plus-keytruda-pembrolizumab-as-adjuvant-therapy-for-completely-resected-stage-iib-iv-melanoma/"
     }
   },
-  "last_regulatory_check_kst": "2027-01-02T00:07:41+09:00",
+  "last_regulatory_check_kst": "2027-01-02T00:24:28+09:00",
   "regulatory_source_status": "verified",
   "last_regulatory_scan_health": {
     "news_succeeded": 35,
     "news_failed": 0
   },
   "last_attempt_health": {
-    "news_succeeded": 33,
-    "news_failed": 2,
+    "news_succeeded": 32,
+    "news_failed": 3,
     "trial_failed": [],
     "bladder_005": "previously_delivered",
     "candidate_retry": {
-      "unverified": 8,
-      "deferred": 8,
-      "prepared": 0
+      "unverified": 6,
+      "deferred": 6,
+      "prepared": 1
     },
     "context_005": "not_due",
     "regulatory_priority": "no_new_verified_priority",
-    "issuer_list_verified": true
+    "issuer_list_verified": true,
+    "news_error_details": [
+      "Bing News \"INTerpath-001\" intismeran RFS DMFS: ParseError",
+      "Bing News site:merck.com/news/ (intismeran OR INTerpath) (results OR interim OR expansion OR trial): ParseError",
+      "Bing News site:modernatx.com (intismeran OR INTerpath) (results OR interim OR expansion OR trial): ParseError"
+    ]
   },
-  "last_registry_attempt_kst": "2027-01-02T00:07:41+09:00",
-  "last_registry_check_kst": "2027-01-02T00:07:41+09:00",
-  "last_issuer_check_kst": "2027-01-02T00:07:41+09:00",
+  "last_registry_attempt_kst": "2027-01-02T00:24:28+09:00",
+  "last_registry_check_kst": "2027-01-02T00:24:28+09:00",
+  "last_issuer_check_kst": "2027-01-02T00:24:28+09:00",
   "verified_related_regulatory_sources": {
     "5fb0ea32a54487212f48d08a": {
       "source": "https://www.proactiveinvestors.com/companies/news/1103769/moderna-and-merck-cancer-vaccine-clears-early-test-in-bladder-cancer-1103769.html",
@@ -921,11 +914,11 @@
       "status": "verified_syndicated_context",
       "reason": "Matching original JoongAng headline and article lead; same December 22 priority review, December 17 bladder background.",
       "audit_date": "2026-12-26",
-      "fingerprint": "24d8295172c2ca4438ddd20fd41f743f93f9cae6e90f626dfb083b4399d15803",
+      "fingerprint": "60a24a9ddcdfd951b8f50d307536340638ab30e13e3a399540c3f375c19c7d10",
       "observation": {
         "source": "Bing News",
         "title": "흑색종 넘어 방광암까지…모더나 mRNA 암백신 美 허가 심사",
-        "url": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b37c13b4a2846b3965c40b6f3a65fee&url=https%3a%2f%2fwww.msn.com%2fko-kr%2fhealth%2f%25EC%259D%25BC%25EB%25B0%2598%2f%25ED%259D%2591%25EC%2583%2589%25EC%25A2%2585-%25EB%2584%2598%25EC%2596%25B4-%25EB%25B0%25A9%25EA%25B4%2591%25EC%2595%2594%25EA%25B9%258C%25EC%25A7%2580-%25EB%25AA%25A8%25EB%258D%2594%25EB%2582%2598-mrna-%25EC%2595%2594%25EB%25B0%25B1%25EC%258B%25A0-%25E7%25BE%258E-%25ED%2597%2588%25EA%25B0%2580-%25EC%258B%25AC%25EC%2582%25AC%2far-AA2kba3N&c=1976997664060010213&mkt=en-us",
+        "url": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b37c52ac75a41819b6e31c3518acc36&url=https%3a%2f%2fwww.msn.com%2fko-kr%2fhealth%2f%25EC%259D%25BC%25EB%25B0%2598%2f%25ED%259D%2591%25EC%2583%2589%25EC%25A2%2585-%25EB%2584%2598%25EC%2596%25B4-%25EB%25B0%25A9%25EA%25B4%2591%25EC%2595%2594%25EA%25B9%258C%25EC%25A7%2580-%25EB%25AA%25A8%25EB%258D%2594%25EB%2582%2598-mrna-%25EC%2595%2594%25EB%25B0%25B1%25EC%258B%25A0-%25E7%25BE%258E-%25ED%2597%2588%25EA%25B0%2580-%25EC%258B%25AC%25EC%2582%25AC%2far-AA2kba3N&c=1976997664060010213&mkt=en-us",
         "published": "Tue, 22 Dec 2026 22:36:59 GMT",
         "text": "모더나·머크 본사 로고. [AFP=연합뉴스] 코로나19 백신에 쓰인 메신저리보핵산(mRNA) 기술을 적용한 맞춤형 암 치료제가 상용화를 위한 마지막 관문에 들어섰다. 미국 제약사 모더나와 MSD(미국 머크)는 22일(현지시간) 공동 개발한 개인 맞춤형 mRNA 암백신 ‘인티스메란 오토진’이 미국 식품의약국(FDA)의 우선심사 대상으로 지정됐다고 밝혔다. 피 ...",
         "reason": "",
@@ -1187,11 +1180,11 @@
       "status": "verified_jan01_recap_not_new_clinical_event",
       "source": "https://finance.yahoo.com/markets/stocks/articles/moderna-soared-765-2026-ceo-120701181.html",
       "publication": "2027-01-01",
-      "fingerprint": "14ba34a61f53ea3461b41ca6e95ac70fcb50009d5d267ae0118c62779e94e7e1",
+      "fingerprint": "48b4083ad2c28c4bacc0f03931e6b0bd978d8cef54d148947353e8fc07bfe714",
       "observation": {
         "source": "Bing News",
         "title": "Moderna Soared 765% in 2026. Its CEO Thinks It Will “Work in More Cancers Than Melanoma.” Too Late to Buy?",
-        "url": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b37be7c72024c3397736a90a7f2af3f&url=https%3a%2f%2ffinance.yahoo.com%2fmarkets%2fstocks%2farticles%2fmoderna-soared-765-2026-ceo-120701181.html&c=204052840764097814&mkt=en-us",
+        "url": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b37c52a28fe4cc6a5ca04152a0f7142&url=https%3a%2f%2ffinance.yahoo.com%2fmarkets%2fstocks%2farticles%2fmoderna-soared-765-2026-ceo-120701181.html&c=204052840764097814&mkt=en-us",
         "published": "Fri, 01 Jan 2027 04:07:00 GMT",
         "text": "Key TakeawaysModerna stock soared 765% in 2026, mostly because the personalized melanoma vaccine it shares with Merck won a Phase 3 trial. A raised revenue outlook, a bladder cancer trial win, FDA ...",
         "reason": "",
@@ -1200,7 +1193,17 @@
       "delivered_as_new_event": false,
       "also_related_event": "intismeran|NCT05933577|FDA|priority_review|2027-06-28",
       "context": "Historical 2026 stock return, Oct 26 CEO remarks, Aug/Oct melanoma data, Dec 17 bladder interim and Dec 22 priority review. Kidney readout timing is analyst expectation, not a new result.",
-      "audit_source": "https://www.tikr.com/blog/moderna-soared-765-in-2026-its-ceo-thinks-it-will-work-in-more-cancers-than-melanoma-too-late-to-buy"
+      "audit_source": "https://www.tikr.com/blog/moderna-soared-765-in-2026-its-ceo-thinks-it-will-work-in-more-cancers-than-melanoma-too-late-to-buy",
+      "audit_original_observation": {
+        "source": "Bing News",
+        "title": "Moderna Soared 765% in 2026. Its CEO Thinks It Will “Work in More Cancers Than Melanoma.” Too Late to Buy?",
+        "url": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b37be7c72024c3397736a90a7f2af3f&url=https%3a%2f%2ffinance.yahoo.com%2fmarkets%2fstocks%2farticles%2fmoderna-soared-765-2026-ceo-120701181.html&c=204052840764097814&mkt=en-us",
+        "published": "Fri, 01 Jan 2027 04:07:00 GMT",
+        "text": "Key TakeawaysModerna stock soared 765% in 2026, mostly because the personalized melanoma vaccine it shares with Merck won a Phase 3 trial. A raised revenue outlook, a bladder cancer trial win, FDA ...",
+        "reason": "",
+        "retry_at": ""
+      },
+      "alias": "same_verified_url_title_text_index_date_variation"
     },
     "db873ee6edddb1b64ee0cc24": {
       "observation": {
@@ -1346,12 +1349,11 @@
       "observation": {
         "source": "Bing News",
         "title": "Merck, Moderna receive US FDA priority review for Intismeran as adjuvant therapy for completely resected stage IIB-IV melanoma",
-        "url": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b3046d0d8f948558cc69342a598232c&url=https%3a%2f%2fwww.pharmabiz.com%2fArticleDetails.aspx%3faid%3d192809%26sid%3d2&c=10273665030626416766&mkt=en-us",
+        "url": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b37c52a04a14cff9edff8d9b42c2f34&url=https%3a%2f%2fwww.pharmabiz.com%2fArticleDetails.aspx%3faid%3d192809%26sid%3d2&c=10273665030626416766&mkt=en-us",
         "published": "Thu, 24 Dec 2026 01:00:00 GMT",
         "text": "Merck, Moderna receive US FDA priority review for Intismeran as adjuvant therapy for completely resected stage IIB-IV melanoma: Rahway, New Jersey & Cambridge, Massachusetts Thurs ...",
-        "reason": "ValueError:original publication date or full article unavailable",
-        "retry_at": "2027-01-01T22:49:06+00:00",
-        "attempt_count": 10
+        "reason": "",
+        "retry_at": ""
       },
       "source": "https://www.pharmabiz.com/ArticleDetails.aspx?aid=192809&sid=2",
       "event": "intismeran|NCT05933577|FDA|priority_review|2027-06-28",
@@ -1367,8 +1369,9 @@
         "published": "Thu, 24 Dec 2026 01:00:00 GMT",
         "text": "Merck, Moderna receive US FDA priority review for Intismeran as adjuvant therapy for completely resected stage IIB-IV melanoma: Rahway, New Jersey & Cambridge, Massachusetts Thurs ..."
       },
-      "fingerprint": "32dc51f1b409a612e98e243d6e871665b7621ed0aa31d34d846ce107cfb39b4d",
-      "delivered_as_new_event": false
+      "fingerprint": "8fba8f16b7452f67fa2ef46ea418428d0156c21c610542db1deae41e110e5052",
+      "delivered_as_new_event": false,
+      "alias": "same_verified_url_title_text_index_date_variation"
     },
     "b81f35bf28c62bbd580254f8": {
       "observation": {
@@ -1397,7 +1400,61 @@
       },
       "fingerprint": "cb08d185496c1f4ad0a3a08b3927bdb51e5f48553806359382e8c3d1b96ab13d",
       "delivered_as_new_event": false
+    },
+    "1b56df0a45035b7b9dba0df1": {
+      "key": "registry_reference|NCT07513376|2026-12-17",
+      "registry_reference": true,
+      "trial": "NCT07513376",
+      "status": "verified_undated_registry_reference",
+      "source": "https://www.mskcc.org/cancer-care/clinical-trials/26-398",
+      "publication": null,
+      "first_posted": "2026-04-07",
+      "registry_update": "2026-12-17",
+      "registry_status": "RECRUITING",
+      "enrollment": 876,
+      "registry_source": "https://clinicaltrials.gov/study/NCT07513376",
+      "context": "Undated hospital trial listing; not evidence of a new enrollment start or first patient dose.",
+      "event": "registry_reference|NCT07513376|2026-12-17",
+      "fingerprint": "198c4ab4bda81baffd19669e95e4bccfe0cf3efbc1ea62c5aab20a1b55c6630f",
+      "observation": {
+        "source": "Bing News",
+        "title": "A Study of V940 With or Without MK-3475A in People With Lung Cancer",
+        "url": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b2ccedae8ff4f1cbc624ce77df43b65&url=https%3a%2f%2fwww.mskcc.org%2fcancer-care%2fclinical-trials%2f26-398&c=14642171022892284395&mkt=en-us",
+        "published": "Mon, 21 Dec 2026 14:03:00 GMT",
+        "text": "Full Title A Phase 3, Randomized, Placebo-Controlled Study of Adjuvant Intismeran Autogene Plus Subcutaneous Pembrolizumab and Berahyaluronidase Alfa (MK-3475A) or Intismeran Autogene Monotherapy ...",
+        "reason": "ValueError:original publication date or full article unavailable",
+        "retry_at": "2027-01-02T14:55:57+00:00",
+        "attempt_count": 11
+      },
+      "delivered_as_new_event": false
     }
   },
-  "verified_generic_report_sha256": "4c95f9a8b2e64e2fbabfa7e4987895710773846f454e83a93c9d0f230955dd19"
+  "delivered_original_articles": {
+    "intismeran|NCT05933577|NEJMoa2609762|detailed_safety_os_v1": {
+      "key": "intismeran|NCT05933577|NEJMoa2609762|detailed_safety_os_v1",
+      "kind": "historical_clinical_detail",
+      "source": "https://pubmed.ncbi.nlm.nih.gov/43013837/",
+      "publication": "2026-11-11",
+      "trial": "NCT05933577",
+      "body_sha256": "acee4a76ebef9fb9768c452a9c283a9bb68b9b56b419b7329f3dafaecde9a421",
+      "secondary_source": "https://www.onclive.com/view/fda-grants-priority-review-to-intismeran-pembrolizumab-in-melanoma"
+    }
+  },
+  "verified_generic_report_sha256": "16ccd281602da3473151f733b19f2cd0503f2c585fa9c8dc96b22b32789b731e",
+  "confirmed_message_history": {
+    "4c95f9a8b2e64e2fbabfa7e4987895710773846f454e83a93c9d0f230955dd19": {
+      "recipient_verified": true,
+      "confirmed_at_kst": "2026-12-29T05:44:15+09:00",
+      "message_ids": [
+        510
+      ]
+    },
+    "16ccd281602da3473151f733b19f2cd0503f2c585fa9c8dc96b22b32789b731e": {
+      "recipient_verified": true,
+      "confirmed_at_kst": "2027-01-02T00:24:47+09:00",
+      "message_ids": [
+        514
+      ]
+    }
+  }
 }
