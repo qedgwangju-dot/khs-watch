@@ -81,6 +81,83 @@ def test_cftc_crosscheck_fails_closed_on_mismatch():
         )
 
 
+@pytest.mark.parametrize("latest,previous,weekly", [
+    ("2026-12-28", "2026-12-23", "2026-12-21"),
+    ("2026-12-30", "2026-12-28", "2026-12-23"),
+    ("2026-12-08", "2026-12-01", "2026-12-01"),
+])
+def test_cftc_semiweekly_reports_use_weekly_anchor(monkeypatch, latest, previous, weekly):
+    # Report changes are relative to the previous publication, while the
+    # displayed weekly changes are calculated from the weekly anchor.
+    values = {weekly: (1000, 2000), previous: (1023, 2029), latest: (1030, 2040)}
+    if previous == weekly:
+        values[previous] = (1000, 2000)
+    rows = []
+    for meta in watch.CONTRACTS.values():
+        for date, (lng, short) in values.items():
+            rows.append({
+                "report_date_as_yyyy_mm_dd": date,
+                "cftc_contract_market_code": meta["code"],
+                "lev_money_positions_long": str(lng), "lev_money_positions_short": str(short),
+                "open_interest_all": "10000", "change_in_lev_money_long": "7",
+                "change_in_lev_money_short": "11",
+                "pct_of_oi_lev_money_long": str(lng / 100),
+                "pct_of_oi_lev_money_short": str(short / 100),
+            })
+
+    class Response:
+        def raise_for_status(self): pass
+        def json(self): return rows
+
+    monkeypatch.setattr(watch.requests, "get", lambda *a, **kw: Response())
+    monkeypatch.setattr(watch, "ensure_recent_date", lambda *a: None)
+    html = {label: {"long": 1030, "short": 2040, "oi": 10000} for label in watch.CONTRACTS}
+    monkeypatch.setattr(watch, "get_cftc_official_html", lambda: (latest, html))
+    if previous == weekly:
+        # A single weekly publication reports the entire interval.
+        for row in rows:
+            if row["report_date_as_yyyy_mm_dd"] == latest:
+                row.update(change_in_lev_money_long="30", change_in_lev_money_short="40")
+    got, anchor, results = watch.get_cftc_positions()
+    assert (got, anchor) == (latest, weekly)
+    for row in results.values():
+        assert (row["long_change"], row["short_change"], row["net_change"]) == (30, 40, -10)
+        assert row["previous_report_date"] == previous
+        assert row["published_previous_report_changes"]["net_change"] == (-10 if previous == weekly else -4)
+
+
+def test_cftc_weekly_anchor_uses_observed_dates_and_refuses_long_gaps():
+    history = [{"date": "2026-12-28", "long": 100, "short": 200, "net": -100},
+               {"date": "2026-12-21", "long": 90, "short": 210, "net": -120},
+               {"date": "2026-12-16", "long": 80, "short": 220, "net": -140}]
+    assert watch.cftc_weekly_anchor("2026-12-30", history)["date"] == "2026-12-21"
+    assert watch.cftc_weekly_anchor("2027-01-15", history) is None
+
+
+def test_treasury_new_year_uses_prior_published_year_only_on_404(monkeypatch):
+    import datetime as dt
+    import urllib.error
+
+    def unavailable():
+        raise urllib.error.HTTPError("https://example.org", 404, "not found", {}, None)
+
+    records = [{"date": "2026-12-31", "2Y": 4.0, "10Y": 4.2, "30Y": 4.5, "source": "official"}]
+    monkeypatch.setattr(watch, "fetch_ust_curve_with_history", unavailable)
+    monkeypatch.setattr(watch, "_fetch_ust_curve_records", lambda year, key: records if year == 2026 else [])
+    jan_first_kst = dt.datetime(2027, 1, 1, 2, tzinfo=watch.KST)
+    curve, history, errors = watch.fetch_positioning_ust_curve_with_history(jan_first_kst)
+    assert curve["ust30"].date == "2026-12-31" and history == records and errors == {}
+    with pytest.raises(urllib.error.HTTPError):
+        watch.fetch_positioning_ust_curve_with_history(dt.datetime(2027, 2, 1, tzinfo=watch.KST))
+
+    def server_error():
+        raise urllib.error.HTTPError("https://example.org", 503, "unavailable", {}, None)
+
+    monkeypatch.setattr(watch, "fetch_ust_curve_with_history", server_error)
+    with pytest.raises(urllib.error.HTTPError):
+        watch.fetch_positioning_ust_curve_with_history(jan_first_kst)
+
+
 def test_classify_three_short_expansions_and_repo_growth():
     rows = {
         "2년": {"net": -10, "net_change": +2},

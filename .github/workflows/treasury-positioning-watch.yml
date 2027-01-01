@@ -13,8 +13,8 @@ on:
       - "tests/test_treasury_positioning_watch.py"
       - ".github/workflows/treasury-positioning-watch.yml"
   schedule:
-    # CFTC TFF is normally released Friday 15:30 ET for Tuesday positions.
-    # Weekday retries also catch U.S. holiday-delayed Monday/Tuesday releases.
+    # CFTC TFF publishes Monday/Wednesday positions on Wednesday/Friday.
+    # Keep the existing weekday retries for delayed releases and source outages.
     - cron: "47 15 * * 1-5"
       timezone: "America/New_York"
     - cron: "17 16 * * 1-5"
@@ -47,7 +47,8 @@ jobs:
       TELEGRAM_BOT_TOKEN: ${{ secrets.GLOBAL_RATES_TELEGRAM_BOT_TOKEN }}
       TELEGRAM_CHAT_ID: ${{ secrets.GLOBAL_RATES_TELEGRAM_CHAT_ID }}
       EXPECTED_TELEGRAM_BOT_USERNAME: "khs8879887988798879_bot"
-      FORCE_SEND: ${{ github.event_name == 'workflow_dispatch' }}
+      # Manual recovery follows the same confirmed-date deduplication as schedule.
+      FORCE_SEND: "false"
       ECOS_API_KEY: ${{ secrets.ECOS_API_KEY }}
 
     steps:
