@@ -61,7 +61,7 @@
   "fx_source": "ER-API",
   "last_event_count": 3,
   "last_errors": [],
-  "updated_at_utc": "2027-01-01T12:54:14+00:00",
+  "updated_at_utc": "2027-01-01T17:38:11+00:00",
   "event_registry": {
     "dataone-vineland-generator-enforcement-20260922": {
       "event_key": "dataone-vineland-generator-enforcement-20260922",
@@ -468,12 +468,6 @@
         "source": "bendbulletin.com",
         "link": "https://news.google.com/rss/articles/CBMinAFBVV95cUxOa1ZaeXpVa3ZKVFN0VjdPNzRxeDNydlpqdEZjMEczUlY2TEZKYnQyM2VPU1pyOG9RaDJvNU5EQ1NUMUh6TG5PN0hjZHF4b0M0MmZKSHFFQ0NOTW0yZGtKSUR3Z0h0emlyQl9oQ2xBMnlXd3czT1pNejlGN3NhdE53cGZrMWs1SE0zc2o1My0zdGlYaEpSY2xSM0RiT0c?oc=5",
         "published": "2026-12-28T08:00:00+00:00"
-      },
-      {
-        "title": "Texas regulators approve gas plant for data center while agency's permit records remain offline - NewsBreak: Local News & Alerts",
-        "source": "NewsBreak: Local News & Alerts",
-        "link": "https://news.google.com/rss/articles/CBMi8AFBVV95cUxQUXVMblRrNXNsTWhPc2FtYmlEbmdpaW0zUHc3VnVDLTVrVVFlRzVNVndwQkZyUHczVHN4MDhIazRGUFd2Vy1YTVdmdUNDRFgyLVdRVUNRVUlpdk5kSnFiNWdDRVhvRzhZWUgzVDI1WWgyanNWbzVpaDRyeDhfZ2lpT2JDanNPaFgzTUhZTG5kZE5SNkR6akQ0Rk5DMGotNXJGc2VSR0ZFYkw3WnlPMncwazU4VDhYT0NpdjRuOU5IYjZraFZtQlNQRW42Um4zQ3N1RkVCTXBBN1V3a19ra1I1aHl5azNqNnNyZzVKNmM1NTU?oc=5",
-        "published": "2026-12-25T16:39:02+00:00"
       }
     ],
     "Meta": [
@@ -524,9 +518,9 @@
       }
     ]
   },
-  "rss_rows_received": 15,
-  "rss_rows_retained": 18,
-  "rss_unpaired_rows": 18,
+  "rss_rows_received": 14,
+  "rss_rows_retained": 17,
+  "rss_unpaired_rows": 17,
   "rss_cache_overflow": 0,
   "rss_candidate_groups": 0
 }
