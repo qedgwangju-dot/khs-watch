@@ -1,4 +1,7 @@
 import datetime as dt
+import copy
+import html
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -10,6 +13,7 @@ import khs_policy_alert_guardrails as guard
 import khs_policy_alert_router as router
 import khs_policy_telegram_formatter as fmt
 import khs_policy_watch as watch
+import khs_policy_brief_layout as brief
 
 
 NOW = dt.datetime(2026, 12, 19, 15, 30, tzinfo=fmt.KST)
@@ -75,6 +79,93 @@ class TelegramClarity(unittest.TestCase):
         msg = fmt.prepare_telegram_html("정정: 기존 적용일을 취소합니다", body)
         self.assertIn("정정: 기존 적용일을 취소합니다", msg)
         self.assertIn("2. 시행일 미정", msg)
+
+
+class ConcisePolicyLayout(unittest.TestCase):
+    @staticmethod
+    def fcc_bundle():
+        from tests.test_khs_policy_document_facts import facts, fcc_texts, FCC_FIXTURES
+        specs = [s for s in facts.RECOVERED_SPECS if s["key"] in FCC_FIXTURES]
+        profiles = [facts.build_profile(s, fcc_texts(s), []) for s in specs]
+        title, body = fmt.format_policy_message(
+            "정책 워치: FCC 원문 확인 3건", router.render_policy_report(profiles, NOW), now=NOW,
+        )
+        return specs, title, body
+
+    def test_fcc_three_briefs_keep_all_facts_in_two_balanced_messages(self):
+        specs, title, body = self.fcc_bundle()
+        before = body
+        parts = fmt.prepare_telegram_messages(title, body)
+        self.assertEqual(body, before)
+        self.assertEqual(len(parts), 2)
+        self.assertEqual(sum(p.count("<blockquote expandable>") for p in parts), 3)
+        for part in parts:
+            self.assertLessEqual(len(part), 4096)
+            self.assertEqual(part.count("<blockquote expandable>"), part.count("</blockquote>"))
+        visible = html.unescape(re.sub(r"<[^>]+>", "", "\n".join(parts)))
+        for spec in specs:
+            for value in [spec["headline"], spec["core"], spec["scope"], spec["limit"], spec["next"],
+                          *spec["conditions"], *spec["timeline"]]:
+                self.assertIn(value, visible)
+            self.assertIn(f'href="{spec["url"]}">원문</a>', "\n".join(parts))
+        _, articles = fmt._telegram_layout(title, body)
+        plans = [brief.article_plan(a) for a in articles if brief.article_plan(a)]
+        self.assertEqual(len(plans), 3)
+        for plan in plans:
+            self.assertLessEqual(len(plan["front"]), 350)
+            self.assertIn("- 일정:", plan["front"])
+
+    def test_reviewed_preview_requires_current_digest_and_complete_original(self):
+        specs, title, body = self.fcc_bundle()
+        article = next(a for a in fmt._telegram_layout(title, body)[1] if specs[0]["url"] in a)
+        self.assertIsNotNone(brief.reviewed_rows(article))
+        self.assertIsNone(brief.reviewed_rows(article.replace(specs[0]["conditions"][0], "")))
+        registry = copy.deepcopy(brief.reviewed_briefs())
+        registry[0]["source_spec_digest"] = "changed-source"
+        with patch.object(brief, "reviewed_briefs", return_value=registry):
+            self.assertIsNone(brief.reviewed_rows(article))
+
+    def test_unknown_long_policy_keeps_qualifier_timeline_and_full_detail(self):
+        explanation = "\n".join(f"  • 상세 조건 {i}: 원문에서 확인한 개별 적용 조건입니다." for i in range(30))
+        article = (
+            "1. 신규 정책의 의견수렴\n- 핵심: 기관이 규칙 개정을 제안했습니다. 확정된 금지는 아닙니다.\n"
+            "- 적용 대상: 지정된 장비의 신규 수입입니다.\n- 조건·예외: 기존 사용 장비는 제외됩니다.\n"
+            + explanation + "\n- 타임라인:\n  • 2027년 1월 10일 의견 마감\n  • 시행일 미정\n"
+            "- 확인 상태: 공식 확인 전 · 언론 보도 확인\n"
+            '- 출처: <a href="https://example.com/policy?a=1&b=2">원문</a>'
+        )
+        plan = brief.article_plan(article)
+        self.assertIsNotNone(plan)
+        for value in ("확정된 금지는 아닙니다", "기존 사용 장비는 제외", "1월 10일", "시행일 미정", "공식 확인 전"):
+            self.assertIn(value, plan["front"])
+        message, = fmt.prepare_telegram_messages("", article)
+        self.assertIn("<blockquote expandable>", message)
+        self.assertIn("상세 조건 29", message)
+        self.assertEqual(message.count("기존 사용 장비는 제외됩니다."), 1)
+        self.assertIn('href="https://example.com/policy?a=1&amp;b=2"', message)
+
+    def test_multimessage_details_are_balanced_and_never_truncated(self):
+        units = [(f"세부 조건 {i}: " + "추가 확인 내용입니다. " * 20).rstrip() for i in range(20)]
+        plan = {"front": "1. 정책\n- 핵심: 조건 변경안입니다.", "details": "\n\n".join(units),
+                "footer": "- 출처: https://example.com"}
+        parts = brief.render_article_parts(plan, html.escape, 1200)
+        self.assertGreater(len(parts), 1)
+        for part in parts:
+            self.assertLessEqual(len(part), 1200)
+            self.assertEqual(part.count("<blockquote expandable>"), part.count("</blockquote>"))
+        for unit in units:
+            self.assertEqual("\n".join(parts).count(html.escape(unit)), 1)
+        plan["details"] = "잘리지 않아야 하는 문장" * 1000
+        with self.assertRaisesRegex(ValueError, "policy_field_exceeds_telegram_limit"):
+            brief.render_article_parts(plan, html.escape, 1200)
+
+    def test_extractive_core_does_not_drop_late_exception(self):
+        lines = ["- 핵심: 변경안을 발표했습니다. " + "설명 문장입니다. " * 30
+                 + "기존 계약은 예외입니다. 지정 장비가 모두 포함되는 것은 아닙니다."]
+        result = "\n".join(brief.extractive_rows(lines))
+        self.assertIn("기존 계약은 예외입니다.", result)
+        self.assertIn("모두 포함되는 것은 아닙니다.", result)
+        self.assertTrue(result.endswith("아닙니다."))
 
 
 class SourceClarity(unittest.TestCase):

@@ -642,7 +642,7 @@ def _telegram_html(title: str, body: str, *, single: bool = False) -> str:
         r"\1<b>\2</b>", escaped,
     )
     escaped = re.sub(
-        r"(?m)^(- (?:핵심|실제 내용|현재 단계|발표일|채택일|공개일|타임라인|범위 주의|다음 확인|적용 대상|조건·예외|예외|시장 영향):)",
+        r"(?m)^(- (?:핵심|실제 내용|현재 단계|발표일|채택일|공개일|타임라인|범위 주의|다음 확인|적용 대상|대상·조건|조건·예외|예외|주의|일정|시장 영향):)",
         r"<b>\1</b>",
         escaped,
     )
@@ -650,42 +650,52 @@ def _telegram_html(title: str, body: str, *, single: bool = False) -> str:
 
 
 def prepare_telegram_html(title: str, body: str) -> str:
-    title, articles = _telegram_layout(title, body)
-    return _telegram_html(title, "\n\n".join(articles), single=not title and len(articles) == 1)
+    return "\n\n".join(prepare_telegram_messages(title, body, limit=10_000_000))
 
 
 def prepare_telegram_messages(title: str, body: str, limit: int = 4096) -> list[str]:
     """Split on article/field boundaries; preserve every fact and complete source anchor."""
     title, articles = _telegram_layout(title, str(body or "").strip())
+    try:
+        from khs_policy_brief_layout import article_plan, render_article_parts
+    except ImportError:
+        from scripts.khs_policy_brief_layout import article_plan, render_article_parts
+
     def render(text: str) -> str:
-        return _telegram_html(title, text, single=not title and len(articles) == 1)
+        return _telegram_html("", text, single=not title and len(articles) == 1)
+
+    prefix = _telegram_html(title, "") + "\n\n" if title else ""
+    available = limit - len(prefix)
 
     blocks: list[str] = []
     for article in articles:
         if not article.strip():
             continue
-        if len(render(article)) <= limit:
-            blocks.append(article.strip())
+        plan = article_plan(article) if available >= 1200 else None
+        if plan:
+            blocks.extend(render_article_parts(plan, render, available))
+        elif len(render(article)) <= available:
+            blocks.append(render(article.strip()))
         else:
             for paragraph in re.split(r"\n\s*\n", article.strip()):
-                if len(render(paragraph)) <= limit:
-                    blocks.append(paragraph)
+                if len(render(paragraph)) <= available:
+                    blocks.append(render(paragraph))
                 else:
-                    blocks.extend(paragraph.splitlines())
+                    blocks.extend(render(line) for line in paragraph.splitlines())
     output: list[str] = []
     current = ""
     for block in blocks:
         candidate = (current + "\n\n" + block).strip() if current else block
-        if len(render(candidate)) <= limit:
+        if len(candidate) <= available:
             current = candidate
             continue
         if current:
-            output.append(render(current))
-        if len(render(block)) > limit:
+            output.append(prefix + current)
+        if len(block) > available:
             raise ValueError("policy_field_exceeds_telegram_limit: preserve source text for review")
         current = block
     if current:
-        output.append(render(current))
+        output.append(prefix + current)
     return output
 
 
