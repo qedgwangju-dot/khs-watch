@@ -134,12 +134,26 @@ class CryptoLiquidityDataIntegrityTest(unittest.TestCase):
         self.assertEqual(rates["current_period_status"], "annual_and_monthly_http_404")
         self.assertIn("보류", watch.market_read(rates, {"date": "2026-12-31", "status": "complete"}))
 
+    def test_treasury_new_year_weekend_still_requires_fresh_prior_rows(self):
+        import urllib.error
+        def missing():
+            return urllib.error.HTTPError("https://home.treasury.gov/", 404, "test", {}, None)
+        dec = treasury_feed([(f"2026-12-{day}", "5.21", "5.59") for day in (23, 24, 28, 29, 30, 31)])
+        for day in (2, 3, 4):
+            with self.subTest(day=day), patch.object(watch, "fetch", side_effect=[missing(), missing(), dec, dec]):
+                rates = watch.treasury_rates(today=dt.date(2027, 1, day))
+                self.assertEqual(rates["date"], "2026-12-31")
+                self.assertEqual(rates["current_period_status"], "annual_and_monthly_http_404")
+        stale = treasury_feed([(f"2026-12-{day}", "5.21", "5.59") for day in (22, 23, 24, 28, 29, 30)])
+        with patch.object(watch, "fetch", side_effect=[missing(), missing(), stale]), self.assertRaisesRegex(ValueError, "Stale"):
+            watch.treasury_rates(today=dt.date(2027, 1, 4))
+
     def test_treasury_new_year_errors_do_not_mask_other_failures(self):
         import urllib.error
         def http(code):
             return urllib.error.HTTPError("https://home.treasury.gov/", code, "test", {}, None)
         for day, responses, error in [
-            (dt.date(2027, 1, 2), [http(404)], urllib.error.HTTPError),
+            (dt.date(2027, 1, 5), [http(404)], urllib.error.HTTPError),
             (dt.date(2027, 1, 1), [http(500)], urllib.error.HTTPError),
             (dt.date(2027, 1, 1), [http(404), TimeoutError("timeout")], TimeoutError),
             (dt.date(2027, 1, 1), [http(404), treasury_feed([])], ValueError),

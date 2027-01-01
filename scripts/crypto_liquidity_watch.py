@@ -169,7 +169,7 @@ def treasury_rates(*, today: dt.date | None = None, evidence: list[dict] | None 
         # The new-year feed can return 404 before its first publication.
         # Require the same response from the monthly endpoint as well.
         # A 404 is recorded as unavailable, never as proof of no publication.
-        if exc.code != 404 or (today.month, today.day) != (1, 1):
+        if exc.code != 404 or today.month != 1 or today.day > 4:
             raise
         evidence[-1].update(http_status=404, status="unavailable")
         try:
