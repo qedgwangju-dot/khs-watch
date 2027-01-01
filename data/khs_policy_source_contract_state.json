@@ -187,7 +187,7 @@
   "pending": {
     "104849bc3a0aa5510150faa734488ede2c0a6f125ae001f684ad857de4cab817": {
       "candidate": {
-        "age_hours": 37.460179472499995,
+        "age_hours": 37.74144475972223,
         "body_verified": true,
         "fingerprint": "db615647e9cf6223",
         "impacts": [
@@ -237,7 +237,7 @@
     },
     "1484fa403a6b162c9fe2b13b205cf8274453e0062598af1ff561dc2e0f595104": {
       "candidate": {
-        "age_hours": 6.851012805833333,
+        "age_hours": 7.132278093055556,
         "body_verified": true,
         "counter": "품목코드, 예외 조항, 유예 기간이 확인되지 않으면 개별 종목 영향 추정은 과대해석일 수 있습니다.",
         "decision_answer": "매출·마진·현금흐름, 밸류에이션/할인율, 수급, 시간표",
@@ -376,7 +376,7 @@
         "title_ko": "FCC, 통신·주파수·위성 규제 문서 공표"
       },
       "lane": "khs_policy_watch",
-      "reason": "fresh_source_unavailable",
+      "reason": "verified_profile_evidence_missing",
       "status": "pending"
     },
     "50d2cdedde492f835be6eddf662ffdeb70eb1ab94d583f71bcfe629eab1167b3": {
@@ -507,7 +507,7 @@
     },
     "5e36e0a57c3dcf5cb698d59b73bf18c967c491e5d8f9e26e33a72ff6ba512488": {
       "candidate": {
-        "age_hours": 13.44629058361111,
+        "age_hours": 13.727555870833335,
         "body_verified": true,
         "counter": "발언은 행정명령·관보·부처 공고가 아니므로 실제 정책 범위가 축소되거나 일정이 밀릴 수 있습니다. 단순 정치 발언이면 하루짜리 수급으로 끝날 수 있습니다.",
         "decision_answer": "매출·마진·현금흐름, 밸류에이션/할인율, 수급, 시간표",
@@ -571,7 +571,7 @@
     },
     "668f61830d2b7b16bd66d7f91962a5f3591bb450806c851384175b0ff415bc70": {
       "candidate": {
-        "age_hours": 13.4601794725,
+        "age_hours": 13.741444759722222,
         "counter": "인사 발표만으로 예산·법안·규제 시행이 확정된 것은 아닙니다.",
         "decision_answer": "시간표",
         "decision_classification": "시간표",
@@ -861,7 +861,7 @@
         "title_ko": "FCC, 통신·주파수·위성 규제 문서 공표"
       },
       "lane": "khs_policy_watch",
-      "reason": "fresh_source_unavailable",
+      "reason": "verified_profile_evidence_missing",
       "status": "pending"
     },
     "a8d7fde1f7572f910b979c0834c79034df03c6cef5ab077659df99786716a29a": {
@@ -1144,7 +1144,7 @@
         "title_ko": "FCC, 통신·주파수·위성 규제 문서 공표"
       },
       "lane": "khs_policy_watch",
-      "reason": "document_requires_detailed_review_no_truncation",
+      "reason": "verified_profile_evidence_missing",
       "status": "pending"
     },
     "dac834147762b3147ee0b1f639e6991ebe65407ac4ed3433acbb08855d0b2a65": {
@@ -1170,7 +1170,7 @@
     },
     "e2dc8b4d046db0bf49afd44b3c1a4fd2dccdcc157a7b554134df4121d6a0db87": {
       "candidate": {
-        "age_hours": 6.453512805833333,
+        "age_hours": 6.734778093055556,
         "body_verified": true,
         "counter": "FCC 문서라도 회의 공지, 데이터 수집, 보고 양식 정비는 고충격 재료가 아닐 수 있습니다.",
         "decision_answer": "시간표, 수급",
