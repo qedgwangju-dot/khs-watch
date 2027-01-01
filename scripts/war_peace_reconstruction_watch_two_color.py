@@ -1156,6 +1156,38 @@ def _qualify_risk_tag(stage, row, block):
             if (' KST' in line or line.lstrip().startswith('└')) else line for line in block]
 
 
+def _verified_airstrike_review_context(row):
+    """A verified body can specify review without reporting a completed strike."""
+    metadata = row.get('source_metadata')
+    if row.get('body_verified') is not True or not isinstance(metadata, dict):
+        return False
+    if metadata.get('publication_status') != 'verified':
+        return False
+    title = ' '.join(str(row.get('title_original') or '').split())
+    if not title or title != ' '.join(str(metadata.get('title') or '').split()):
+        return False
+    if re.search(r'공습|공격|폭격|포격|타격|미사일|피격|부인|반대|취소', title):
+        return False
+    body = ' '.join(str(row.get('description') or '').split())
+    review = re.search(r'공습\s*재개를\s*(?:저울질하고|검토하고)\s+있는\s+것으로\s+(?:알려진|전해진)', body)
+    if not review:
+        return False
+    sentence = re.split(r'[.!?。]', body[review.start():], maxsplit=1)[0]
+    if re.search(r'사실무근|사실이\s*아니|부인|검토하지|저울질하지', sentence):
+        return False
+    return not bool(re.search(r'(?:공습|폭격|공격|타격)(?:을|를|이|에)?\s*(?:감행했|실시했|단행했|시작했|재개했|개시했|발생했)', body))
+
+
+def _qualify_airstrike_review_context(row, block):
+    if ('공격·타격 관련' not in row.get('tags', [])
+            or not _verified_airstrike_review_context(row)):
+        return block
+    row['tags'] = ['공습 재개 검토 보도' if tag == '공격·타격 관련' else tag
+                   for tag in row.get('tags', [])]
+    return [line.replace(' · 공격·타격 관련 · ', ' · 공습 재개 검토 보도 · ')
+            if ' KST' in line else line for line in block]
+
+
 def _source_faithful_bookend_headline(row):
     # The publisher uses "bookends" for attacks on either side of ceasefires.
     # The stored Korean translation incorrectly reads it as making a booking.
@@ -1331,6 +1363,7 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
                            for tag in row.get('tags', [])]
         if color == 'red':
             block = _qualify_risk_tag(stage, row, block)
+            block = _qualify_airstrike_review_context(row, block)
         row['semantic_classification_color'] = row.get('classification_color')
         row['classification_color'] = color
         row['display_section'] = 'core' if color else ('context_reference' if context
