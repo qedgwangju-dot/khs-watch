@@ -2495,7 +2495,7 @@
     "aa27b69d9dc63419977d253d": {
       "title": "TrendForce: NAND Flash Prices Expected to Fall and DRAM Market to Ease in 2027 - igor´sLAB",
       "source": "igor´sLAB",
-      "published_kst": "2026-12-24T14:00:00+09:00",
+      "published_kst": "2026-12-24T17:00:00+09:00",
       "first_seen_kst": "2026-12-24T21:15:57+09:00"
     },
     "9b1b2cd5ccd05cf164738472": {
@@ -2671,11 +2671,17 @@
       "source": "더트래커",
       "published_kst": "2027-01-01T10:37:52+09:00",
       "first_seen_kst": "2027-01-01T11:23:11+09:00"
+    },
+    "c9c4bccfd61ed7749dfc417f": {
+      "title": "Consumer SSDs set to get cheaper in early 2027 as NAND flash faces oversupply — independent SSD makers slash prices to clear inventory as PC shipments lag - Yahoo Finance",
+      "source": "Yahoo Finance",
+      "published_kst": "2027-01-01T22:40:00+09:00",
+      "first_seen_kst": "2027-01-02T01:29:21+09:00"
     }
   },
-  "updated_at_kst": "2027-01-01T19:04:02+09:00",
+  "updated_at_kst": "2027-01-02T01:29:21+09:00",
   "last_scan_count": 33,
-  "last_new_count": 0,
+  "last_new_count": 1,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -2735,29 +2741,29 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2027-01-01T11:23:39+09:00",
+  "last_successful_delivery_kst": "2027-01-02T01:29:57+09:00",
   "telegram_message_ids": [
-    861,
-    862
+    863,
+    864
   ],
-  "telegram_message_id": 862,
+  "telegram_message_id": 864,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      861,
-      862
+      863,
+      864
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2027-01-01T11:23:39+09:00",
-    "alert_signature": "f9a69c85e5e4a15d5c9dc28da55fd8fc2de12ddc063c1e412a4c2bad0f5a563a",
+    "confirmed_at_kst": "2027-01-02T01:29:57+09:00",
+    "alert_signature": "8e3edc0ddf1e455b165d3cf905544c208bd706dfd663c51365e24bca0a399536",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      861,
-      862
+      863,
+      864
     ],
     "photo_count": 2
   },
@@ -3071,7 +3077,7 @@
     "published_model_date": "2026-11-13",
     "comparison_model_date": "2026-11-02",
     "publisher_probe": {
-      "checked_date": "2027-01-01",
+      "checked_date": "2027-01-02",
       "verified": false,
       "source_kind": "publisher_model_numeric_unverified"
     },
@@ -3976,10 +3982,10 @@
     "jpm_2027_grade": "two_dated_attributed_reports_and_user_chart_bank_original_unverified"
   },
   "last_scan_coverage": {
-    "started_at_kst": "2027-01-01T18:58:29+09:00",
+    "started_at_kst": "2027-01-02T01:24:47+09:00",
     "rss_error_count": 0,
-    "run_id": "53121737834",
-    "finished_at_kst": "2027-01-01T19:04:21+09:00",
+    "run_id": "53165000032",
+    "finished_at_kst": "2027-01-02T01:30:01+09:00",
     "complete": false,
     "source_held": true
   },
