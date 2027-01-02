@@ -845,12 +845,30 @@ def _remove_unsupported_agenda(row, block):
             if html.unescape(line) in bad else line for line in block]
 
 
+def _title_only_antiwar_commentary(row):
+    """A criticism and end-war appeal does not report a new strike."""
+    if row.get('body_verified'):
+        return False
+    title = html.unescape(str(row.get('title_original') or row.get('title_ko') or '')).casefold()
+    english = (re.search(r'\bcriticis\w*|\bcriticiz\w*', title)
+               and re.search(r'\b(?:airstrikes?|strikes?)\b', title)
+               and re.search(r'\bcalls?\s+(?:to\s+end|for\s+(?:an?\s+)?end\s+to)\s+(?:the\s+)?war\b', title))
+    korean = (re.search(r'(?:공습|공격|타격).{0,12}비판', title)
+              and re.search(r'(?:전쟁\s*종식|종전).{0,8}(?:촉구|요구)', title))
+    independent_action = re.search(
+        r'\b(?:launched|ordered|resumed|struck|attacked|bombed|invaded)\b|'
+        r'(?:공습|공격|타격).{0,8}(?:개시|명령|재개|감행|실시|발생|착수)', title)
+    return bool((english or korean) and not independent_action)
+
+
 def direction(stage, row):
     """Return a display color, or None for a neutral market reference."""
     kind = stage.non_military_kind(row)
     color = stage.final_color(row)
     title = stage._headline(row)
     tags = {str(tag).strip() for tag in row.get('tags', [])}
+    if _title_only_antiwar_commentary(row):
+        return None
     if _unconfirmed_explosion_only(row):
         return None
     if _oil_price_with_unverified_attack_rumor(row):
@@ -1340,6 +1358,7 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
             row['tags'] = [tag for tag in row.get('tags', []) if tag != '확전']
             block = [line.replace(' · 확전 · ', ' · ') for line in block]
         title = stage._headline(row)
+        antiwar_commentary = _title_only_antiwar_commentary(row)
         commentary = (_election_war_commentary(title)
                       or _political_war_pressure_commentary(title)
                       or _war_secretary_impeachment_commentary(title))
@@ -1381,7 +1400,7 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
             or {'원인미확정', '공식확인대기'} <= source_tags
             or (re.search(r'재공격\s*가능성.{0,12}매우\s*작', title)
                 and '폭발음 보도·공격 원인 미확인' in source_tags)))
-        context = (nuclear_background or monitoring_reference or ceasefire_welcome or negated_talks_sign or identity_interview or commentary or policy_options or hypothetical or pending_decision or postwar or title_only_pledge or summit_venue or media_debate or meeting_observation or apec_outlook or inspection_condition or civilian_livelihood or economic_route or unexplained_crash or conditional_g20 or g20_meeting_outlook
+        context = (antiwar_commentary or nuclear_background or monitoring_reference or ceasefire_welcome or negated_talks_sign or identity_interview or commentary or policy_options or hypothetical or pending_decision or postwar or title_only_pledge or summit_venue or media_debate or meeting_observation or apec_outlook or inspection_condition or civilian_livelihood or economic_route or unexplained_crash or conditional_g20 or g20_meeting_outlook
                    or satellite_disruption
                    or uncertain or stalemate_statement)
         if negated_talks_sign:
@@ -1601,6 +1620,14 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
                 block = [line.replace(' · 확전 · ', ' · 대응 결정 발언 · ') for line in block]
             elif hypothetical:
                 label = '종전·확전 전망'
+            elif antiwar_commentary:
+                label = '공습 비판·종전 촉구 발언 · 본문 미확인'
+                old_tags = ' · '.join(row.get('tags', []))
+                if old_tags:
+                    block = [line.replace(' · ' + html.escape(old_tags, quote=False) + ' · ',
+                                          ' · 공습 비판·종전 촉구 발언 · ') for line in block]
+                row['tags'] = ['공습 비판·종전 촉구 발언']
+                row['non_military_kind'] = 'diplomatic_analysis'
             elif title_only_pledge:
                 label = '이란전 종전 약속 발언 · 본문 미확인' if re.search(r'이란|iran', title) else '종전 약속 발언 · 본문 미확인'
                 block = [line.replace(' · 종전·협상 · ', ' · 종전 약속 발언 · ') for line in block]
