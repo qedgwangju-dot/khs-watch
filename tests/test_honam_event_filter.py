@@ -1405,5 +1405,49 @@ class HonamEventFilterRegressionTest(unittest.TestCase):
         self.assertEqual(honam_watch.normalize_publisher_name("https://www.theleader.co.kr/"),"더리더스")
         self.assertIn("44만평",str(compact["fact_lines"]))
 
+
+    def test_jan2_plain_housing_reprints_but_not_new_facts(self):
+        family = "honam_land_plan_disclosed_20261230"
+        pub = "Sat, 02 Jan 2027 10:06:00 +0900"
+        base = {"published":pub,"source":"보도 단계"}
+        titles = (
+            "호남 반도체 국가산단에 44만평 규모 배후도시 조성 추진",
+            "호남권 반도체 국가산업단지 북측 44만1천평 배후도시 조성 구상",
+            "호남 반도체산단 북측에 44만평 배후도시 추진",
+        )
+        items = [dict(base,title=title) for title in titles]
+        for item in items:
+            self.assertEqual(_event_family(item),family)
+            self.assertEqual(_action_level(item),1)
+        for title in (
+            "호남 반도체 북측 48만평 배후도시 조성 추진",
+            "호남 반도체 북측 44만평 배후도시 실시계획 승인 완료",
+            "호남 반도체 북측 44만평 배후도시 구상…2만가구 확정",
+            "호남 반도체 북측 44만평 배후도시 구상…착공 2028년으로 연기",
+        ):
+            self.assertNotEqual(_event_family(dict(base,title=title)),family)
+        generic = dict(base,title="호남 반도체산단 북측에 44만평 배후도시 추진",description="배후도시 실시계획 승인 완료")
+        self.assertNotEqual(_event_family(generic),family)
+        key=hashlib.sha256(("family|"+family).encode()).hexdigest()[:28]
+        with tempfile.TemporaryDirectory() as td:
+            root=pathlib.Path(td)
+            alert,state,pending=(root/n for n in ("alert.json","state.json","pending.json"))
+            state.write_text(json.dumps({"seen_event_keys":[key],"event_action_levels":{key:2},"event_status_levels":{key:2}}),encoding="utf-8")
+            alert.write_text(json.dumps({"new_items":items,"official_changes":[]},ensure_ascii=False),encoding="utf-8")
+            with patch("scripts.honam_event_filter.ALERT_PATH",alert),patch("scripts.honam_event_filter.STATE_PATH",state),patch("scripts.honam_event_filter.PENDING_PATH",pending):
+                event_filter_main()
+            self.assertFalse(alert.exists())
+
+    def test_jan2_lh_transient_timeout_retried_without_false_success(self):
+        url=honam_watch.OFFICIAL_LH_ENV_BID
+        with patch.object(honam_watch,"fetch",side_effect=[TimeoutError("timeout"),b"bid page"]) as fetch:
+            self.assertEqual(honam_watch._fetch_lh_with_retry(url),b"bid page")
+            self.assertEqual(fetch.call_count,2)
+            self.assertEqual(fetch.call_args_list[1].kwargs["timeout"],10)
+        with patch.object(honam_watch,"fetch",side_effect=TimeoutError("timeout")) as fetch:
+            with self.assertRaises(TimeoutError):
+                honam_watch._fetch_lh_with_retry(url)
+            self.assertEqual(fetch.call_count,2)
+
 if __name__ == "__main__":
     unittest.main()

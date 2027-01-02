@@ -527,6 +527,30 @@ def _regional_support_recovery_family(item):
     return ""
 
 
+def _same_disclosed_north_housing_headline(item):
+    """Recognize a plain reprint of the reviewed 44.1-manpyeong concept.
+
+    Only the complete, simple headline pattern is accepted; an additional
+    number, date, approval, revised plan, household count or risk is NOT
+    absorbed by this rule. A reviewed date window is applied by the caller.
+    """
+    title = _local_title_identity(item.get("title") or item.get("headline"))
+    if not re.fullmatch(
+        r"호남(?:권)?반도체(?:(?:첨단)?국가산(?:업단지|단)|산단|클러스터)?(?:북측(?:에)?|에)?"
+        r"(?:44만(?:1천)?평)(?:규모(?:의)?)?배후(?:주거)?도시"
+        r"(?:조성)?(?:구상|추진|구상추진|조성추진)(?:주거교육상업시설집적)?", title
+    ):
+        return False
+    # Do not hide a materially revised claim that appears in the summary
+    # or body despite a generic headline. These require separate evaluation.
+    text = re.sub(r"\s+", "", " ".join(str(item.get(k) or "") for k in ("description", "body_excerpt")))
+    if re.search(r"(?:배후도시|북측(?:확장)?부지|주택용지|공동주택)[^.!?]{0,35}(?:변경안|변경고시|증액|축소|확대확정|승인완료|승인됐다|착공했다|취소|철회|지연|연기)", text):
+        return False
+    if re.search(r"(?<!\d)(?:\d{1,3}(?:,\d{3})+|\d{3,6}|\d+만(?:\d+천)?)\s*(?:가구|세대|호)(?:로|를|가)?(?:확정|승인|공급키로|신설|추가)", text):
+        return False
+    return True
+
+
 def _reviewed_policy_meeting_family(item):
     prefixes = ("honam_policy_announced_", "honam_settlement_meeting_", "honam_project_schedule_", "honam_strategy_meeting_", "honam_airport_support_", "honam_land_plan_disclosed_", "honam_civil_airport_plan_")
     family = str(item.get("event_family") or "")
@@ -559,6 +583,8 @@ def _reviewed_policy_meeting_family(item):
         # alone for these reviewed cases.
         if family.startswith(("honam_land_plan_disclosed_", "honam_civil_airport_plan_")):
             if exact:
+                return family
+            if family == "honam_land_plan_disclosed_20261230" and _same_disclosed_north_housing_headline(item):
                 return family
             continue
         if family == "honam_airport_support_20261228_29" and 0 <= (pub-day).days <= 2:

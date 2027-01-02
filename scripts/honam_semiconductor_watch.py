@@ -618,8 +618,24 @@ def load_state():
         raise RuntimeError("호남 상태 파일 읽기 실패: 기존 상태 초기화 금지") from exc
 
 
+def _fetch_lh_with_retry(url: str):
+    """Retry a transient LH failure once, within a bounded time budget."""
+    try:
+        return fetch(url, timeout=20)
+    except (TimeoutError, urllib.error.URLError) as exc:
+        if isinstance(exc, urllib.error.HTTPError):
+            transient = exc.code == 429 or 500 <= exc.code < 600
+        else:
+            transient = isinstance(exc, TimeoutError) or isinstance(getattr(exc, "reason", None), TimeoutError)
+        if not transient:
+            raise
+        # A failed second attempt propagates; caller retains prior signature
+        # and marks the official source unconfirmed instead of no change.
+        return fetch(url, timeout=10)
+
+
 def official_signature(url: str):
-    text = clean_text(fetch(url).decode("utf-8", errors="ignore"))
+    text = clean_text(_fetch_lh_with_retry(url).decode("utf-8", errors="ignore"))
     text = re.sub(r"다운로드\s*:?\s*\d+|조회수\s*:?\s*\d+", " ", text)
     parts = []
     for kw in ["호남권 반도체", "입찰", "개찰", "낙찰", "계약", "착수", "입찰진행"]:
