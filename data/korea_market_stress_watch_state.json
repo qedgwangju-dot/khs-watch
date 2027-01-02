@@ -1,6 +1,6 @@
 {
   "watch_version": 4,
-  "updated_at_kst": "2027-01-02T09:42:45+09:00",
+  "updated_at_kst": "2027-01-02T10:18:12+09:00",
   "seen_event_keys": [
     "foreign3d_neg:2026-09-18:final",
     "fx_daily_down_stage1:2026-10-16",
@@ -96,7 +96,7 @@
     "fx_1350_down:2026-12-31"
   ],
   "snapshot": {
-    "checked_at_kst": "2027-01-02T09:42:45+09:00",
+    "checked_at_kst": "2027-01-02T10:18:12+09:00",
     "watch_version": 4,
     "usdkrw": {
       "date": "2026-12-31",
@@ -423,9 +423,9 @@
   },
   "flow_recovery_queue": {},
   "execution_health": {
-    "previous_check_kst": "2027-01-02T05:20:53+09:00",
-    "checked_at_kst": "2027-01-02T09:43:00+09:00",
-    "gap_minutes": 262.1,
+    "previous_check_kst": "2027-01-02T09:42:45+09:00",
+    "checked_at_kst": "2027-01-02T10:18:29+09:00",
+    "gap_minutes": 35.7,
     "status": "예약 공백 감지 · 일자별 확정자료 복원 재시도"
   },
   "normal_png_pending": {},
@@ -567,33 +567,17 @@
     }
   },
   "fx_close_recovery_health": {
-    "status": "checked",
-    "checked_at_kst": "2027-01-02T09:43:00+09:00",
-    "verified_pairs": [
-      [
-        "2026-12-30",
-        "2026-12-31"
-      ],
-      [
-        "2026-12-29",
-        "2026-12-30"
-      ],
-      [
-        "2026-12-28",
-        "2026-12-29"
-      ],
-      [
-        "2026-12-25",
-        "2026-12-28"
-      ]
-    ],
-    "errors": [],
-    "latest_close_date": "2026-12-31"
+    "status": "partial_or_unavailable",
+    "checked_at_kst": "2027-01-02T10:18:29+09:00",
+    "verified_pairs": [],
+    "errors": [
+      "ConnectTimeout"
+    ]
   },
   "delivery_health": {
     "normal": "normal_skip_no_signal",
     "recovery": "normal_skip_no_signal",
-    "fx_recovery": "normal_skip_no_signal",
+    "fx_recovery": "source_partial_no_verified_signal",
     "fx_recovery_remaining": 0,
     "normal_png_pending": 0,
     "recovery_remaining": 0,
