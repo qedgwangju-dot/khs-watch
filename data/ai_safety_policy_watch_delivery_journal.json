@@ -680,6 +680,22 @@
       "expected_chunks": 2,
       "id": "53059028818:1",
       "status": "confirmed"
+    },
+    {
+      "confirmed_chunks": 0,
+      "created_at": "2027-01-02T03:20:58.332253+00:00",
+      "events": [
+        {
+          "category": "AI 보안 제품·ARR·유료계약",
+          "entity": "OpenAI",
+          "key": "fp:5b642965f6abfcd983a090b3",
+          "title": "ChatGPT Plus: Reduced Capabilities of a Paid Subscription and Unexpected Usage Allowance Depletion in Instant Mode - OpenAI Developer Community",
+          "url": "https://news.google.com/rss/articles/CBMi5wFBVV95cUxPNVA2bldvekxUOFNtN1JIRkhHQ3N1cWJsSUJudVFsWDdQWVVJeGN5WkdHcXBWaE5UcldxX3lwS0FlQ3lyREFFS3lzM1dDeWJoMUV6T1hGS3pwc2VmZDNtbTh5emQ0dE1kSHVhSGMyWDZGV2NZTC1kZ0NfcVpKdXdTb1lDTTQ0WHBRLUpPb19OT01TeEhVc2VjX0FodGtfbGRpUVZ5WnkzSm5PSU95Q3BrRmhDS0RvS1dOSnh0aGh1NzkxU3p0UTNaOThfWS1ZOUJTa2lXQjBZTmpQOHVCd1hPbk1HeDdfTmc?oc=5"
+        }
+      ],
+      "expected_chunks": 2,
+      "id": "53241153835:1",
+      "status": "in_flight"
     }
   ],
   "version": 1
