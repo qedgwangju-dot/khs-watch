@@ -8,6 +8,7 @@ import json
 import os
 import pathlib
 import re
+import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
@@ -161,7 +162,26 @@ def _treasury_rows(period: str, today: dt.date, evidence: list[dict]) -> dict:
 def treasury_rates(*, today: dt.date | None = None, evidence: list[dict] | None = None) -> dict:
     today = today or dt.datetime.now(ZoneInfo("America/New_York")).date()
     evidence = evidence if evidence is not None else []
-    rows = _treasury_rows(str(today.year), today, evidence)
+    current_period_unavailable = False
+    try:
+        rows = _treasury_rows(str(today.year), today, evidence)
+    except urllib.error.HTTPError as exc:
+        # The new-year feed can return 404 before its first publication.
+        # Require the same response from the monthly endpoint as well.
+        # A 404 is recorded as unavailable, never as proof of no publication.
+        if exc.code != 404 or today.month != 1 or today.day > 4:
+            raise
+        evidence[-1].update(http_status=404, status="unavailable")
+        try:
+            _treasury_rows(today.strftime("%Y%m"), today, evidence)
+        except urllib.error.HTTPError as monthly_exc:
+            if monthly_exc.code != 404:
+                raise
+            evidence[-1].update(http_status=404, status="unavailable")
+        else:
+            raise ValueError("Treasury annual feed unavailable while monthly feed is available") from exc
+        rows = {}
+        current_period_unavailable = True
     if today.month == 1 and len(rows) < 6:
         rows.update(_treasury_rows(str(today.year - 1), today, evidence))
     days = sorted(rows)[-6:]
@@ -172,6 +192,8 @@ def treasury_rates(*, today: dt.date | None = None, evidence: list[dict] | None 
         raise ValueError("Stale or discontinuous Treasury observations")
     # Check the current calendar month too, even before its first observation.
     for month in sorted({d.strftime("%Y%m") for d in days + [today]}):
+        if current_period_unavailable and month == today.strftime("%Y%m"):
+            continue  # The independent monthly 404 is already recorded above.
         monthly = _treasury_rows(month, today, evidence)
         if monthly != {d: row for d, row in rows.items() if d.strftime("%Y%m") == month}:
             raise ValueError(f"Treasury annual/monthly mismatch for {month}")
@@ -186,6 +208,7 @@ def treasury_rates(*, today: dt.date | None = None, evidence: list[dict] | None 
         "daily_30y_bp": float((rows[latest][1] - rows[prev][1]) * 100),
         "five_day_10y_bp": float((rows[latest][0] - rows[prev5][0]) * 100),
         "five_day_30y_bp": float((rows[latest][1] - rows[prev5][1]) * 100),
+        **({"current_period_status": "annual_and_monthly_http_404"} if current_period_unavailable else {}),
     }
 
 
@@ -697,6 +720,8 @@ def reject_etf_source_regression(old_etf: dict, new_etf: dict) -> str | None:
 
 
 def market_read(rates: dict, etf: dict) -> str:
+    if rates.get("current_period_status"):
+        return "종합판정 보류: 당해 연도 미 국채 원천 조회 실패"
     rate_date = rates.get("date")
     etf_date = etf.get("date")
     if not rate_date or not etf_date:
@@ -793,6 +818,8 @@ def main() -> None:
         if last_rate_date and rates["date"] < last_rate_date:
             raise ValueError(f"Treasury date regressed from {last_rate_date} to {rates['date']}")
         last_rate_date = rates["date"]
+        if rates.get("current_period_status"):
+            errors.append("rates: 당해 연도 연간·월간 원천 HTTP 404, 직전 연도 확인값만 표시")
     except Exception as e:
         errors.append(f"rates: {e}")
         # Keep the date watermark across outages, never old numbers as this poll's rates.
@@ -800,6 +827,8 @@ def main() -> None:
     rates_url = TREASURY_RATES_URL + "=" + rates.get("date", rate_day.isoformat())[:4]
     rate_status = (f"{rates['10y']:.2f}% / {rates['30y']:.2f}% ({rates['date']})"
                    if rates else "조회·검증 실패로 확인 불가")
+    if rates.get("current_period_status"):
+        rate_status += " · 당해 연도 HTTP 404, 직전 연도 공식 확인값"
 
     try:
         etf = btc_etf_flow(chart_history_path=CHART_HISTORY_PATH)
@@ -871,7 +900,7 @@ def main() -> None:
     if buyback and old_buyback and buyback.get("sha256") != old_buyback.get("sha256"):
         triggers.append("미 재무부 공식 바이백 일정 XML 변경")
 
-    if (rates and old_rates and "rates" not in source_error_keys(old)
+    if (rates and not rates.get("current_period_status") and old_rates and "rates" not in source_error_keys(old)
             and rates.get("date") != old_rates.get("date")
             and all(old_rates.get(key) is not None for key in ("date", "10y", "30y"))):
         d10 = (Decimal(str(rates["10y"])) - Decimal(str(old_rates["10y"]))) * 100
@@ -1028,6 +1057,8 @@ def main() -> None:
                 "※ 미 재무부 일일 수익률은 장중 실시간 시세가 아니라 약 3:30 PM ET 시장 호가를 바탕으로 산출되는 공식 일일값",
                 "",
             ]
+            if rates.get("current_period_status"):
+                lines += ["※ 당해 연도 연간·월간 원천 HTTP 404. 위 값은 직전 연도 공식 원천 확인값이며 종합판정은 보류합니다.", ""]
         else:
             lines += ["미 국채 — 이번 조회 검증 실패로 금리 및 종합판정 보류", ""]
         if etf:
