@@ -1,5 +1,5 @@
 {
-  "gap_since_previous_check_minutes": 373,
+  "gap_since_previous_check_minutes": 276,
   "source_status": {
     "fr10": "stale",
     "de10": "stale",
@@ -10,15 +10,15 @@
     "uk_mkt": "verified"
   },
   "source_status_fail_streak": {
-    "fr10": 4,
-    "de10": 4,
-    "uk10": 37,
+    "fr10": 5,
+    "de10": 5,
+    "uk10": 38,
     "fr_mkt": 0,
     "de_mkt": 0,
     "it10": 0,
     "uk_mkt": 0
   },
-  "last_checked_kst": "2027-01-02T07:07:58+09:00",
+  "last_checked_kst": "2027-01-02T11:44:11+09:00",
   "active": {
     "fr10:above:4.5": true,
     "fr10:above:4.75": true,
@@ -2457,6 +2457,7 @@
       "de_mkt": "2026-11-01"
     }
   },
+  "monthly_chart_refresh_error": null,
   "france_credit": {
     "last_official": {
       "agency": "Moody's",
@@ -2502,10 +2503,10 @@
       "sp_review_unverified_after_due:2026-11-27",
       "sp_government_notice:2026-11-28"
     ],
-    "checked_at_kst": "2027-01-02T07:08:05+09:00",
-    "source_fail_streak": 327,
+    "checked_at_kst": "2027-01-02T11:44:17+09:00",
+    "source_fail_streak": 328,
     "sp_ministry_source_status": "government_statement_verified",
-    "sp_ministry_last_checked_kst": "2027-01-02T07:08:05+09:00",
+    "sp_ministry_last_checked_kst": "2027-01-02T11:44:17+09:00",
     "source_access": "access_restricted"
   }
 }
