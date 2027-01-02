@@ -467,15 +467,15 @@
       "source": "https://www.merck.com/news/merck-and-moderna-receive-u-s-fda-priority-review-for-intismeran-autogene-plus-keytruda-pembrolizumab-as-adjuvant-therapy-for-completely-resected-stage-iib-iv-melanoma/"
     }
   },
-  "last_regulatory_check_kst": "2027-01-02T11:54:59+09:00",
+  "last_regulatory_check_kst": "2027-01-02T16:40:02+09:00",
   "regulatory_source_status": "verified",
   "last_regulatory_scan_health": {
     "news_succeeded": 35,
     "news_failed": 0
   },
   "last_attempt_health": {
-    "news_succeeded": 35,
-    "news_failed": 0,
+    "news_succeeded": 34,
+    "news_failed": 1,
     "trial_failed": [],
     "bladder_005": "previously_delivered",
     "candidate_retry": {
@@ -486,12 +486,14 @@
     "context_005": "not_due",
     "regulatory_priority": "no_new_verified_priority",
     "issuer_list_verified": true,
-    "news_error_details": [],
+    "news_error_details": [
+      "Google News \"intismeran autogene\" FDA submission melanoma: HTTPError:429"
+    ],
     "news_schema_recoveries": []
   },
-  "last_registry_attempt_kst": "2027-01-02T11:54:59+09:00",
-  "last_registry_check_kst": "2027-01-02T11:54:59+09:00",
-  "last_issuer_check_kst": "2027-01-02T11:54:59+09:00",
+  "last_registry_attempt_kst": "2027-01-02T16:40:02+09:00",
+  "last_registry_check_kst": "2027-01-02T16:40:02+09:00",
+  "last_issuer_check_kst": "2027-01-02T16:40:02+09:00",
   "verified_related_regulatory_sources": {
     "5fb0ea32a54487212f48d08a": {
       "source": "https://www.proactiveinvestors.com/companies/news/1103769/moderna-and-merck-cancer-vaccine-clears-early-test-in-bladder-cancer-1103769.html",
@@ -1345,7 +1347,7 @@
       "observation": {
         "source": "Bing News",
         "title": "Merck, Moderna receive US FDA priority review for Intismeran as adjuvant therapy for completely resected stage IIB-IV melanoma",
-        "url": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b3867016245413683beff416e3c9287&url=https%3a%2f%2fwww.pharmabiz.com%2fArticleDetails.aspx%3faid%3d192809%26sid%3d2&c=10273665030626416766&mkt=en-us",
+        "url": "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b38a9d0c1404ec2889636e414be8657&url=https%3a%2f%2fwww.pharmabiz.com%2fArticleDetails.aspx%3faid%3d192809%26sid%3d2&c=10273665030626416766&mkt=en-us",
         "published": "Thu, 24 Dec 2026 01:00:00 GMT",
         "text": "Merck, Moderna receive US FDA priority review for Intismeran as adjuvant therapy for completely resected stage IIB-IV melanoma: Rahway, New Jersey & Cambridge, Massachusetts Thurs ...",
         "reason": "",
@@ -1365,7 +1367,7 @@
         "published": "Thu, 24 Dec 2026 01:00:00 GMT",
         "text": "Merck, Moderna receive US FDA priority review for Intismeran as adjuvant therapy for completely resected stage IIB-IV melanoma: Rahway, New Jersey & Cambridge, Massachusetts Thurs ..."
       },
-      "fingerprint": "2dc44242cd798b5874869bf9710d790c6ab54a430ab317700ef6c5a666985ac3",
+      "fingerprint": "37c902a966e34e76c6fc8bcdace0c6799243833b5eab3877baa4c2f78eb45924",
       "delivered_as_new_event": false,
       "alias": "same_verified_url_title_text_index_date_variation"
     },
