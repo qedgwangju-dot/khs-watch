@@ -13,9 +13,9 @@
     "google_news_queries_requested": 181,
     "google_news_queries_succeeded": 181,
     "google_news_rate_limit_429": 0,
-    "material_items": 33,
-    "new_articles": 0,
-    "new_events": 0,
+    "material_items": 34,
+    "new_articles": 1,
+    "new_events": 1,
     "nvd_closed_months_observed": [
       "2026-01",
       "2026-10",
@@ -76,7 +76,7 @@
       "anthropic_research": "index_retrieved",
       "cirg": "statement_published_observed"
     },
-    "raw_items": 419,
+    "raw_items": 418,
     "sif_new_stages": 0,
     "sif_source_status": "feed_retrieved",
     "source_access_limited": false,
@@ -859,11 +859,11 @@
     "digest": "5f9bfa5118c4d2f0814c64eea4cb33b3e2af12cf63ba0eb919836c86322336e6",
     "name": "2026-08-10.md",
     "title": "샌드박스 생성 556,389건 · 생성 실패율 12.0% · 행동 차단 4,220,436건 · 네트워크 이벤트 27,077,441건",
-    "updated_at": "2027-01-02T02:56:17.765266+00:00",
+    "updated_at": "2027-01-02T03:19:26.927484+00:00",
     "url": "https://github.com/NVIDIA/OpenShell/blob/main/telemetry/2026-08-10.md"
   },
   "quantum_cryptanalysis_watch": {
-    "as_of_kst": "2027-01-02T11:56:17+09:00",
+    "as_of_kst": "2027-01-02T12:19:26+09:00",
     "coverage_limited": false,
     "eu": {
       "fund_target_eur": 50000000000,
@@ -1486,6 +1486,15 @@
       "source": "매일경제",
       "title": "[속보] 과기정통부, 민간 주요정보통신기반시설 170여개 취약점 점검 착수 - 매일경제",
       "url": "https://news.google.com/rss/articles/CBMiTkFVX3lxTE04a3VDRG5PdXZ0MWZrTkVYRC1XOGRCQU4tUzNDSVhLSExQZWdUZ2pSaGRXY0FOY1NFTmJwS1Y1clJwRkhyMUtkYU94STZCQQ?oc=5"
+    },
+    "5b642965f6abfcd983a090b3": {
+      "category": "AI 보안 제품·ARR·유료계약",
+      "entity": "OpenAI",
+      "first_seen_at": "2027-01-02T03:19:26.927484+00:00",
+      "published_at": "2026-12-29T20:26:24+00:00",
+      "source": "OpenAI Developer Community",
+      "title": "ChatGPT Plus: Reduced Capabilities of a Paid Subscription and Unexpected Usage Allowance Depletion in Instant Mode - OpenAI Developer Community",
+      "url": "https://news.google.com/rss/articles/CBMi5wFBVV95cUxPNVA2bldvekxUOFNtN1JIRkhHQ3N1cWJsSUJudVFsWDdQWVVJeGN5WkdHcXBWaE5UcldxX3lwS0FlQ3lyREFFS3lzM1dDeWJoMUV6T1hGS3pwc2VmZDNtbTh5emQ0dE1kSHVhSGMyWDZGV2NZTC1kZ0NfcVpKdXdTb1lDTTQ0WHBRLUpPb19OT01TeEhVc2VjX0FodGtfbGRpUVZ5WnkzSm5PSU95Q3BrRmhDS0RvS1dOSnh0aGh1NzkxU3p0UTNaOThfWS1ZOUJTa2lXQjBZTmpQOHVCd1hPbk1HeDdfTmc?oc=5"
     },
     "5c0a7bc3c23d3245570d2e4c": {
       "category": "양자보안 전환·정책·조달·상용화",
@@ -2959,11 +2968,11 @@
       "status": "The Information 2026-10-13 reported early talks; unconfirmed"
     }
   },
-  "updated_at_kst": "2027-01-02T11:56:17+09:00",
+  "updated_at_kst": "2027-01-02T12:19:26+09:00",
   "si_portal": {
     "initialized": true,
     "version": 1,
-    "last_success_at": "2027-01-02T02:57:46.747947+00:00",
+    "last_success_at": "2027-01-02T03:20:56.354058+00:00",
     "known_links": {
       "https://www.si.gov/initiatives/education": "White House Task Force SI Education Bringing SI literacy and training to K-12 students and the teachers who guide them. Explore →",
       "https://www.si.gov/initiatives/presidential-challenge": "Presidential SI Challenge"
