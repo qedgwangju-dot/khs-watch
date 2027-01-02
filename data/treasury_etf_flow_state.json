@@ -1162,7 +1162,7 @@
         "nav_change_pct": -0.22,
         "net_assets": null,
         "source": "https://www.ishares.com/us/products/239452/ishares-13-year-treasury-bond-etf",
-        "fetched_at_kst": "2027-01-01T19:53:44+09:00",
+        "fetched_at_kst": "2027-01-02T11:56:53+09:00",
         "flow_usd": 56679000.0
       }
     ],
@@ -2342,7 +2342,7 @@
         "nav_change_pct": -1.03,
         "net_assets": null,
         "source": "https://www.ishares.com/us/products/239456/ishares-7-10-year-treasury-bond-etf",
-        "fetched_at_kst": "2027-01-01T19:53:44+09:00",
+        "fetched_at_kst": "2027-01-02T11:56:53+09:00",
         "flow_usd": 98560000.0
       }
     ],
@@ -3522,7 +3522,7 @@
         "nav_change_pct": -1.69,
         "net_assets": null,
         "source": "https://www.ishares.com/us/products/239454/ishares-20-year-treasury-bond-etf",
-        "fetched_at_kst": "2027-01-01T19:53:45+09:00",
+        "fetched_at_kst": "2027-01-02T11:56:54+09:00",
         "flow_usd": -108948000.0
       }
     ],
@@ -4763,9 +4763,9 @@
         "nav_change_pct": -1.05,
         "net_assets": null,
         "source": "https://www.ishares.com/us/products/239566/ishares-iboxx-investment-grade-corporate-bond-etf",
-        "fetched_at_kst": "2027-01-01T19:53:45+09:00",
-        "oas_bps": 98.65,
-        "oas_date": "2026-12-30",
+        "fetched_at_kst": "2027-01-02T11:56:55+09:00",
+        "oas_bps": 100.15,
+        "oas_date": "2026-12-31",
         "flow_usd": 243792000.0
       }
     ],
@@ -6006,37 +6006,37 @@
         "nav_change_pct": -0.35,
         "net_assets": null,
         "source": "https://www.ishares.com/us/products/239565/ishares-iboxx-high-yield-corporate-bond-etf",
-        "fetched_at_kst": "2027-01-01T19:53:46+09:00",
-        "oas_bps": 293.48,
-        "oas_date": "2026-12-30",
+        "fetched_at_kst": "2027-01-02T11:56:56+09:00",
+        "oas_bps": 293.23,
+        "oas_date": "2026-12-31",
         "flow_usd": 151660000.0
       }
     ]
   },
   "last_delivery": {
-    "at_kst": "2027-01-01T19:53:42+09:00",
+    "at_kst": "2027-01-02T11:56:50+09:00",
     "bot_username": "khs8879887988798879_bot",
     "message_ids": [
-      897,
-      898
+      901,
+      902
     ],
     "overall": "혼조·추가 확인",
     "treasury_flow": "국채 만기별 자금 혼조",
     "credit_flow": "자금유입·신용가격 혼조",
     "curve_regime": "커브 트위스트·혼조",
     "treasury_date": "2026-12-31",
-    "credit_oas_date": "2026-12-30",
+    "credit_oas_date": "2026-12-31",
     "format": "treasury-credit-ishares-oas-v3",
-    "data_fingerprint": "a770e10e71d400512a48cac835d08b02b477d2ac74f5342680e24b2dbcd89065",
+    "data_fingerprint": "2d642d663961de8e392e078c6569541657db8c71c07bb95794cd5c8b91ccafbc",
     "chart": {
-      "png_sha256": "2d00cecc438ffd351bac196b906015fdfb22aa14a0abc84f619be76aa64ff5dc",
-      "data_sha256": "e435c054ca79caacc4e8a73a39fc99265747c50711e66d22f3cab554dc7b0464",
+      "png_sha256": "02a8362427d299b21a287d01cc107e5f73a8f49fe622db6ea99ea19d00baf22b",
+      "data_sha256": "85baa0ebe4c09fc2b3da2ec0c7605c116fef61d666e6a45af3fd20faad6e1cc7",
       "format": "treasury-credit-trends-v5-funding-liquidity",
       "width": 1440,
       "height": 5273,
-      "prepared_in_run": "53127845484"
+      "prepared_in_run": "53238059182"
     },
-    "daily_delivery_date_kst": "2027-01-01"
+    "daily_delivery_date_kst": "2027-01-02"
   },
   "daily_status_notification": {
     "date_kst": "2027-01-01",
