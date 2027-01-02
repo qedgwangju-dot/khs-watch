@@ -2,6 +2,7 @@
 import argparse
 import datetime as dt
 import hashlib
+import re
 import urllib.parse
 
 import war_peace_reconstruction_watch_allies as prev
@@ -59,6 +60,28 @@ def _text(row):
         ' '.join(row.get('signals_ko', [])),
         ' '.join(row.get('forced_tags', [])),
     ]).lower()
+
+
+def _agenda_topics(row):
+    """Require source text to connect each topic to negotiations."""
+    source = "\n".join(str(row.get(k) or "") for k in
+                       ("title_original", "description", "article_text"))
+    sentences = re.split(r"(?<=[.!?。！？])\s+|[…\r\n;；]+", source.casefold())
+    topics = (
+        ("곡물 수송", r"grain (?:shipments?|exports?)|곡물\s*(?:수송|운송|수출)"),
+        ("에너지 인프라", r"energy (?:infrastructure|facilit\w*)|에너지\s*(?:인프라|시설)"),
+    )
+    talk = r"협상|회담|\b(?:talks|negotiations)\b"
+    relation = (r"의제|논의|포함|다루|협의|\b(?:agenda|discuss\w*|includ\w*|"
+                r"cover\w*|address\w*|focus\w*)\b|"
+                r"\b(?:talks|negotiations)\s+(?:on|about|over)\b")
+    denied = (r"포함되지|논의하지|거론되지|의제.{0,12}(?:제외|아니|부인)|"
+              r"\b(?:not|never)\s+(?:be\s+)?(?:includ\w*|discuss\w*|address\w*)\b|"
+              r"\b(?:excluded|ruled out|denied)\b")
+    return [label for label, topic in topics if any(
+        len(sentence) <= 300 and re.search(topic, sentence) and
+        re.search(talk, sentence) and re.search(relation, sentence) and
+        not re.search(denied, sentence) for sentence in sentences)]
 
 
 def _newidea_signals(row):
@@ -176,14 +199,8 @@ def _newidea_signals(row):
         signals.append('차기 회담 후보지: ' + '·'.join(places))
         marks.append('회담후보지')
 
-    grain = any(k in text for k in ('grain shipment','grain shipments','grain export','곡물 수송','곡물 운송','곡물 수출'))
-    energy = any(k in text for k in ('energy infrastructure','energy facilit','에너지 인프라','에너지 시설'))
-    if grain or energy:
-        agenda = []
-        if grain:
-            agenda.append('곡물 수송')
-        if energy:
-            agenda.append('에너지 인프라')
+    agenda = _agenda_topics(row)
+    if agenda:
         signals.append('후속 협상 실무 의제에 ' + '·'.join(agenda) + ' 포함')
         marks.append('실무의제')
 
