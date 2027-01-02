@@ -813,12 +813,46 @@ def _market_attention_comparison(stage, row):
                 and not _completed_attack_headline(title) and not _active_adverse(title))
 
 
+def _unconfirmed_explosion_only(row):
+    """A reported sound and concern about spread do not establish an attack."""
+    if row.get("non_military_kind") != "unconfirmed_explosion":
+        return False
+    title = html.unescape(str(row.get("title_original") or row.get("title_ko") or ""))
+    return bool(re.search(r"폭발음|폭음", title)
+                and re.search(r"(?:전쟁|교전|분쟁)\s*(?:확산|확전).{0,8}(?:우려|가능성)", title)
+                and not re.search(r"공격|공습|폭격|포격|타격|미사일|맞대응|봉쇄|압박|결렬|제재", title))
+
+
+def _remove_unsupported_agenda(row, block):
+    """Do not display a generated agenda as a source headline."""
+    signals = list(row.get("signals_ko") or [])
+    agenda = [s for s in signals if s.startswith("후속 협상 실무 의제에 ")]
+    if not agenda:
+        return block
+    from war_peace_reconstruction_watch_newideas import _agenda_topics
+    supported = _agenda_topics(row)
+    bad = [s for s in agenda if not supported or any(
+        topic in s and topic not in supported for topic in ("곡물 수송", "에너지 인프라"))]
+    if not bad:
+        return block
+    row["signals_ko"] = [s for s in signals if s not in bad]
+    source = " ".join(str(row.get(k) or "") for k in ("title_original", "description", "article_text"))
+    if not row["signals_ko"] and not re.search(r"협상|회담|\b(?:talks|negotiations)\b", source, re.I):
+        diplomatic = {"종전·협상", "협상내용", "휴전·평화"}
+        for key in ("tags", "forced_tags"):
+            row[key] = [tag for tag in row.get(key, []) if tag not in diplomatic]
+    return [html.escape(str(row.get("title_ko") or row.get("title_original") or ""), quote=False)
+            if html.unescape(line) in bad else line for line in block]
+
+
 def direction(stage, row):
     """Return a display color, or None for a neutral market reference."""
     kind = stage.non_military_kind(row)
     color = stage.final_color(row)
     title = stage._headline(row)
     tags = {str(tag).strip() for tag in row.get('tags', [])}
+    if _unconfirmed_explosion_only(row):
+        return None
     if _oil_price_with_unverified_attack_rumor(row):
         return None
     if _iran_nuclear_cooperation_background(stage, row):
@@ -1251,6 +1285,7 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
         if len(candidates) != 1 or candidates[0]['id'] in matched:
             _fail('source not uniquely matched')
         row = candidates[0]
+        block = _remove_unsupported_agenda(row, block)
         corrected = _source_faithful_bookend_headline(row)
         if corrected:
             block[1] = row['title_ko'] = corrected
@@ -1342,7 +1377,8 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
                    and _postwar_compromise_context(title))
         source_tags = {str(tag).strip() for tag in row.get('tags', [])}
         uncertain = bool(color is None and (
-            {'원인미확정', '공식확인대기'} <= source_tags
+            _unconfirmed_explosion_only(row)
+            or {'원인미확정', '공식확인대기'} <= source_tags
             or (re.search(r'재공격\s*가능성.{0,12}매우\s*작', title)
                 and '폭발음 보도·공격 원인 미확인' in source_tags)))
         context = (nuclear_background or monitoring_reference or ceasefire_welcome or negated_talks_sign or identity_interview or commentary or policy_options or hypothetical or pending_decision or postwar or title_only_pledge or summit_venue or media_debate or meeting_observation or apec_outlook or inspection_condition or civilian_livelihood or economic_route or unexplained_crash or conditional_g20 or g20_meeting_outlook
@@ -1579,6 +1615,8 @@ def project(stage, semantic_text, semantic_evidence, proof, snapshot):
                 block = [line.replace(' · 종전·협상 · ', ' · 회의·접촉 전망 · ') for line in block]
             elif satellite_disruption:
                 label = '위성 시스템 제한 보도·원인 미확인'
+            elif _unconfirmed_explosion_only(row):
+                label = '폭발음 보도·원인 미확인'
             elif uncertain and re.search(r'재공격\s*가능성.{0,12}매우\s*작', title):
                 label = '낮은 재공격 가능성 발언·폭발음 원인 미확인'
             else:
