@@ -359,7 +359,7 @@
     },
     "1484fa403a6b162c9fe2b13b205cf8274453e0062598af1ff561dc2e0f595104": {
       "candidate": {
-        "age_hours": 29.33025462583333,
+        "age_hours": 29.715869160277776,
         "body_verified": true,
         "counter": "품목코드, 예외 조항, 유예 기간이 확인되지 않으면 개별 종목 영향 추정은 과대해석일 수 있습니다.",
         "decision_answer": "매출·마진·현금흐름, 밸류에이션/할인율, 수급, 시간표",
@@ -502,7 +502,7 @@
     },
     "289c64c502f22fa22c14b8f4dd610e97fa23d250573eddd86a85de6c62484c9e": {
       "candidate": {
-        "age_hours": -45.0605787075,
+        "age_hours": -44.67496417305556,
         "counter": "세부 시행일, 예산, 예외 조항, 대상 기업, 실제 계약 조건 확인 전까지 직접 실적 연결은 제한적입니다.",
         "decision_answer": "시간표, 밸류에이션/할인율, 매출·마진·현금흐름, 수급",
         "decision_classification": "시간표, 밸류에이션/할인율, 매출·마진·현금흐름, 수급",
@@ -731,7 +731,7 @@
     },
     "5e36e0a57c3dcf5cb698d59b73bf18c967c491e5d8f9e26e33a72ff6ba512488": {
       "candidate": {
-        "age_hours": 35.92553240361111,
+        "age_hours": 36.31114693805556,
         "body_verified": true,
         "counter": "발언은 행정명령·관보·부처 공고가 아니므로 실제 정책 범위가 축소되거나 일정이 밀릴 수 있습니다. 단순 정치 발언이면 하루짜리 수급으로 끝날 수 있습니다.",
         "decision_answer": "매출·마진·현금흐름, 밸류에이션/할인율, 수급, 시간표",
@@ -948,7 +948,7 @@
     },
     "926fd43be779529ac770e433f7b31d0781dfcbe38cc5c451b2cd5a8f0b96bddf": {
       "candidate": {
-        "age_hours": -45.0605787075,
+        "age_hours": -44.67496417305556,
         "counter": "FCC 문서라도 회의 공지, 데이터 수집, 보고 양식 정비는 고충격 재료가 아닐 수 있습니다.",
         "decision_answer": "시간표, 수급",
         "decision_classification": "시간표, 수급",
@@ -1452,9 +1452,30 @@
       "reason": "translation_numeric_fidelity",
       "status": "pending"
     },
+    "dfb64cde3664535d956cedc416a0c9e1cd05a501e2be048734029701b948a45d": {
+      "candidate": {
+        "fingerprint": "654e6cec2ad85ab811ed09af",
+        "items": [
+          {
+            "description": "North Korean economy supported by Russia and China ties, but gains are uneven Reuters",
+            "link": "https://news.google.com/rss/articles/CBMiuwFBVV95cUxONGRMTGp1empxeVZVYVJTZG9oNWdZbHdvdDh4YnZjdmJBRFpvRUhDOEFhUVNQeF9LQVZiYlZFODdJc3lUaXc5NTZja1ZlS29qMnpjUkh6LUF1LU82aWdpdDlndmRmRTYtT1AzUVFMdWVDWnpmdUtVOUVpRjF2blpMSFVZdTdnaEYzYjlhZ0ZTZmNSZm9yZGpPWmV3VktBdG0wTWI5Y0czMWwwTG0zWG8tR1JYMkdMUUFoSTJJ?oc=5",
+            "priority": 1,
+            "published_kst": "2027-01-02T10:14:45+09:00",
+            "source": "Reuters",
+            "title": "North Korean economy supported by Russia and China ties, but gains are uneven - Reuters"
+          }
+        ],
+        "key": "eu_korea_sanctions_export_watch",
+        "status": "공식 확인 전",
+        "title": "EU, 한국 영향 제재·수출통제·공급망 정책 신호"
+      },
+      "lane": "khs_trusted_policy_news",
+      "reason": "fresh_source_unavailable",
+      "status": "pending"
+    },
     "e2dc8b4d046db0bf49afd44b3c1a4fd2dccdcc157a7b554134df4121d6a0db87": {
       "candidate": {
-        "age_hours": 28.932754625833333,
+        "age_hours": 29.31836916027778,
         "body_verified": true,
         "counter": "FCC 문서라도 회의 공지, 데이터 수집, 보고 양식 정비는 고충격 재료가 아닐 수 있습니다.",
         "decision_answer": "시간표, 수급",
