@@ -528,7 +528,7 @@ def _regional_support_recovery_family(item):
 
 
 def _reviewed_policy_meeting_family(item):
-    prefixes = ("honam_policy_announced_", "honam_settlement_meeting_", "honam_project_schedule_", "honam_strategy_meeting_", "honam_airport_support_")
+    prefixes = ("honam_policy_announced_", "honam_settlement_meeting_", "honam_project_schedule_", "honam_strategy_meeting_", "honam_airport_support_", "honam_land_plan_disclosed_", "honam_civil_airport_plan_")
     family = str(item.get("event_family") or "")
     if item.get("intake_verified") is True and family.startswith(prefixes):
         return family
@@ -553,6 +553,14 @@ def _reviewed_policy_meeting_family(item):
         urls = {_local_url_identity(u) for u in entry.get("covered_article_urls", [])}
         urls.discard("")
         exact = _local_title_identity(title) in aliases
+        # This is a bounded known publication, not a topic-wide filter.
+        # Later plan amendments, approvals and actual project milestones
+        # must remain separate. Do not match an unknown headline by URL
+        # alone for these reviewed cases.
+        if family.startswith(("honam_land_plan_disclosed_", "honam_civil_airport_plan_")):
+            if exact:
+                return family
+            continue
         if family == "honam_airport_support_20261228_29" and 0 <= (pub-day).days <= 2:
             # One reviewed Dec 28-29 support-area decision, not a new
             # resident vote, funding decision, revised designation or final site.
@@ -573,7 +581,7 @@ def _reviewed_policy_meeting_family(item):
         # known announcement with '고시' may be deduped. Unreviewed future
         # execution headlines must remain eligible, even on a reused URL.
         if later_execution:
-            if exact and family.startswith(("honam_project_schedule_", "honam_strategy_meeting_", "honam_airport_support_")):
+            if exact and family.startswith(("honam_project_schedule_", "honam_strategy_meeting_", "honam_airport_support_", "honam_land_plan_disclosed_", "honam_civil_airport_plan_")):
                 return family
             continue
         if exact or _local_url_identity(item.get("url")) in urls:
@@ -1176,7 +1184,7 @@ def _refine_report_stages(item, ordered):
         "3_람사르_심사결과": explicit(("람사르", "ramsar"), ("등록", "등재", "심사", "보완", "승인", "지정", "신청")),
     }
     stages = [stage for stage in stages if stage in fixed or stage not in checks or checks[stage]]
-    housing = any(x in heading for x in ("건설인력", "공공임대", "주거대책", "모듈러", "정주", "도심융합특구", "주거벨트", "노바", "주거·연구", "주거·업무", "주거 복합", "주거 연구"))
+    housing = any(x in heading for x in ("건설인력", "공공임대", "주거대책", "모듈러", "정주", "도심융합특구", "주거벨트", "노바", "주거·연구", "주거·업무", "주거 복합", "주거 연구", "배후도시", "배후주거", "배후 주거"))
     water = any(x in heading for x in ("덕남정수장", "송수관", "동복댐", "산업용수", "반도체 용수"))
     fab = bool(re.search(r"(?:팹|반도체\s*(?:공장|생산시설))[^.!?]{0,18}(?:착공|준공|양산|투자계약|건설계약)", heading))
     if (housing or water) and not fab and "6_산단투자_기업일정" not in fixed:
@@ -1276,7 +1284,13 @@ def _merge_group(items):
         )
 
     power_family = str(first.get("event_family") or _local_event_family(first) or "")
-    if power_family.startswith(("honam_project_schedule_", "honam_strategy_meeting_", "honam_airport_support_")) and first.get("intake_verified"):
+    if power_family.startswith(("honam_land_plan_disclosed_", "honam_civil_airport_plan_")) and first.get("intake_verified"):
+        first["stages"] = ["2_수량수질_조사범위", "4_정주주거_배후도시", "6_산단투자_기업일정"] if power_family.startswith("honam_land_plan_disclosed_") else ["5_기반시설_생활SOC"]
+        first["stage_labels"] = [label for key, label in (("2_수량수질_조사범위", "② 장록습지 수량·수질"), ("4_정주주거_배후도시", "④ 정주·주거·배후도시"), ("6_산단투자_기업일정", "⑥ 산단·기업투자·팹 일정"), ("5_기반시설_생활SOC", "⑤ 전력·용수·교통·생활 인프라")) if key in first["stages"]]
+        first["verification_status"] = ("공고 등록 확인·복수 보도 대조(첨부 미확보)" if power_family.startswith("honam_land_plan_disclosed_") else "국토부 계획 발표 확인·고시는 복수 보도(관보 미확보)")
+        first["source_status"] = first["verification_status"]
+        first["alert_type"] = "신규 변화"
+    elif power_family.startswith(("honam_project_schedule_", "honam_strategy_meeting_", "honam_airport_support_")) and first.get("intake_verified"):
         first["stages"] = ["6_산단투자_기업일정"]
         first["stage_labels"] = ["⑥ 산단·기업투자·팹 일정"]
         first["alert_type"] = "선행경보" if power_family.startswith("honam_project_schedule_") else "신규 변화"

@@ -1362,5 +1362,48 @@ class HonamEventFilterRegressionTest(unittest.TestCase):
                 event_filter_main()
             self.assertFalse(alert.exists())
 
+
+    def test_jan2_land_plan_recovery_and_reprint_dedupe(self):
+        families=("honam_land_plan_disclosed_20261230","honam_civil_airport_plan_20261231")
+        items=[i for i in verified_intake_events({"seen_event_keys":[]}) if i.get("event_family") in families]
+        self.assertEqual({i["event_family"] for i in items},set(families))
+        report=[_merge_group([dict(i) for i in items if i["event_family"]==family]) for family in families]
+        msg=build_message({"new_items":report})
+        for word in ("224만5천평","57만2천평","44만1천평","635,113㎡","80.6%","1/13","500m","5월","가구 수","2027년 말","관보","첨부 미확보"):
+            self.assertIn(word,msg)
+        self.assertNotIn("<b>출처</b>",msg)
+        self.assertTrue(all(len(chunk)<=3900 for chunk in split_message(msg)))
+        for item in report:
+            self.assertEqual(item["alert_type"],"신규 변화")
+        aliases=[{"title":title,"published":"Sat, 02 Jan 2027 09:56:00 +0900","source":"보도 단계"}
+                 for title in ("호남 반도체 산단에 44만평 배후도시 구상…주거·교육·상업시설 집적","호남 반도체산단 북측에 44만평 규모 배후도시 구상","호남반도체 북측 44만평 배후도시 구상")]
+        for item in aliases:
+            self.assertEqual(_event_family(item),families[0])
+            self.assertEqual(_action_level(item),1)
+            self.assertIsNone(_power_event(item))
+        for title in ("호남 반도체 국가산단 지정 고시 완료","호남 반도체 북측 44만평 배후도시 계획 변경","호남 반도체 북측 배후도시 실시계획 승인 완료","호남 반도체 북측 48만평 배후도시 확대"):
+            self.assertNotEqual(_event_family(dict(aliases[0],title=title)),families[0])
+        keys=[hashlib.sha256(("family|"+family).encode()).hexdigest()[:28] for family in families]
+        with tempfile.TemporaryDirectory() as td:
+            root=pathlib.Path(td)
+            alert,state,pending=(root/n for n in ("alert.json","state.json","pending.json"))
+            state.write_text(json.dumps({"seen_event_keys":keys,"event_action_levels":{k:2 for k in keys},"event_status_levels":{k:2 for k in keys}}),encoding="utf-8")
+            alert.write_text(json.dumps({"new_items":aliases,"official_changes":[]},ensure_ascii=False),encoding="utf-8")
+            with patch("scripts.honam_event_filter.ALERT_PATH",alert),patch("scripts.honam_event_filter.STATE_PATH",state),patch("scripts.honam_event_filter.PENDING_PATH",pending):
+                event_filter_main()
+            self.assertFalse(alert.exists())
+            self.assertFalse([i for i in verified_intake_events(json.loads(pending.read_text(encoding="utf-8"))) if i.get("event_family") in families])
+
+    def test_jan2_direct_reprint_body_and_publisher_names(self):
+        item={"title":"호남 반도체 북측 44만평 배후도시 구상","source":"헤럴드경제","link":"https://www.msn.com/ko-kr/news/other/example/ar-test","stages":["4_정주주거_배후도시"]}
+        with patch.object(honam_watch,"restore_publisher_url",return_value=""),patch.object(honam_watch,"fetch_article_excerpt",return_value="북측 주거 용지 44만평 구상.") as body:
+            compact=honam_watch.compact_news_item(item)
+        body.assert_called_once()
+        self.assertEqual(compact["body_status"],"재게시 본문 확인")
+        self.assertEqual(compact["source_status"],"보도 단계")
+        self.assertTrue(compact["url_resolved"])
+        self.assertEqual(honam_watch.normalize_publisher_name("https://www.theleader.co.kr/"),"더리더스")
+        self.assertIn("44만평",str(compact["fact_lines"]))
+
 if __name__ == "__main__":
     unittest.main()

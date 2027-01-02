@@ -86,6 +86,9 @@ QUERIES = [
     '광주 군공항 이전 무안 주변지역 고시 지원계획 주민투표',
     'site:korea.kr 광주 군 공항 이전 지원위원회 주변지역 결정',
     'site:jeonnam-gwangju.go.kr 반도체전략위원회 국가산단 설계 인허가',
+    'site:jeonnam-gwangju.go.kr 호남권 반도체 토지이용계획 개발제한구역 환경영향평가 공고',
+    '호남 반도체 산단 북측 배후도시 토지이용계획 주택 교육 상업',
+    'site:molit.go.kr 광주공항 국내선 무안 공항개발 종합계획 고시',
     '호남 반도체 삼성전자 남측 SK하이닉스 북측 120만평 100만평 배치 입주협약',
     '호남 반도체 63만평 우선개발 성토재 공사 허가 시유지 야적',
     '호남 반도체 신장성 신광주 23㎞ 3.1GW 전원 인가 15만t 송수관로',
@@ -126,6 +129,7 @@ QUERIES = [
     'site:gwangju.go.kr "호남권 반도체"',
     'site:jeonnam.go.kr "호남권 반도체"',
     'site:molit.go.kr "호남권 반도체"',
+    'site:molit.go.kr "호남권 반도체" "환경영향평가" 결정내용 공개',
     'site:motie.go.kr "호남권 반도체"',
     'site:president.go.kr "남부권 반도체"',
     'site:president.go.kr "호남 반도체"',
@@ -314,8 +318,17 @@ def normalize_publisher_name(value: str) -> str:
         "news1.kr": "뉴스1",
         "news1": "뉴스1",
         "뉴스1": "뉴스1",
+        "heraldcorp.com": "헤럴드경제",
+        "biz.heraldcorp.com": "헤럴드경제",
+        "theleader.co.kr": "더리더스",
+        "jkn.co.kr": "재경일보",
+        "news.jkn.co.kr": "재경일보",
+        "yna.co.kr": "연합뉴스",
+        "asiae.co.kr": "아시아경제",
+        "view.asiae.co.kr": "아시아경제",
     }
-    return aliases.get(low, raw)
+    host = (urllib.parse.urlparse(raw).hostname or "").lower().removeprefix("www.") if "://" in raw else low.removeprefix("www.")
+    return aliases.get(host, aliases.get(low, raw))
 
 
 def identify_publisher(url: str, fallback: str):
@@ -523,7 +536,8 @@ def restore_publisher_url(item):
                "머니투데이":"mt.co.kr", "중앙일보":"joongang.co.kr",
                "뉴스토마토":"newstomato.com", "아이뉴스24":"inews24.com",
                "경향신문":"khan.co.kr", "데일리안":"dailian.co.kr", "아시아경제":"asiae.co.kr",
-               "투데이에너지":"todayenergy.kr", "파이낸셜뉴스":"fnnews.com"}
+               "투데이에너지":"todayenergy.kr", "파이낸셜뉴스":"fnnews.com",
+               "헤럴드경제":"heraldcorp.com", "더리더스":"theleader.co.kr", "재경일보":"jkn.co.kr"}
     source = normalize_publisher_name(item.get("source", ""))
     domain = domains.get(source)
     expected = headline_identity(item.get("title"))
@@ -541,7 +555,7 @@ def restore_publisher_url(item):
 
 
 def article_fact_lines(body):
-    terms = ("순수출", "순수입", "계통 접속", "송전망", "태양광", "풍력", "전력수급", "패키징", "후공정", "재활용률", "동반 입지", "반도체특별법", "마이스터", "수직구", "전력구", "건설인력", "공공임대", "모듈러", "주거", "정주", "도심융합특구", "산정지구", "송정역", "노바", "예산", "국비", "지방비", "사업비", "설계", "협의체", "용수", "정수장", "송수관", "동복댐", "전력", "착공", "준공", "양산", "계약", "낙찰", "지정", "공급", "인허가", "환경영향평가", "람사르", "현지조사", "수량", "수질")
+    terms = ("토지이용", "개발제한구역", "그린벨트", "배후도시", "협력화단지", "산업시설용지", "공동주택", "단독주택", "주상복합", "집단에너지", "폐기물", "공원", "완충녹지", "대기질", "악취", "소음", "주민 의견", "주민의견", "국내선", "공항개발", "순수출", "순수입", "계통 접속", "송전망", "태양광", "풍력", "전력수급", "패키징", "후공정", "재활용률", "동반 입지", "반도체특별법", "마이스터", "수직구", "전력구", "건설인력", "공공임대", "모듈러", "주거", "정주", "도심융합특구", "산정지구", "송정역", "노바", "예산", "국비", "지방비", "사업비", "설계", "협의체", "용수", "정수장", "송수관", "동복댐", "전력", "착공", "준공", "양산", "계약", "낙찰", "지정", "공급", "인허가", "환경영향평가", "람사르", "현지조사", "수량", "수질")
     result = []
     for part in re.split(r"(?<=[.!?])\s+|\n+", body or ""):
         text = re.sub(r"\s+", " ", part).strip()
@@ -557,15 +571,16 @@ def compact_news_item(item):
         alternate = restore_publisher_url(item)
         if alternate:
             resolved_url, resolved = alternate, True
-    else:
-        resolved = bool(_direct_news_url(resolved_url))
+    # Non-Google direct URLs, including MSN reprints, are readable
+    # candidates even if publisher restoration failed. Keep source type.
+    resolved = bool(_direct_news_url(resolved_url)) and (urllib.parse.urlparse(resolved_url).hostname or "").lower() not in ("news.google.com", "bing.com", "www.bing.com")
     stages = item.get("stages", [])
     host = (urllib.parse.urlparse(resolved_url).hostname or "").lower()
     official_hosts = [
         "lh.or.kr", "gwangju.go.kr", "jeonnam.go.kr", "molit.go.kr", "motie.go.kr",
         "me.go.kr", "mcee.go.kr", "president.go.kr", "ramsar.org", "korea.kr",
         "nars.go.kr", "kepco.co.kr", "kwater.or.kr",
-        "motir.go.kr", "kpx.or.kr", "energy.or.kr", "news.samsung.com", "mss.go.kr", "mofe.go.kr",
+        "motir.go.kr", "kpx.or.kr", "energy.or.kr", "news.samsung.com", "mss.go.kr", "mofe.go.kr", "jeonnam-gwangju.go.kr",
     ]
     official = any(host == h or host.endswith("." + h) for h in official_hosts)
     excerpt = fetch_article_excerpt(resolved_url, expected_title=item.get("title", "")) if resolved else ""

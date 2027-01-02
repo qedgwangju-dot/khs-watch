@@ -121,7 +121,11 @@ def evidence_lines(item: dict):
                 label = "검색 경유 링크(원문 미확보)"
             elif host == "msn.com" or host.endswith(".msn.com"):
                 label = "재게시 링크"
-            elif "미확보" in str(ev.get("body_status") or ""):
+            elif "재게시" in str(ev.get("body_status") or ""):
+                label = "재게시 링크"
+            elif "공고 목록" in str(ev.get("body_status") or "") or "공고 등록" in str(ev.get("body_status") or ""):
+                label = "공고 목록"
+            elif "미확보" in str(ev.get("body_status") or "") or "직접 열람 실패" in str(ev.get("body_status") or ""):
                 label = "발행사 링크(본문 미확보)"
             else:
                 label = "원문 보기"
@@ -141,6 +145,8 @@ def evidence_lines(item: dict):
                     short_label += " 재게시 링크"
                 elif "검색 경유" in label:
                     short_label += " 검색 경유 링크(원문 미확보)"
+                elif label == "공고 목록":
+                    short_label += " 공고 목록"
                 elif "미확보" in label:
                     short_label += " 본문 미확보"
                 else:
@@ -178,6 +184,7 @@ def _fact_identity(value):
 def _compact_source_fact(part):
     text = re.sub(r"\s+", " ", str(part or "")).strip().rstrip(".")
     text = re.sub(r"^\[[^\]]{1,50}기자\]\s*", "", text)
+    text = re.sub(r"^\[[^\]]{1,50}=[^\]]{1,25}\]\s*[가-힣]{2,5}\s*기자\s*=\s*", "", text)
     # Common complete-sentence formulations. A replacement must account for
     # all material information; unmatched sentences pass through intact.
     templates = [
