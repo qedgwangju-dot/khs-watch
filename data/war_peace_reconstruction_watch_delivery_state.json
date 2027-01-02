@@ -630,7 +630,8 @@
       "run_attempt": "1",
       "code_sha": "fc81ff5e34938fbc5de7690c19a75aac3993ffa2",
       "chunk_count": 1,
-      "confirmed_at_kst": "2027-01-02T11:02:48+09:00"
+      "confirmed_at_kst": "2027-01-02T11:02:48+09:00",
+      "state_applied_at_kst": "2027-01-02T11:02:51+09:00"
     }
   }
 }
