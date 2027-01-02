@@ -2689,11 +2689,17 @@
       "source": "TweakTown",
       "published_kst": "2027-01-01T03:46:26+09:00",
       "first_seen_kst": "2027-01-02T03:28:00+09:00"
+    },
+    "09d1940a413f17edd75f1d91": {
+      "title": "The DRAM Supercycle: Why Memory Prices Could Peak Before New Fabs Reach Full Production - Dr. Robert Castellano's Semiconductor Deep Dive Newsletter",
+      "source": "Dr. Robert Castellano's Semiconductor Deep Dive Newsletter",
+      "published_kst": "2026-12-30T12:55:46+09:00",
+      "first_seen_kst": "2027-01-02T12:00:41+09:00"
     }
   },
-  "updated_at_kst": "2027-01-02T09:03:15+09:00",
+  "updated_at_kst": "2027-01-02T12:00:41+09:00",
   "last_scan_count": 29,
-  "last_new_count": 0,
+  "last_new_count": 1,
   "hbm_market_pricing_track_version": 2,
   "hbm_market_alert_format_version": 2,
   "hbm_market_pricing": {
@@ -2753,29 +2759,29 @@
   },
   "legacy_dram_track_version": 1,
   "legacy_dram": {},
-  "last_successful_delivery_kst": "2027-01-02T03:28:30+09:00",
+  "last_successful_delivery_kst": "2027-01-02T12:01:21+09:00",
   "telegram_message_ids": [
-    865,
-    866
+    867,
+    868
   ],
-  "telegram_message_id": 866,
+  "telegram_message_id": 868,
   "bot_username": "khs88798879887988798879_bot",
   "delivery_receipt": {
     "status": "confirmed",
     "bot_username": "khs88798879887988798879_bot",
     "message_ids": [
-      865,
-      866
+      867,
+      868
     ],
     "recipient_verified": true,
-    "confirmed_at_kst": "2027-01-02T03:28:30+09:00",
-    "alert_signature": "e5b622e536917a03654789fac5bef5fa3e7192828cb596dcd6d96ca9ecee21c2",
+    "confirmed_at_kst": "2027-01-02T12:01:21+09:00",
+    "alert_signature": "adc55d6ac5704eae3641923e60548518290a379a9711a7165203f8d702c025c4",
     "delivery_formats": [
       "photo"
     ],
     "photo_message_ids": [
-      865,
-      866
+      867,
+      868
     ],
     "photo_count": 2
   },
@@ -3994,10 +4000,10 @@
     "jpm_2027_grade": "two_dated_attributed_reports_and_user_chart_bank_original_unverified"
   },
   "last_scan_coverage": {
-    "started_at_kst": "2027-01-02T08:57:44+09:00",
+    "started_at_kst": "2027-01-02T11:56:00+09:00",
     "rss_error_count": 0,
-    "run_id": "53218921166",
-    "finished_at_kst": "2027-01-02T09:03:32+09:00",
+    "run_id": "53238089566",
+    "finished_at_kst": "2027-01-02T12:01:24+09:00",
     "complete": false,
     "source_held": true
   },
